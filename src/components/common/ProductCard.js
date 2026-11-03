@@ -97,7 +97,7 @@ export default function ProductCard({
               <View
                 style={[
                   styles.dietaryBox,
-                  { borderColor: isVeg ? colors.veg : colors.nonVeg, marginRight: 5 },
+                  { borderColor: isVeg ? colors.veg : colors.nonVeg, marginRight: 3 },
                 ]}
               >
                 <View
@@ -123,8 +123,8 @@ export default function ProductCard({
                   >
                     <AppIcon
                       name="heart"
-                      size={15}
-                      color={isFavourite ? colors.accent : colors.textMuted}
+                      size={12}
+                      color={isFavourite ? colors.accent : '#475569'}
                       fill={isFavourite ? colors.accent : 'none'}
                     />
                   </Pressable>
@@ -133,7 +133,7 @@ export default function ProductCard({
 
               {tag && (
                 <View style={styles.imageTagBadge}>
-                  <AppText variant="tiny" weight="bold" color={colors.accent}>
+                  <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
                     {tag.toUpperCase()}
                   </AppText>
                 </View>
@@ -148,7 +148,7 @@ export default function ProductCard({
             <View
               style={[
                 styles.dietaryBox,
-                { borderColor: isVeg ? colors.veg : colors.nonVeg },
+                { borderColor: isVeg ? colors.veg : colors.nonVeg, marginRight: 4 },
               ]}
             >
               <View
@@ -174,8 +174,8 @@ export default function ProductCard({
                 >
                   <AppIcon
                     name="heart"
-                    size={18}
-                    color={isFavourite ? colors.accent : colors.textMuted}
+                    size={15}
+                    color={isFavourite ? colors.accent : '#475569'}
                     fill={isFavourite ? colors.accent : 'none'}
                   />
                 </Pressable>
@@ -184,7 +184,7 @@ export default function ProductCard({
 
             {tag && (
               <View style={styles.tagBadge}>
-                <AppText variant="tiny" weight="bold" color={colors.accent}>
+                <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
                   {tag.toUpperCase()}
                 </AppText>
               </View>
@@ -196,7 +196,7 @@ export default function ProductCard({
       {/* Main Details */}
       <View style={styles.contentSection}>
         <View style={styles.titleRow}>
-          <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} numberOfLines={1} style={styles.titleText}>
+          <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} numberOfLines={2} style={styles.titleText}>
             {name}
           </AppText>
           {!isAvailable && (
@@ -212,7 +212,7 @@ export default function ProductCard({
           <AppText
             variant="tiny"
             color={colors.textSecondary}
-            numberOfLines={2}
+            numberOfLines={1}
             style={styles.description}
           >
             {description}
@@ -270,8 +270,8 @@ export default function ProductCard({
 
       {/* Price & Action Section */}
       <View style={styles.footerRow}>
-        <View>
-          <AppText variant="tiny" color={colors.textMuted} style={{ fontSize: 9 }}>
+        <View style={styles.priceCol}>
+          <AppText variant="tiny" color={colors.textMuted} style={styles.priceLabel}>
             Price
           </AppText>
           <AppText variant="body" weight="heavy" color={colors.primary} style={styles.priceText}>
@@ -282,8 +282,8 @@ export default function ProductCard({
         <View style={styles.actionCol}>
           {!isAvailable ? (
             <View style={styles.unavailableBtn}>
-              <AppText variant="caption" weight="bold" color={colors.textMuted}>
-                UNAVAILABLE
+              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ fontSize: 9 }}>
+                N/A
               </AppText>
             </View>
           ) : quantityInCart > 0 ? (
@@ -355,9 +355,9 @@ export default function ProductCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.foodCard,
-    padding: 10,
-    marginBottom: spacing.md,
+    borderRadius: 14,
+    padding: 8,
+    marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
     flex: 1,
@@ -384,27 +384,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAFA',
   },
   imageContainer: {
-    height: 130,
+    height: 120,
     width: '100%',
-    borderRadius: radius.md,
+    borderRadius: 10,
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: '#F1F5F9',
-    marginBottom: spacing.xs,
+    marginBottom: 6,
   },
   dishImage: {
     width: '100%',
     height: '100%',
-    borderRadius: radius.md,
+    borderRadius: 10,
   },
   dishImageHover: {
     transform: [{ scale: 1.04 }],
   },
   imageBadgesOverlay: {
     position: 'absolute',
-    top: 6,
-    left: 6,
-    right: 6,
+    top: 5,
+    left: 5,
+    right: 5,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
@@ -414,32 +414,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
+    paddingHorizontal: 4,
+    paddingVertical: 1.5,
+    borderRadius: 4,
     ...shadows.card,
   },
   imageTopRightActions: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: 3,
   },
   imageFavButton: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 0.5,
+    borderColor: 'rgba(0, 0, 0, 0.08)',
     ...shadows.card,
   },
   imageTagBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(217, 119, 6, 0.3)',
+    paddingHorizontal: 4,
+    paddingVertical: 1.5,
+    borderRadius: 4,
+    borderWidth: 0.8,
+    borderColor: 'rgba(217, 119, 6, 0.35)',
+    maxWidth: 78,
     ...shadows.card,
+  },
+  imageTagText: {
+    fontSize: 7.5,
+    lineHeight: 9,
+    letterSpacing: 0.2,
   },
   topRow: {
     flexDirection: 'row',
@@ -453,78 +461,86 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   favButton: {
-    padding: 4,
+    padding: 3,
   },
   dietaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   dietaryBox: {
-    width: 14,
-    height: 14,
-    borderWidth: 1.5,
-    borderRadius: 3,
+    width: 10,
+    height: 10,
+    borderWidth: 1.2,
+    borderRadius: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 6,
   },
   dietaryDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
   },
   dietaryLabel: {
-    letterSpacing: 0.5,
+    fontSize: 7.5,
+    lineHeight: 9.5,
+    letterSpacing: 0.2,
   },
   tagBadge: {
     backgroundColor: colors.accentSoft,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: radius.pill,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: 'rgba(217, 119, 6, 0.2)',
   },
   contentSection: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.sm,
+    marginTop: 2,
+    marginBottom: 4,
   },
   titleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   titleText: {
     flex: 1,
+    fontSize: 12,
+    lineHeight: 15,
+    minHeight: 28,
   },
   soldOutBadge: {
     backgroundColor: '#FEE2E2',
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-    marginLeft: spacing.xs,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 2,
+    marginLeft: 4,
   },
   actionCol: {
     alignItems: 'flex-end',
   },
   unavailableBtn: {
     backgroundColor: '#E5E7EB',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
   },
   customizableNotice: {
     marginTop: 2,
+    fontSize: 8.5,
+    lineHeight: 10,
   },
   description: {
-    marginTop: 4,
+    marginTop: 2,
+    fontSize: 9.5,
+    lineHeight: 12,
   },
   macroContainer: {
     flexDirection: 'row',
     backgroundColor: colors.background,
-    borderRadius: radius.md,
-    paddingVertical: 3,
-    paddingHorizontal: 4,
-    marginVertical: 6,
+    borderRadius: 6,
+    paddingVertical: 2.5,
+    paddingHorizontal: 3,
+    marginVertical: 4,
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.borderLight,
@@ -534,13 +550,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   macroLabel: {
-    fontSize: 8,
-    lineHeight: 10,
+    fontSize: 7.5,
+    lineHeight: 9,
     letterSpacing: 0.2,
   },
   macroVal: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 9.5,
+    lineHeight: 11,
   },
   macroDivider: {
     width: 1,
@@ -552,17 +568,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    marginTop: 3,
+  },
+  priceCol: {
+    justifyContent: 'center',
+  },
+  priceLabel: {
+    fontSize: 8.5,
+    lineHeight: 10,
   },
   priceText: {
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 18,
   },
   addButton: {
     backgroundColor: colors.forest,
-    borderRadius: radius.add,
-    width: 58,
-    height: 32,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.subtle,
@@ -570,26 +593,26 @@ const styles = StyleSheet.create({
   addBtnText: {
     letterSpacing: 0,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.softGreen,
-    borderRadius: radius.stepper,
-    width: 72,
-    height: 32,
-    paddingHorizontal: 2,
+    borderRadius: radius.pill,
+    width: 68,
+    height: 28,
+    paddingHorizontal: 3,
   },
   stepperButton: {
     paddingHorizontal: 2,
-    height: 30,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quantityText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.forest,
     minWidth: 14,
