@@ -545,16 +545,6 @@ export default function HomeScreen() {
                 High-demand balanced meals cooked fresh today
               </AppText>
             </View>
-            <Pressable
-              onPress={() => router.push('/catalogue')}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center' }}
-            >
-              <AppText variant="caption" weight="bold" color={colors.accent}>
-                See Menu
-              </AppText>
-              <AppIcon name="arrow-right" size={12} color={colors.accent} style={{ marginLeft: 4 }} />
-            </Pressable>
           </View>
 
           <View style={styles.dishesGrid}>

@@ -113,14 +113,6 @@ export default function ProductCard({
             </View>
 
             <View style={styles.imageTopRightActions}>
-              {tag && (
-                <View style={styles.imageTagBadge}>
-                  <AppText variant="tiny" weight="bold" color={colors.accent}>
-                    {tag.toUpperCase()}
-                  </AppText>
-                </View>
-              )}
-
               {onToggleFavourite && (
                 <Animated.View style={{ transform: [{ scale: favScale }] }}>
                   <Pressable
@@ -137,6 +129,14 @@ export default function ProductCard({
                     />
                   </Pressable>
                 </Animated.View>
+              )}
+
+              {tag && (
+                <View style={styles.imageTagBadge}>
+                  <AppText variant="tiny" weight="bold" color={colors.accent}>
+                    {tag.toUpperCase()}
+                  </AppText>
+                </View>
               )}
             </View>
           </View>
@@ -164,14 +164,6 @@ export default function ProductCard({
           </View>
 
           <View style={styles.topRightActions}>
-            {tag && (
-              <View style={styles.tagBadge}>
-                <AppText variant="tiny" weight="bold" color={colors.accent}>
-                  {tag.toUpperCase()}
-                </AppText>
-              </View>
-            )}
-
             {onToggleFavourite && (
               <Animated.View style={{ transform: [{ scale: favScale }] }}>
                 <Pressable
@@ -188,6 +180,14 @@ export default function ProductCard({
                   />
                 </Pressable>
               </Animated.View>
+            )}
+
+            {tag && (
+              <View style={styles.tagBadge}>
+                <AppText variant="tiny" weight="bold" color={colors.accent}>
+                  {tag.toUpperCase()}
+                </AppText>
+              </View>
             )}
           </View>
         </View>
@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
     right: spacing.xs + 2,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     zIndex: 2,
   },
   dietaryOverlayPill: {
@@ -419,22 +419,26 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     ...shadows.card,
   },
+  imageTopRightActions: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  imageFavButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.card,
+  },
   imageTagBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm - 2,
     paddingVertical: 3,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: 'rgba(217, 119, 6, 0.3)',
-    ...shadows.card,
-  },
-  imageFavButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
     ...shadows.card,
   },
   topRow: {
