@@ -194,7 +194,7 @@ export default function HomeScreen() {
       safeArea
       edges={['bottom', 'left', 'right']}
       showDesktopHeader={true}
-      showDesktopFooter={true}
+      showDesktopFooter={false}
       showBottomNav={false}
       contentContainerStyle={styles.scrollContent}
       refreshControl={
@@ -485,25 +485,33 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      {/* Food Categories Rail - Each Row Scrolls Independently as a Single Row */}
-      <View style={styles.independentCategoriesWrapper}>
-        {/* Row 1 - Independent Single Row Scroll */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.singleCategoryRowContainer}
-        >
-          {categories.slice(0, Math.ceil(categories.length / 2)).map(renderCategoryItem)}
-        </ScrollView>
+      {/* Food Categories Rail - Responsive Layout: Evenly spaced grid on desktop/tablet, 2 independent scrolling rows on mobile */}
+      <View style={[styles.independentCategoriesWrapper, !isMobile && styles.desktopCategoriesWrapper]}>
+        {isMobile ? (
+          <>
+            {/* Row 1 - Independent Single Row Scroll */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.singleCategoryRowContainer}
+            >
+              {categories.slice(0, Math.ceil(categories.length / 2)).map(renderCategoryItem)}
+            </ScrollView>
 
-        {/* Row 2 - Independent Single Row Scroll */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.singleCategoryRowContainer}
-        >
-          {categories.slice(Math.ceil(categories.length / 2)).map(renderCategoryItem)}
-        </ScrollView>
+            {/* Row 2 - Independent Single Row Scroll */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.singleCategoryRowContainer}
+            >
+              {categories.slice(Math.ceil(categories.length / 2)).map(renderCategoryItem)}
+            </ScrollView>
+          </>
+        ) : (
+          <View style={styles.desktopCategoriesGrid}>
+            {categories.map(renderCategoryItem)}
+          </View>
+        )}
       </View>
 
       {/* Global 100% Pure Veg Active Banner */}
@@ -1059,6 +1067,15 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingVertical: 2,
   },
+  desktopCategoriesWrapper: {
+    paddingVertical: spacing.sm,
+  },
+  desktopCategoriesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xs,
+  },
   twoRowCategoriesContainer: {
     paddingVertical: spacing.xs,
   },
@@ -1219,9 +1236,9 @@ const styles = StyleSheet.create({
   },
   menuRightCornerWrapper: {
     width: '100%',
-    maxWidth: 600,
+    maxWidth: 1280,
     alignItems: 'flex-end',
-    paddingRight: spacing.sm,
+    paddingRight: spacing.md,
     paddingBottom: spacing.xs,
   },
   cartAndMenuWrapper: {

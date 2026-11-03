@@ -161,16 +161,6 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
             );
           })}
 
-          {/* Account Profile Shortcut */}
-          <Pressable
-            onPress={() => router.push('/profile')}
-            style={styles.profileBtn}
-            hitSlop={6}
-            accessibilityLabel="Profile"
-          >
-            <AppIcon name="user" size={16} color={colors.primary} />
-          </Pressable>
-
           {/* Desktop Cart Action Button */}
           <Pressable
             onPress={() => router.push('/cart')}
@@ -198,6 +188,16 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
             >
               {itemCount > 0 ? `₹${grandTotal}` : 'Cart'}
             </AppText>
+          </Pressable>
+
+          {/* Account Profile Shortcut (Last item in header) */}
+          <Pressable
+            onPress={() => router.push('/profile')}
+            style={styles.profileBtn}
+            hitSlop={6}
+            accessibilityLabel="Profile"
+          >
+            <AppIcon name="user" size={16} color={colors.primary} />
           </Pressable>
         </View>
       </View>

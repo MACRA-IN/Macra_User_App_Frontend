@@ -68,7 +68,6 @@ export default function ScreenContainer({
       <View style={[styles.responsiveConstraint, { maxWidth }]}>
         {contentBody}
       </View>
-      {showDesktopFoot && <DesktopFooter maxWidth={maxWidth} />}
     </ScrollView>
   ) : (
     <View style={[styles.staticContent, contentContainerStyle]}>
