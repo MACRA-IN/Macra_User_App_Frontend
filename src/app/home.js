@@ -334,8 +334,8 @@ export default function HomeScreen() {
         </View>
       }
     >
-      {/* Light status bar for high-contrast time, battery, network metrics on green canopy */}
-      <ExpoStatusBar style="light" translucent backgroundColor="transparent" />
+      {/* High-contrast status bar for light mint animation background */}
+      <ExpoStatusBar style="dark" translucent backgroundColor="transparent" />
 
       {/* Top Green Canopy (Swish-style integrated brand, ETA, search & banner) */}
       <View style={[styles.topCanopyContainer, gridColumns >= 3 && styles.topCanopyDesktop]}>
@@ -369,18 +369,18 @@ export default function HomeScreen() {
               accessibilityLabel="Delivery location and ETA"
             >
               <View style={styles.etaRow}>
-                <AppText variant="title1" weight="heavy" color="#FFFFFF" style={styles.etaMinutes}>
+                <AppText variant="title1" weight="heavy" color="#000000" style={styles.etaMinutes}>
                   {assignedKitchen?.estimatedDeliveryMinutes || 25} Mins
                 </AppText>
               </View>
 
               <View style={styles.locationSelectorRow}>
-                <AppText variant="bodySmall" weight="bold" color="rgba(255, 255, 255, 0.95)" numberOfLines={1} style={styles.locationLabelText}>
+                <AppText variant="bodySmall" weight="bold" color="#000000" numberOfLines={1} style={styles.locationLabelText}>
                   {selectedAddress?.label
                     ? `${selectedAddress.label} • ${selectedAddress.area || selectedLocation?.area || 'Madhapur'}`
                     : selectedLocation?.label || 'Madhapur, Hyderabad'}
                 </AppText>
-                <AppIcon name="chevron-down" size={14} color="#FFFFFF" style={styles.locationChevron} />
+                <AppIcon name="chevron-down" size={14} color="#000000" style={styles.locationChevron} />
               </View>
             </Pressable>
 
@@ -393,7 +393,7 @@ export default function HomeScreen() {
                 hitSlop={8}
                 accessibilityLabel="Favourites"
               >
-                <AppIcon name="heart" size={20} color="#FFFFFF" />
+                <AppIcon name="heart" size={20} color="#000000" />
                 {favouriteIds.length > 0 && (
                   <View style={styles.actionBadge}>
                     <AppText variant="tiny" weight="bold" color="#FFFFFF">
@@ -410,7 +410,7 @@ export default function HomeScreen() {
                 hitSlop={8}
                 accessibilityLabel="Profile & Settings"
               >
-                <AppIcon name="user" size={20} color="#FFFFFF" />
+                <AppIcon name="user" size={20} color="#000000" />
               </Pressable>
             </View>
           </View>
@@ -422,8 +422,8 @@ export default function HomeScreen() {
               style={styles.searchBar}
               accessibilityLabel="Search menu"
             >
-              <AppIcon name="search" size={16} color={colors.muted} style={styles.searchIcon} />
-              <AppText variant="bodySmall" color={colors.muted} style={styles.searchPlaceholder} numberOfLines={1}>
+              <AppIcon name="search" size={16} color="#000000" style={styles.searchIcon} />
+              <AppText variant="bodySmall" color="#000000" style={styles.searchPlaceholder} numberOfLines={1}>
                 Search bowls, wraps, or recipes
               </AppText>
             </Pressable>
@@ -446,7 +446,7 @@ export default function HomeScreen() {
               <AppText
                 variant="tiny"
                 weight="heavy"
-                color={isVegOnly ? colors.forestGreen : colors.textPrimary}
+                color="#000000"
                 style={styles.vegToggleLabel}
               >
                 VEG
@@ -842,11 +842,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.50)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    borderColor: 'rgba(0, 0, 0, 0.12)',
     position: 'relative',
   },
   actionBadge: {
@@ -948,13 +948,12 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
     borderRadius: radius.search,
     height: 46,
     paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.15)',
   },
   searchIcon: {
     marginRight: 10,
@@ -966,16 +965,15 @@ const styles = StyleSheet.create({
   vegToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.search,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.15)',
   },
   vegToggleBtnActive: {
-    backgroundColor: colors.card,
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     borderColor: colors.forest,
   },
   vegToggleLabel: {
