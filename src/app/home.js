@@ -812,6 +812,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 36,
     overflow: 'hidden',
     marginBottom: spacing.md,
+    paddingBottom: spacing.xs,
     position: 'relative',
     ...shadows.elevated,
   },
@@ -826,7 +827,9 @@ const styles = StyleSheet.create({
   canopyHeaderSection: {
     paddingHorizontal: spacing.screenPadding,
     paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs + 2,
-    paddingBottom: spacing.xs,
+    paddingBottom: 0,
+    zIndex: 2,
+    position: 'relative',
   },
   canopyContent: {
     paddingHorizontal: spacing.screenPadding,
@@ -942,7 +945,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   searchBar: {
     flex: 1,
@@ -1043,10 +1046,11 @@ const styles = StyleSheet.create({
   heroBannerPressable: {
     width: '100%',
     aspectRatio: 1,
-    marginTop: 0,
+    marginTop: -28,
     alignSelf: 'center',
     backgroundColor: '#043B2C',
     overflow: 'hidden',
+    zIndex: 1,
   },
   heroBannerDesktop: {
     width: '100%',
@@ -1055,8 +1059,9 @@ const styles = StyleSheet.create({
     aspectRatio: undefined,
     height: 420,
     alignSelf: 'center',
-    marginTop: spacing.xs,
+    marginTop: -20,
     backgroundColor: '#043B2C',
+    zIndex: 1,
   },
   heroBannerImage: {
     width: '100%',
