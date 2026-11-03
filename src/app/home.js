@@ -233,7 +233,7 @@ export default function HomeScreen() {
                         : 'check'
                     }
                     size={12}
-                    color="#163E32"
+                    color={colors.forest}
                   />
                 </View>
 
@@ -251,12 +251,12 @@ export default function HomeScreen() {
                 </View>
 
                 <View style={styles.compactEtaBadge}>
-                  <AppText variant="tiny" weight="heavy" color="#163E32" style={{ fontSize: 11 }}>
+                  <AppText variant="tiny" weight="heavy" color={colors.forest} style={{ fontSize: 11 }}>
                     {activeOrder.status === 'OUT_FOR_DELIVERY'
                       ? '12m'
                       : `~${activeOrder.estimatedDeliveryMinutes || 25}m`}
                   </AppText>
-                  <AppIcon name="chevron-right" size={11} color="#163E32" style={{ marginLeft: 2 }} />
+                  <AppIcon name="chevron-right" size={11} color={colors.forest} style={{ marginLeft: 2 }} />
                 </View>
 
                 {/* Integrated bottom progress line */}
@@ -343,6 +343,12 @@ export default function HomeScreen() {
           source={CANOPY_BG_IMG}
           style={StyleSheet.absoluteFillObject}
           resizeMode="cover"
+        />
+        <View
+          style={[
+            StyleSheet.absoluteFillObject,
+            { backgroundColor: colors.forest, opacity: 0.90 },
+          ]}
         />
 
         {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas with Status Bar Clearance */}
@@ -805,7 +811,7 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
   topCanopyContainer: {
-    backgroundColor: '#059669', // Emerald Green matching banner sunburst
+    backgroundColor: colors.forest, // Neon Pink #FF2B85
     marginHorizontal: -spacing.screenPadding,
     marginTop: -spacing.screenPadding,
     borderBottomLeftRadius: 36,
@@ -1207,12 +1213,12 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.forest,
   },
   compactEtaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EAF0E6',
+    backgroundColor: colors.softGreen,
     borderRadius: 8,
     paddingVertical: 3,
     paddingHorizontal: 6,
@@ -1228,7 +1234,7 @@ const styles = StyleSheet.create({
   },
   compactProgressFill: {
     height: '100%',
-    backgroundColor: '#163E32',
+    backgroundColor: colors.forest,
   },
   cartBarWrapper: {
     width: '100%',
@@ -1254,7 +1260,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#153A2D', // Deep Forest Green
+    backgroundColor: colors.forest, // Neon Pink
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: radius.pill,
@@ -1264,7 +1270,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#153A2D',
+    backgroundColor: colors.forest, // Neon Pink
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
@@ -1360,7 +1366,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#153A2D',
+    backgroundColor: colors.forest, // Neon Pink
     paddingVertical: 14,
     borderRadius: radius.lg,
     marginTop: 16,

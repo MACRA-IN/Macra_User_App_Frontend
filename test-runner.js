@@ -162,21 +162,18 @@ async function runTests() {
   // 3. Design System / Theme
   test('Design System: Contemporary Premium palette tokens & backward-compatible aliases', () => {
     const { colors, typography, spacing, radius, shadows, motion } = require('./src/theme');
-    // Approved contemporary premium tokens
-    assert.strictEqual(colors.midnightNavy, '#0B132B');
-    assert.strictEqual(colors.charcoalInk, '#1E293B');
-    assert.strictEqual(colors.alabaster, '#F8FAFC');
+    // Approved contemporary brand palette tokens (Neon Pink, Snow, Pastel Petal)
+    assert.strictEqual(colors.neonPink, '#FF2B85');
+    assert.strictEqual(colors.snow, '#FFFBFC');
+    assert.strictEqual(colors.pastelPetal, '#FFCAE4');
+    assert.strictEqual(colors.forest, '#FF2B85');
+    assert.strictEqual(colors.canvas, '#FFFBFC');
+    assert.strictEqual(colors.softGreen, '#FFCAE4');
     assert.strictEqual(colors.white, '#FFFFFF');
-    assert.strictEqual(colors.royalSaffron, '#D97706');
-    assert.strictEqual(colors.warmCoral, '#E11D48');
-    assert.strictEqual(colors.subtleMint, '#059669');
 
     // Semantic tokens
-    assert.strictEqual(colors.primary, '#0B132B');
-    assert.strictEqual(colors.background, '#F8FAFC');
-    assert.strictEqual(colors.accent, '#D97706');
-    assert.strictEqual(colors.coral, '#E11D48');
-    assert.strictEqual(colors.success, '#059669');
+    assert.strictEqual(colors.primary, '#FF2B85');
+    assert.strictEqual(colors.background, '#FFFBFC');
 
     // Backward-compatible aliases
     assert.ok(colors.forestGreen, 'Forest green alias must be preserved');
