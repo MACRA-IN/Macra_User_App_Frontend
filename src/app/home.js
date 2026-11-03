@@ -42,11 +42,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { gridColumns, isMobile } = useResponsive();
 
-  // Safely calculate top status bar padding so metrics (time, battery, WiFi/signal) don't overlap content
+  // Generously calculate top status bar padding so metrics (time, battery, WiFi/signal) have ample clearance
   const canopyTopPadding = Platform.select({
-    ios: Math.max(insets?.top || 0, 48) + 12,
-    android: Math.max(insets?.top || 0, StatusBar.currentHeight || 28) + 20,
-    default: spacing.md + 4,
+    ios: Math.max(insets?.top || 0, 50) + 24,
+    android: Math.max(insets?.top || 0, StatusBar.currentHeight || 36) + 36,
+    default: spacing.xl,
   });
   const {
     customer,
