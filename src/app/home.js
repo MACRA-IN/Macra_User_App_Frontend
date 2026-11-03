@@ -196,9 +196,16 @@ export default function HomeScreen() {
       footerStyle={styles.floatingFooterWrapper}
       footer={
         <View style={styles.bottomBarContainer}>
-          {/* Swiggy / Zomato Style Live Order Tracking Popup (Compact, low-profile bottom bar) */}
-          {activeOrder && activeOrder.status !== 'DELIVERED' && (
-            <View style={styles.swiggyTrackingCardWrapper}>
+          {/* Floating Controls Row (Compact Live Tracking Pill on Left, Menu Pill on Right) */}
+          <View
+            style={[
+              styles.floatingControlsRow,
+              totalCartCount > 0 && styles.floatingControlsAboveCart,
+              !(activeOrder && activeOrder.status !== 'DELIVERED') && styles.floatingControlsOnlyMenu,
+            ]}
+          >
+            {/* Compact Live Order Tracking Pill (Bigger than Menu size, lesser than full width) */}
+            {activeOrder && activeOrder.status !== 'DELIVERED' && (
               <Pressable
                 onPress={() =>
                   router.push({
@@ -207,86 +214,81 @@ export default function HomeScreen() {
                   })
                 }
                 style={({ pressed }) => [
-                  styles.swiggyTrackingCard,
-                  pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+                  styles.compactTrackingPill,
+                  pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
                 ]}
                 accessibilityLabel="Live Order Tracking Widget"
               >
-                <View style={styles.swiggyTrackingTop}>
-                  <View style={styles.swiggyIconCircle}>
-                    <AppIcon
-                      name={
-                        activeOrder.status === 'OUT_FOR_DELIVERY'
-                          ? 'truck'
-                          : activeOrder.status === 'PREPARING'
-                          ? 'clock'
-                          : 'check'
-                      }
-                      size={13}
-                      color="#163E32"
-                    />
-                  </View>
+                <View style={styles.compactIconCircle}>
+                  <AppIcon
+                    name={
+                      activeOrder.status === 'OUT_FOR_DELIVERY'
+                        ? 'truck'
+                        : activeOrder.status === 'PREPARING'
+                        ? 'clock'
+                        : 'check'
+                    }
+                    size={12}
+                    color="#163E32"
+                  />
+                </View>
 
-                  <View style={styles.swiggyTextCol}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <View style={styles.livePulseDotGreen} />
-                      <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1}>
-                        {activeOrder.status === 'OUT_FOR_DELIVERY'
-                          ? 'Out for Delivery · Rohan'
-                          : activeOrder.status === 'PREPARING'
-                          ? 'Cooking Your Meal'
-                          : 'Order Confirmed'}
-                      </AppText>
-                    </View>
-                    <AppText variant="tiny" color="#59675E" numberOfLines={1} style={{ fontSize: 11, marginTop: 1 }}>
-                      Order #{activeOrder.id} · Tap to track
-                    </AppText>
-                  </View>
-
-                  <View style={styles.swiggyEtaPill}>
-                    <AppText variant="tiny" weight="heavy" color="#163E32" style={{ fontSize: 11 }}>
+                <View style={styles.compactTextCol}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <View style={styles.liveDotGreen} />
+                    <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1} style={styles.compactStatusText}>
                       {activeOrder.status === 'OUT_FOR_DELIVERY'
-                        ? '12 mins'
-                        : `~${activeOrder.estimatedDeliveryMinutes || 20} mins`}
+                        ? 'Out for Delivery'
+                        : activeOrder.status === 'PREPARING'
+                        ? 'Cooking Meal'
+                        : 'Order Confirmed'}
                     </AppText>
-                    <AppIcon name="chevron-right" size={11} color="#163E32" style={{ marginLeft: 2 }} />
                   </View>
                 </View>
 
-                {/* Slim progress bar line */}
-                <View style={styles.swiggyProgressBarBg}>
+                <View style={styles.compactEtaBadge}>
+                  <AppText variant="tiny" weight="heavy" color="#163E32" style={{ fontSize: 11 }}>
+                    {activeOrder.status === 'OUT_FOR_DELIVERY'
+                      ? '12m'
+                      : `~${activeOrder.estimatedDeliveryMinutes || 25}m`}
+                  </AppText>
+                  <AppIcon name="chevron-right" size={11} color="#163E32" style={{ marginLeft: 2 }} />
+                </View>
+
+                {/* Integrated bottom progress line */}
+                <View style={styles.compactProgressBg}>
                   <View
                     style={[
-                      styles.swiggyProgressBarFill,
-                      activeOrder.status === 'CONFIRMED' && { width: '25%' },
-                      activeOrder.status === 'PREPARING' && { width: '55%' },
-                      activeOrder.status === 'OUT_FOR_DELIVERY' && { width: '85%' },
+                      styles.compactProgressFill,
+                      activeOrder.status === 'CONFIRMED' && { width: '30%' },
+                      activeOrder.status === 'PREPARING' && { width: '60%' },
+                      activeOrder.status === 'OUT_FOR_DELIVERY' && { width: '88%' },
                     ]}
                   />
                 </View>
               </Pressable>
-            </View>
-          )}
+            )}
 
-          {totalCartCount > 0 ? (
-            <View style={styles.cartAndMenuWrapper}>
-              {/* Floating Menu Pill on Right Above Cart Bar */}
-              <Pressable
-                onPress={() => setShowMenuPopup(true)}
-                style={({ pressed }) => [
-                  styles.floatingMenuPillRight,
-                  styles.floatingMenuAboveCart,
-                  pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-                ]}
-                hitSlop={8}
-                accessibilityLabel="Open Menu"
-              >
-                <AppIcon name="menu" size={15} color="#FFFFFF" />
-                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={{ marginLeft: 6 }}>
-                  Menu
-                </AppText>
-              </Pressable>
+            {/* Floating Menu Pill */}
+            <Pressable
+              onPress={() => setShowMenuPopup(true)}
+              style={({ pressed }) => [
+                styles.floatingMenuPillRight,
+                pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
+              ]}
+              hitSlop={8}
+              accessibilityLabel="Open Menu"
+            >
+              <AppIcon name="menu" size={15} color="#FFFFFF" />
+              <AppText variant="caption" weight="heavy" color="#FFFFFF" style={{ marginLeft: 6 }}>
+                Menu
+              </AppText>
+            </Pressable>
+          </View>
 
+          {/* Floating Cart Bar (if items in basket) */}
+          {totalCartCount > 0 && (
+            <View style={styles.cartBarWrapper}>
               <Pressable
                 onPress={() => router.push('/cart')}
                 style={({ pressed }) => [
@@ -319,23 +321,6 @@ export default function HomeScreen() {
                     <AppIcon name="arrow-right" size={13} color="#FFFFFF" style={{ marginLeft: 6 }} />
                   </View>
                 </View>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={styles.menuRightCornerWrapper}>
-              <Pressable
-                onPress={() => setShowMenuPopup(true)}
-                style={({ pressed }) => [
-                  styles.floatingMenuPillRight,
-                  pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-                ]}
-                hitSlop={8}
-                accessibilityLabel="Open Menu"
-              >
-                <AppIcon name="menu" size={15} color="#FFFFFF" />
-                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={{ marginLeft: 6 }}>
-                  Menu
-                </AppText>
               </Pressable>
             </View>
           )}
@@ -1204,63 +1189,84 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swiggyTrackingCardWrapper: {
+  floatingControlsRow: {
     width: '100%',
     maxWidth: 600,
-    marginBottom: 4,
-  },
-  swiggyTrackingCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#DCE3D8',
-    ...shadows.subtle,
-  },
-  swiggyTrackingTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
   },
-  swiggyIconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  floatingControlsOnlyMenu: {
+    justifyContent: 'flex-end',
+  },
+  floatingControlsAboveCart: {
+    marginBottom: spacing.xs + 2,
+  },
+  compactTrackingPill: {
+    flex: 1,
+    maxWidth: 245,
+    height: 40,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 6,
+    paddingRight: 8,
+    borderWidth: 1,
+    borderColor: '#DCE3D8',
+    position: 'relative',
+    overflow: 'hidden',
+    marginRight: 10,
+    ...shadows.elevated,
+  },
+  compactIconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: '#EAF0E6',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 8,
+    marginRight: 6,
   },
-  swiggyTextCol: {
+  compactTextCol: {
     flex: 1,
-    paddingRight: 6,
+    justifyContent: 'center',
   },
-  livePulseDotGreen: {
+  compactStatusText: {
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  liveDotGreen: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
     backgroundColor: '#163E32',
   },
-  swiggyEtaPill: {
+  compactEtaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#EAF0E6',
     borderRadius: 8,
     paddingVertical: 3,
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
+    marginLeft: 4,
   },
-  swiggyProgressBarBg: {
+  compactProgressBg: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     height: 2.5,
     backgroundColor: '#EFF2EA',
-    borderRadius: 1.5,
-    marginTop: 5,
-    overflow: 'hidden',
   },
-  swiggyProgressBarFill: {
+  compactProgressFill: {
     height: '100%',
     backgroundColor: '#163E32',
-    borderRadius: 1.5,
+  },
+  cartBarWrapper: {
+    width: '100%',
+    maxWidth: 600,
   },
   menuRightCornerWrapper: {
     width: '100%',
