@@ -333,43 +333,7 @@ export default function HomeScreen() {
 
         {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas */}
         <View style={styles.canopyContent}>
-          {/* Top Header Bar (Mobile viewports only; Desktop/Tablet use DesktopHeader to avoid duplicate logo) */}
-          {isMobile && (
-            <View style={styles.topBar}>
-              <AppLogo size="small" variant="light" />
-
-              <View style={styles.headerRightActions}>
-                {/* Favourites Shortcut */}
-                <Pressable
-                  onPress={() => router.push('/favourites')}
-                  style={styles.iconActionBtnCanopy}
-                  hitSlop={8}
-                  accessibilityLabel="Favourites"
-                >
-                  <AppIcon name="heart" size={20} color="#FFFFFF" />
-                  {favouriteIds.length > 0 && (
-                    <View style={styles.actionBadge}>
-                      <AppText variant="tiny" weight="bold" color="#FFFFFF">
-                        {favouriteIds.length}
-                      </AppText>
-                    </View>
-                  )}
-                </Pressable>
-
-                {/* User Settings / Profile Shortcut */}
-                <Pressable
-                  onPress={() => router.push('/profile')}
-                  style={styles.iconActionBtnCanopy}
-                  hitSlop={8}
-                  accessibilityLabel="Profile & Settings"
-                >
-                  <AppIcon name="user" size={20} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            </View>
-          )}
-
-          {/* Swish-style Delivery ETA & Location Selector */}
+          {/* Swish-style Delivery ETA & Location Selector on Left, Quick Action Icons on Right */}
           <View style={styles.locationEtaContainer}>
             <Pressable
               onPress={() => router.push('/location')}
@@ -393,13 +357,34 @@ export default function HomeScreen() {
               </View>
             </Pressable>
 
-            <View style={styles.kitchenBadgeRight}>
-              <View style={styles.cloudKitchenPillCanopy}>
-                <View style={styles.pulseDotCanopy} />
-                <AppText variant="tiny" weight="heavy" color="#FFFFFF">
-                  DEDICATED KITCHEN
-                </AppText>
-              </View>
+            {/* Quick Action Icons: Like / Favourites and Profile (Moved in place of Dedicated Kitchen) */}
+            <View style={styles.headerRightActions}>
+              {/* Favourites Shortcut */}
+              <Pressable
+                onPress={() => router.push('/favourites')}
+                style={styles.iconActionBtnCanopy}
+                hitSlop={8}
+                accessibilityLabel="Favourites"
+              >
+                <AppIcon name="heart" size={20} color="#FFFFFF" />
+                {favouriteIds.length > 0 && (
+                  <View style={styles.actionBadge}>
+                    <AppText variant="tiny" weight="bold" color="#FFFFFF">
+                      {favouriteIds.length}
+                    </AppText>
+                  </View>
+                )}
+              </Pressable>
+
+              {/* User Settings / Profile Shortcut */}
+              <Pressable
+                onPress={() => router.push('/profile')}
+                style={styles.iconActionBtnCanopy}
+                hitSlop={8}
+                accessibilityLabel="Profile & Settings"
+              >
+                <AppIcon name="user" size={20} color="#FFFFFF" />
+              </Pressable>
             </View>
           </View>
 
@@ -828,15 +813,8 @@ const styles = StyleSheet.create({
   },
   canopyContent: {
     paddingHorizontal: spacing.screenPadding,
-    paddingTop: spacing.md,
+    paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs + 2,
     paddingBottom: spacing.xs,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.xs,
   },
   headerRightActions: {
     flexDirection: 'row',
@@ -869,9 +847,9 @@ const styles = StyleSheet.create({
   locationEtaContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     paddingVertical: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs + 2,
   },
   locationEtaLeft: {
     flex: 1,
@@ -894,27 +872,6 @@ const styles = StyleSheet.create({
   },
   locationChevron: {
     marginLeft: 4,
-  },
-  kitchenBadgeRight: {
-    alignItems: 'flex-end',
-    paddingTop: 4,
-  },
-  cloudKitchenPillCanopy: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-  },
-  pulseDotCanopy: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#34D399',
-    marginRight: 6,
   },
   dynamicIslandBar: {
     flexDirection: 'row',
