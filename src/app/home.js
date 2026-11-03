@@ -1117,7 +1117,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -spacing.xs,
   },
   gridItem: {
-    width: '100%',
+    width: '50%',
     paddingHorizontal: spacing.xs,
   },
   gridItem2Col: {

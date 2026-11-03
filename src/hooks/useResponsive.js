@@ -68,16 +68,18 @@ export function useResponsive() {
   const isWide = width >= BREAKPOINTS.wideDesktop;
 
   // Grid columns calculator for responsive card listings:
-  // Mobile (<768px): 1 column
+  // Mobile (<768px): 2 columns (two in a row)
   // Tablet (768px - 1023px): 2 columns
   // Desktop (1024px - 1279px): 3 columns
   // Wide Desktop (>=1280px): 4 columns
-  let gridColumns = 1;
+  let gridColumns = 2;
   if (width >= BREAKPOINTS.wideDesktop) {
     gridColumns = 4;
   } else if (width >= BREAKPOINTS.desktop) {
     gridColumns = 3;
   } else if (width >= BREAKPOINTS.tablet) {
+    gridColumns = 2;
+  } else {
     gridColumns = 2;
   }
 

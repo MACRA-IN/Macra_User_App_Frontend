@@ -196,7 +196,7 @@ export default function ProductCard({
       {/* Main Details */}
       <View style={styles.contentSection}>
         <View style={styles.titleRow}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} numberOfLines={1} style={styles.titleText}>
+          <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} numberOfLines={1} style={styles.titleText}>
             {name}
           </AppText>
           {!isAvailable && (
@@ -210,7 +210,7 @@ export default function ProductCard({
 
         {description ? (
           <AppText
-            variant="bodySmall"
+            variant="tiny"
             color={colors.textSecondary}
             numberOfLines={2}
             style={styles.description}
@@ -224,21 +224,21 @@ export default function ProductCard({
       {showNutritionalInfo ? (
         <View style={styles.macroContainer}>
           <View style={styles.macroItem}>
-            <AppText variant="tiny" weight="medium" color={colors.textMuted}>
-              CALORIES
+            <AppText variant="tiny" weight="medium" color={colors.textMuted} style={styles.macroLabel}>
+              CAL
             </AppText>
-            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
-              {calories} kcal
+            <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
+              {calories}
             </AppText>
           </View>
 
           <View style={styles.macroDivider} />
 
           <View style={styles.macroItem}>
-            <AppText variant="tiny" weight="medium" color={colors.accent}>
-              PROTEIN
+            <AppText variant="tiny" weight="medium" color={colors.accent} style={styles.macroLabel}>
+              PRO
             </AppText>
-            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+            <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {protein}g
             </AppText>
           </View>
@@ -246,10 +246,10 @@ export default function ProductCard({
           <View style={styles.macroDivider} />
 
           <View style={styles.macroItem}>
-            <AppText variant="tiny" weight="medium" color={colors.secondary}>
-              CARBS
+            <AppText variant="tiny" weight="medium" color={colors.secondary} style={styles.macroLabel}>
+              CARB
             </AppText>
-            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+            <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {carbs}g
             </AppText>
           </View>
@@ -257,10 +257,10 @@ export default function ProductCard({
           <View style={styles.macroDivider} />
 
           <View style={styles.macroItem}>
-            <AppText variant="tiny" weight="medium" color={colors.textSecondary}>
-              FATS
+            <AppText variant="tiny" weight="medium" color={colors.textSecondary} style={styles.macroLabel}>
+              FAT
             </AppText>
-            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+            <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {fats}g
             </AppText>
           </View>
@@ -271,10 +271,10 @@ export default function ProductCard({
       {/* Price & Action Section */}
       <View style={styles.footerRow}>
         <View>
-          <AppText variant="caption" color={colors.textMuted}>
+          <AppText variant="tiny" color={colors.textMuted} style={{ fontSize: 9 }}>
             Price
           </AppText>
-          <AppText variant="h2" weight="heavy" color={colors.primary}>
+          <AppText variant="body" weight="heavy" color={colors.primary} style={styles.priceText}>
             ₹{price}
           </AppText>
         </View>
@@ -297,11 +297,11 @@ export default function ProductCard({
                 hitSlop={8}
                 accessibilityLabel="Decrease quantity"
               >
-                <AppIcon name="minus" size={13} color={colors.forest} />
+                <AppIcon name="minus" size={11} color={colors.forest} />
               </Pressable>
 
               <AppText
-                variant="body"
+                variant="bodySmall"
                 weight="heavy"
                 color={colors.forest}
                 style={styles.quantityText}
@@ -318,7 +318,7 @@ export default function ProductCard({
                 hitSlop={8}
                 accessibilityLabel="Increase quantity"
               >
-                <AppIcon name="plus" size={13} color={colors.forest} />
+                <AppIcon name="plus" size={11} color={colors.forest} />
               </Pressable>
             </View>
           ) : (
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.foodCard,
-    padding: spacing.cardPadding,
+    padding: 10,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAFA',
   },
   imageContainer: {
-    height: 165,
+    height: 130,
     width: '100%',
     borderRadius: radius.md,
     overflow: 'hidden',
@@ -402,9 +402,9 @@ const styles = StyleSheet.create({
   },
   imageBadgesOverlay: {
     position: 'absolute',
-    top: spacing.xs + 2,
-    left: spacing.xs + 2,
-    right: spacing.xs + 2,
+    top: 6,
+    left: 6,
+    right: 6,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
@@ -414,8 +414,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: radius.pill,
     ...shadows.card,
   },
@@ -425,17 +425,17 @@ const styles = StyleSheet.create({
   },
   imageFavButton: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.card,
   },
   imageTagBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: spacing.sm - 2,
-    paddingVertical: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: 'rgba(217, 119, 6, 0.3)',
@@ -522,9 +522,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: colors.background,
     borderRadius: radius.md,
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.sm,
-    marginVertical: spacing.sm,
+    paddingVertical: 3,
+    paddingHorizontal: 4,
+    marginVertical: 6,
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.borderLight,
@@ -532,6 +532,15 @@ const styles = StyleSheet.create({
   macroItem: {
     alignItems: 'center',
     flex: 1,
+  },
+  macroLabel: {
+    fontSize: 8,
+    lineHeight: 10,
+    letterSpacing: 0.2,
+  },
+  macroVal: {
+    fontSize: 10,
+    lineHeight: 12,
   },
   macroDivider: {
     width: 1,
@@ -545,18 +554,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.xs,
   },
+  priceText: {
+    fontSize: 16,
+    lineHeight: 20,
+  },
   addButton: {
     backgroundColor: colors.forest,
     borderRadius: radius.add,
-    width: 67,
-    height: 44,
+    width: 58,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.subtle,
   },
   addBtnText: {
     letterSpacing: 0,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
   },
   stepperContainer: {
@@ -565,21 +578,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.softGreen,
     borderRadius: radius.stepper,
-    width: 80,
-    height: 44,
-    paddingHorizontal: 4,
+    width: 72,
+    height: 32,
+    paddingHorizontal: 2,
   },
   stepperButton: {
-    paddingHorizontal: 4,
-    height: 40,
+    paddingHorizontal: 2,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quantityText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.forest,
-    minWidth: 16,
+    minWidth: 14,
     textAlign: 'center',
   },
 });
