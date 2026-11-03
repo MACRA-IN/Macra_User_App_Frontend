@@ -1,0 +1,496 @@
+/**
+ * Macra Food — Search Screen (Screen 2)
+ * Live product discovery across meal names, ingredients, and tags within assigned kitchen's menu.
+ */
+
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { colors, spacing, radius, shadows } from '../theme';
+import {
+  ScreenContainer,
+  AppText,
+  AppInput,
+  AppIcon,
+  ProductCard,
+  LoadingIndicator,
+  EmptyState,
+  StaggerItem,
+} from '../components';
+import catalogueRepository from '../repositories/catalogueRepository';
+import useCustomerStore from '../store/useCustomerStore';
+import useCartStore from '../store/useCartStore';
+import useResponsive from '../hooks/useResponsive';
+
+const QUICK_SEARCH_TAGS = [
+  'High Protein',
+  'Keto Friendly',
+  'Chef Choice',
+  'Omega-3 Rich',
+  'Vegan',
+  'Sugar Free',
+];
+
+const DIETARY_FILTERS = [
+  { id: 'all', label: 'All Dishes' },
+  { id: 'veg', label: 'Pure Veg' },
+  { id: 'nonveg', label: 'High Protein Non-Veg' },
+];
+
+export default function SearchScreen() {
+  const router = useRouter();
+  const { gridColumns } = useResponsive();
+  const { assignedKitchen, favouriteIds, toggleFavourite, isVegOnly, toggleVegOnly } = useCustomerStore();
+  const {
+    addItem,
+    decrementItem,
+    getItemQuantity,
+    getItemCount,
+    getSubtotal,
+  } = useCartStore();
+
+  const [query, setQuery] = useState('');
+  const [dietaryFilter, setDietaryFilter] = useState('all');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const totalCartCount = getItemCount();
+  const cartSubtotal = getSubtotal();
+
+  useEffect(() => {
+    performSearch(query, isVegOnly ? 'veg' : dietaryFilter);
+  }, [query, dietaryFilter, isVegOnly]);
+
+  const performSearch = async (searchText, filter) => {
+    try {
+      setLoading(true);
+      const effectiveFilter = isVegOnly ? 'veg' : filter;
+      const isVeg = effectiveFilter === 'veg' ? true : effectiveFilter === 'nonveg' ? false : null;
+      const res = await catalogueRepository.getProducts({
+        query: searchText,
+        isVeg,
+        kitchenId: activeKitchenId,
+      });
+
+      if (res.success) {
+        setResults(res.products);
+        setHasSearched(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProductPress = (product) => {
+    router.push({
+      pathname: '/product-details',
+      params: { id: product.id },
+    });
+  };
+
+  const handleAddToCart = (product) => {
+    if (product.isCustomizable) {
+      router.push({
+        pathname: '/product-customization',
+        params: { id: product.id },
+      });
+    } else {
+      addItem(product, 1, activeKitchenId);
+    }
+  };
+
+  return (
+    <ScreenContainer
+      scrollable
+      safeArea
+      contentContainerStyle={styles.container}
+      header={
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            hitSlop={8}
+          >
+            <AppIcon name="arrow-left" size={18} color={colors.primary} />
+          </Pressable>
+
+          <View style={styles.searchInputWrapper}>
+            <AppInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search dishes, ingredients (e.g. Quinoa, Salmon)..."
+              containerStyle={styles.inputContainer}
+              leftIcon={<AppIcon name="search" size={16} color={colors.textMuted} />}
+              rightIcon={
+                query.length > 0 ? (
+                  <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
+                    <AppIcon name="close" size={14} color={colors.textMuted} />
+                  </Pressable>
+                ) : null
+              }
+            />
+          </View>
+        </View>
+      }
+      footer={
+        totalCartCount > 0 ? (
+          <View style={styles.floatingCartContainer}>
+            <Pressable
+              onPress={() => router.push('/cart')}
+              style={styles.floatingCartBar}
+            >
+              <View style={styles.cartBarLeft}>
+                <View style={styles.cartCountPill}>
+                  <AppText variant="tiny" weight="heavy" color={colors.forestGreen}>
+                    {totalCartCount}
+                  </AppText>
+                </View>
+                <AppText variant="caption" weight="bold" color="#FFFFFF">
+                  View Basket • ₹{cartSubtotal}
+                </AppText>
+              </View>
+              <AppIcon name="arrow-right" size={16} color="#FFFFFF" style={styles.cartArrow} />
+            </Pressable>
+          </View>
+        ) : null
+      }
+    >
+      {/* Dietary Filter & Global Pure Veg Switch */}
+      <View style={styles.filterRow}>
+        <Pressable
+          onPress={toggleVegOnly}
+          style={({ pressed }) => [
+            styles.vegToggleBtn,
+            isVegOnly && styles.vegToggleBtnActive,
+            pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+          ]}
+          hitSlop={6}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: isVegOnly }}
+          accessibilityLabel={isVegOnly ? 'Pure veg search active. Tap to show all dishes' : 'Turn on vegetarian search'}
+        >
+          <View style={[styles.vegBox, isVegOnly && styles.vegBoxActive]}>
+            <View style={styles.vegDot} />
+          </View>
+          <AppText
+            variant="tiny"
+            weight="heavy"
+            color={isVegOnly ? colors.forestGreen : colors.textPrimary}
+            style={{ marginLeft: 4, marginRight: 6 }}
+          >
+            VEG
+          </AppText>
+          <View style={[styles.switchTrack, isVegOnly && styles.switchTrackActive]}>
+            <View style={[styles.switchThumb, isVegOnly && styles.switchThumbActive]} />
+          </View>
+        </Pressable>
+
+        {!isVegOnly ? (
+          DIETARY_FILTERS.map((f) => {
+            const isSelected = dietaryFilter === f.id;
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => setDietaryFilter(f.id)}
+                style={[
+                  styles.filterPill,
+                  isSelected && styles.filterPillSelected,
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={isSelected ? 'bold' : 'medium'}
+                  color={isSelected ? colors.forestGreen : colors.textSecondary}
+                >
+                  {f.label}
+                </AppText>
+              </Pressable>
+            );
+          })
+        ) : (
+          <View style={styles.pureVegActiveIndicator}>
+            <AppText variant="tiny" weight="heavy" color={colors.forestGreen}>
+              100% Pure Veg Active
+            </AppText>
+          </View>
+        )}
+      </View>
+
+      {/* Quick Discovery Tags (shown when query is short) */}
+      {query.length === 0 && (
+        <View style={styles.quickTagsSection}>
+          <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.quickTagTitle}>
+            Trending Searches
+          </AppText>
+          <View style={styles.tagChipsWrap}>
+            {QUICK_SEARCH_TAGS.map((tag) => (
+              <Pressable
+                key={tag}
+                onPress={() => setQuery(tag)}
+                style={styles.tagChip}
+              >
+                <AppText variant="tiny" weight="semibold" color={colors.primary}>
+                  {tag}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Kitchen Hub Context */}
+      <View style={styles.kitchenContextBar}>
+        <AppText variant="tiny" color={colors.textMuted}>
+          Searching menu at{' '}
+          <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
+            {assignedKitchen?.name || 'Madhapur Hub'}
+          </AppText>
+        </AppText>
+      </View>
+
+      {/* Search Results */}
+      {loading ? (
+        <LoadingIndicator style={styles.loader} />
+      ) : results.length > 0 ? (
+        <View style={styles.resultsList}>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.resultsCount}>
+            Found {results.length} meal(s)
+          </AppText>
+          <View style={styles.dishesGrid}>
+            {results.map((product, idx) => (
+              <StaggerItem
+                key={product.id}
+                index={idx}
+                style={[
+                  styles.gridItem,
+                  gridColumns === 4 && styles.gridItem4Col,
+                  gridColumns === 3 && styles.gridItem3Col,
+                  gridColumns === 2 && styles.gridItem2Col,
+                ]}
+              >
+                <ProductCard
+                  product={product}
+                  onPress={() => handleProductPress(product)}
+                  onAddToCart={() => handleAddToCart(product)}
+                  quantityInCart={getItemQuantity(product.id)}
+                  onIncrement={() => addItem(product, 1, activeKitchenId)}
+                  onDecrement={() => decrementItem(product.id)}
+                  isFavourite={favouriteIds.includes(product.id)}
+                  onToggleFavourite={toggleFavourite}
+                />
+              </StaggerItem>
+            ))}
+          </View>
+        </View>
+      ) : hasSearched ? (
+        <EmptyState
+          title="No Dishes Found"
+          description={`We couldn't find any dishes matching "${query}". Try searching for bowls, salads, or clean treats.`}
+          actionLabel="Clear Search"
+          onAction={() => {
+            setQuery('');
+            setDietaryFilter('all');
+          }}
+        />
+      ) : null}
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: 100,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.sageGreenLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  searchInputWrapper: {
+    flex: 1,
+  },
+  inputContainer: {
+    marginBottom: 0,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  vegToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderLight,
+    ...shadows.card,
+  },
+  vegToggleBtnActive: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#10B981',
+  },
+  vegBox: {
+    width: 14,
+    height: 14,
+    borderWidth: 1.5,
+    borderColor: '#94A3B8',
+    borderRadius: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vegBoxActive: {
+    borderColor: colors.veg,
+  },
+  vegDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.veg,
+  },
+  switchTrack: {
+    width: 26,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: '#CBD5E1',
+    padding: 2,
+    justifyContent: 'center',
+  },
+  switchTrackActive: {
+    backgroundColor: '#10B981',
+  },
+  switchThumb: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    alignSelf: 'flex-start',
+  },
+  switchThumbActive: {
+    backgroundColor: '#FFFFFF',
+    alignSelf: 'flex-end',
+  },
+  pureVegActiveIndicator: {
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+  },
+  filterPill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  filterPillSelected: {
+    backgroundColor: colors.sageGreenLight,
+    borderColor: colors.forestGreen,
+  },
+  quickTagsSection: {
+    marginBottom: spacing.lg,
+  },
+  quickTagTitle: {
+    marginBottom: spacing.xs,
+  },
+  tagChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  tagChip: {
+    backgroundColor: colors.sageGreenLight,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.sageGreenMedium,
+  },
+  kitchenContextBar: {
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  resultsList: {
+    marginTop: spacing.xs,
+  },
+  dishesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -spacing.xs,
+  },
+  gridItem: {
+    width: '100%',
+    paddingHorizontal: spacing.xs,
+  },
+  gridItem2Col: {
+    width: '50%',
+  },
+  gridItem3Col: {
+    width: '33.333%',
+  },
+  gridItem4Col: {
+    width: '25%',
+  },
+  resultsCount: {
+    marginBottom: spacing.sm,
+  },
+  loader: {
+    marginVertical: spacing.xxl,
+  },
+  floatingCartContainer: {
+    position: 'absolute',
+    bottom: spacing.lg,
+    left: spacing.lg,
+    right: spacing.lg,
+  },
+  floatingCartBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.forestGreen,
+    borderRadius: radius.xl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    ...shadows.card,
+  },
+  cartBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cartCountPill: {
+    backgroundColor: colors.sageGreenLight,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  cartArrow: {
+    fontWeight: 'bold',
+  },
+});
+

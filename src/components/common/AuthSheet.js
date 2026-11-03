@@ -1,0 +1,659 @@
+/**
+ * Macra Food — Unified Auth Sheet Component
+ * Seamless in-context sliding modal for guest login & profile registration.
+ *
+ * Modes:
+ * 1. 'login': Mobile number (+91) -> 4-digit OTP -> Instant Log In & Order Continuation
+ * 2. 'signup': Mobile number (+91) -> 4-digit OTP -> Profile Details (First Name, Last Name, Gender)
+ *
+ * Complies with strict guidelines:
+ * - ZERO emojis (100% vector Lucide icons via AppIcon)
+ * - Typography: Plus Jakarta Sans for Headings, Inter for Body & Inputs
+ * - Modern Swiggy/Zomato in-place sheet experience
+ */
+
+import React, { useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  Pressable,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
+import colors from '../../theme/colors';
+import spacing from '../../theme/spacing';
+import radius from '../../theme/radius';
+import shadows from '../../theme/shadows';
+import typography from '../../theme/typography';
+import AppText from './AppText';
+import AppIcon from './AppIcon';
+import authRepository from '../../repositories/authRepository';
+import useCustomerStore from '../../store/useCustomerStore';
+
+const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
+
+export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = '9876543210' }) {
+  const { setCustomer } = useCustomerStore();
+
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
+  const [step, setStep] = useState('phone'); // 'phone' | 'otp' | 'details'
+  const [phone, setPhone] = useState(initialPhone);
+  const [otp, setOtp] = useState('1234');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [gender, setGender] = useState('');
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleClose = () => {
+    setError('');
+    setStep('phone');
+    if (onClose) onClose();
+  };
+
+  const handlePhoneContinue = () => {
+    setError('');
+    const cleanPhone = phone.trim().replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    setStep('otp');
+    setOtp('1234');
+  };
+
+  const handleOtpVerify = async () => {
+    setError('');
+    if (!otp || otp.trim().length < 4) {
+      setError('Please enter the 4-digit verification code.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const cleanPhone = phone.trim().replace(/\D/g, '') || '9876543210';
+      const res = await authRepository.verifyOtp(cleanPhone, otp.trim());
+
+      if (res.success && res.customer) {
+        if (authMode === 'login') {
+          // Returning user: Immediately log in and proceed!
+          setCustomer(res.customer, res.token);
+          if (onSuccess) onSuccess(res.customer);
+          handleClose();
+        } else {
+          // New user signup: Proceed to profile details
+          setStep('details');
+        }
+      } else {
+        setError(res.error || 'Invalid code. Use 1234 for test mode.');
+      }
+    } catch (err) {
+      setError(err.message || 'Verification failed. Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveProfile = () => {
+    setError('');
+    const fName = firstName.trim();
+    const lName = lastName.trim();
+
+    if (!fName) {
+      setError('Please enter your first name.');
+      return;
+    }
+
+    const cleanPhone = phone.trim().replace(/\D/g, '') || '9876543210';
+    const fullName = lName ? `${fName} ${lName}` : fName;
+
+    const customerRecord = {
+      id: `cust_${Date.now()}`,
+      name: fullName,
+      firstName: fName,
+      lastName: lName,
+      gender: gender || null,
+      phone: `+91 ${cleanPhone.slice(-10)}`,
+      email: email.trim() || `${fName.toLowerCase()}@example.com`,
+      dietaryPreference: 'Calibrated Nutrition',
+      memberSince: 'November 2026',
+      avatarUri: null,
+      isGuest: false,
+    };
+
+    setCustomer(customerRecord, `jwt_token_${Date.now()}`);
+
+    if (onSuccess) {
+      onSuccess(customerRecord);
+    }
+    handleClose();
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.sheetOverlay}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={handleClose} />
+
+        <View style={styles.sheetContainer}>
+          <View style={styles.sheetHandle} />
+
+          {/* Modal Header */}
+          <View style={styles.sheetHeader}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="h3" weight="bold" color={colors.primary}>
+                {step === 'phone' && (authMode === 'login' ? 'Log in to Macra' : 'Create an Account')}
+                {step === 'otp' && 'Verify Mobile Number'}
+                {step === 'details' && 'Complete Your Profile'}
+              </AppText>
+              <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                {step === 'phone' &&
+                  (authMode === 'login'
+                    ? 'Enter your mobile number to view orders and continue checkout'
+                    : 'Enter your mobile number to register with Macra')}
+                {step === 'otp' && `Enter 4-digit code sent to +91 ${phone}`}
+                {step === 'details' && 'Enter your name to personalize healthy meals'}
+              </AppText>
+            </View>
+
+            <Pressable
+              onPress={handleClose}
+              style={styles.sheetCloseBtn}
+              hitSlop={8}
+              accessibilityLabel="Close auth sheet"
+            >
+              <AppIcon name="close" size={16} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          {/* Auth Mode Toggle Tabs (Log In / Sign Up) */}
+          {step === 'phone' && (
+            <View style={styles.authModeTabs}>
+              <Pressable
+                onPress={() => {
+                  setAuthMode('login');
+                  setError('');
+                }}
+                style={[styles.authModeTab, authMode === 'login' && styles.authModeTabActive]}
+              >
+                <AppText
+                  variant="bodySmall"
+                  weight="bold"
+                  color={authMode === 'login' ? colors.primary : colors.textSecondary}
+                >
+                  Log In
+                </AppText>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setAuthMode('signup');
+                  setError('');
+                }}
+                style={[styles.authModeTab, authMode === 'signup' && styles.authModeTabActive]}
+              >
+                <AppText
+                  variant="bodySmall"
+                  weight="bold"
+                  color={authMode === 'signup' ? colors.primary : colors.textSecondary}
+                >
+                  Sign Up
+                </AppText>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Step 1: Phone Entry */}
+          {step === 'phone' && (
+            <View style={styles.sheetBody}>
+              <View style={styles.phoneInputRow}>
+                <View style={styles.countryCodeBadge}>
+                  <AppText variant="body" weight="bold" color={colors.textPrimary}>
+                    +91
+                  </AppText>
+                </View>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="98765 43210"
+                  placeholderTextColor={colors.textPlaceholder}
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  value={phone}
+                  onChangeText={(val) => {
+                    setPhone(val);
+                    if (error) setError('');
+                  }}
+                  autoFocus
+                />
+              </View>
+
+              {error ? (
+                <AppText variant="caption" color={colors.error} style={styles.errorText}>
+                  {error}
+                </AppText>
+              ) : null}
+
+              <Pressable
+                onPress={handlePhoneContinue}
+                style={({ pressed }) => [
+                  styles.primaryCtaBtn,
+                  pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                ]}
+              >
+                <AppText variant="button" weight="bold" color="#FFFFFF">
+                  {authMode === 'login' ? 'Continue with Phone' : 'Continue to Verification'}
+                </AppText>
+                <AppIcon name="arrow-right" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
+              </Pressable>
+
+              {/* Mode Switch Helper */}
+              <View style={styles.switchAuthRow}>
+                <AppText variant="caption" color={colors.textSecondary}>
+                  {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+                </AppText>
+                <Pressable
+                  onPress={() => {
+                    setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                    setError('');
+                  }}
+                  hitSlop={8}
+                >
+                  <AppText variant="caption" weight="bold" color={colors.accent}>
+                    {authMode === 'login' ? 'Sign up' : 'Log in'}
+                  </AppText>
+                </Pressable>
+              </View>
+
+              <AppText variant="caption" color={colors.textSecondary} align="center" style={styles.termsText}>
+                By continuing, you agree to our Terms of Service & Privacy Policy
+              </AppText>
+            </View>
+          )}
+
+          {/* Step 2: OTP Verification */}
+          {step === 'otp' && (
+            <View style={styles.sheetBody}>
+              <View style={styles.otpInputBox}>
+                <TextInput
+                  style={styles.otpTextInput}
+                  placeholder="1234"
+                  placeholderTextColor={colors.textPlaceholder}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  value={otp}
+                  onChangeText={(val) => {
+                    setOtp(val);
+                    if (error) setError('');
+                  }}
+                  autoFocus
+                />
+              </View>
+
+              <View style={styles.otpMetaRow}>
+                <Pressable onPress={() => setStep('phone')} hitSlop={8}>
+                  <AppText variant="caption" weight="bold" color={colors.secondary}>
+                    Change Number
+                  </AppText>
+                </Pressable>
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Auto-filled for instant verification
+                </AppText>
+              </View>
+
+              {error ? (
+                <AppText variant="caption" color={colors.error} style={styles.errorText}>
+                  {error}
+                </AppText>
+              ) : null}
+
+              <Pressable
+                onPress={handleOtpVerify}
+                disabled={loading}
+                style={({ pressed }) => [
+                  styles.primaryCtaBtn,
+                  pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <AppText variant="button" weight="bold" color="#FFFFFF">
+                      {authMode === 'login' ? 'Verify & Log In' : 'Verify & Continue'}
+                    </AppText>
+                    <AppIcon name="arrow-right" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
+                  </>
+                )}
+              </Pressable>
+            </View>
+          )}
+
+          {/* Step 3: Profile Details (Only in Sign Up Mode) */}
+          {step === 'details' && (
+            <ScrollView
+              style={styles.scrollBody}
+              contentContainerStyle={{ paddingBottom: 20 }}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* First Name & Last Name */}
+              <View style={styles.formRow}>
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
+                    First Name *
+                  </AppText>
+                  <TextInput
+                    style={styles.standardInput}
+                    placeholder="e.g. Alex"
+                    placeholderTextColor={colors.textPlaceholder}
+                    value={firstName}
+                    onChangeText={(val) => {
+                      setFirstName(val);
+                      if (error) setError('');
+                    }}
+                    autoFocus
+                  />
+                </View>
+
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
+                    Last Name *
+                  </AppText>
+                  <TextInput
+                    style={styles.standardInput}
+                    placeholder="e.g. Morgan"
+                    placeholderTextColor={colors.textPlaceholder}
+                    value={lastName}
+                    onChangeText={(val) => {
+                      setLastName(val);
+                      if (error) setError('');
+                    }}
+                  />
+                </View>
+              </View>
+
+              {/* Gender (Optional) */}
+              <View style={styles.formGroup}>
+                <View style={styles.labelWithOptional}>
+                  <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
+                    Gender
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11 }}>
+                    (Optional)
+                  </AppText>
+                </View>
+                <View style={styles.genderRow}>
+                  {GENDER_OPTIONS.map((opt) => {
+                    const isSelected = gender === opt;
+                    return (
+                      <Pressable
+                        key={opt}
+                        onPress={() => setGender(isSelected ? '' : opt)}
+                        style={[
+                          styles.genderPill,
+                          isSelected && styles.genderPillActive,
+                        ]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight={isSelected ? 'bold' : 'medium'}
+                          color={isSelected ? '#FFFFFF' : colors.textPrimary}
+                        >
+                          {opt}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Email Address (Optional) */}
+              <View style={styles.formGroup}>
+                <View style={styles.labelWithOptional}>
+                  <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
+                    Email Address
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11 }}>
+                    (For invoices & updates)
+                  </AppText>
+                </View>
+                <TextInput
+                  style={styles.standardInput}
+                  placeholder="e.g. alex@example.com"
+                  placeholderTextColor={colors.textPlaceholder}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={email}
+                  onChangeText={setEmail}
+                />
+              </View>
+
+              {error ? (
+                <AppText variant="caption" color={colors.error} style={styles.errorText}>
+                  {error}
+                </AppText>
+              ) : null}
+
+              <Pressable
+                onPress={handleSaveProfile}
+                style={({ pressed }) => [
+                  styles.primaryCtaBtn,
+                  pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                ]}
+              >
+                <AppText variant="button" weight="bold" color="#FFFFFF">
+                  Complete Registration & Continue
+                </AppText>
+                <AppIcon name="check" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
+              </Pressable>
+            </ScrollView>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheetOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(8, 13, 26, 0.6)',
+  },
+  sheetBackdrop: {
+    flex: 1,
+  },
+  sheetContainer: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: Platform.OS === 'ios' ? spacing.xl : spacing.lg,
+    maxHeight: '85%',
+    ...shadows.elevated,
+  },
+  sheetHandle: {
+    width: 44,
+    height: 5,
+    backgroundColor: colors.borderLight,
+    borderRadius: 3,
+    alignSelf: 'center',
+    marginBottom: spacing.sm,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  sheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: spacing.sm,
+  },
+  authModeTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: radius.pill,
+    padding: 3,
+    marginBottom: spacing.md,
+  },
+  authModeTab: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+  },
+  authModeTabActive: {
+    backgroundColor: '#FFFFFF',
+    ...shadows.subtle,
+  },
+  sheetBody: {
+    paddingVertical: spacing.xs,
+  },
+  scrollBody: {
+    paddingVertical: spacing.xs,
+  },
+  phoneInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceLight,
+    height: 52,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  countryCodeBadge: {
+    paddingHorizontal: spacing.md,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+    backgroundColor: '#F1F5F9',
+  },
+  textInput: {
+    flex: 1,
+    height: '100%',
+    paddingHorizontal: spacing.md,
+    fontSize: 16,
+    fontFamily: typography.bodyFontFamily,
+    color: colors.textPrimary,
+  },
+  primaryCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    height: 50,
+    borderRadius: radius.md,
+    marginTop: spacing.sm,
+  },
+  switchAuthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.md,
+  },
+  termsText: {
+    marginTop: spacing.sm + 4,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  otpInputBox: {
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceLight,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  otpTextInput: {
+    fontSize: 24,
+    letterSpacing: 10,
+    textAlign: 'center',
+    fontFamily: typography.headingFontFamily,
+    fontWeight: 'bold',
+    color: colors.primary,
+    width: '100%',
+  },
+  otpMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+    paddingHorizontal: 2,
+  },
+  fieldLabel: {
+    marginBottom: 6,
+    fontSize: 12,
+  },
+  labelWithOptional: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  formRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  formGroup: {
+    marginBottom: spacing.md,
+  },
+  standardInput: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    fontSize: 14,
+    fontFamily: typography.bodyFontFamily,
+    color: colors.textPrimary,
+    backgroundColor: colors.surfaceLight,
+  },
+  genderRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  genderPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceLight,
+  },
+  genderPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  errorText: {
+    marginBottom: spacing.xs,
+    fontSize: 12,
+  },
+});

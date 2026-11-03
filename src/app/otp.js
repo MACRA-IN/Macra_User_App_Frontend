@@ -1,0 +1,566 @@
+/**
+ * Macra Food — OTP Verification Screen
+ * Features:
+ * - Subtle, elegant light theme matching Macra Figma reference (#F8F6F2)
+ * - Lifestyle food hero imagery anchored in upper view
+ * - Animated bottom footer sheet pinned firmly to bottom with smooth slide-up and fade transition
+ * - Responsive 402px container layout for mobile & desktop media queries
+ * - 4-digit code verification with individual cell inputs and auto-advance
+ * - Live resend countdown timer, number edit link, development auto-fill helper
+ * - ZERO emojis (100% Lucide vector icons)
+ */
+
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  TextInput,
+  Pressable,
+  Platform,
+  Image,
+  Animated,
+  KeyboardAvoidingView,
+  useWindowDimensions,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import colors from '../theme/colors';
+import spacing from '../theme/spacing';
+import radius from '../theme/radius';
+import shadows from '../theme/shadows';
+import typography from '../theme/typography';
+import { AppText, AppIcon } from '../components';
+import authRepository from '../repositories/authRepository';
+import useCustomerStore from '../store/useCustomerStore';
+
+const OTP_LENGTH = 4;
+const RESEND_TIMEOUT_SECONDS = 30;
+const OTP_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
+
+export default function OtpScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  const phone = params.phone || '9876543210';
+
+  const { width, height } = useWindowDimensions();
+  const isMobileViewport = width <= 480;
+
+  const [otpDigits, setOtpDigits] = useState(['1', '2', '3', '4']); // Pre-filled with dev test OTP
+  const [activeInputIndex, setActiveInputIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [secondsRemaining, setSecondsRemaining] = useState(RESEND_TIMEOUT_SECONDS);
+  const [canResend, setCanResend] = useState(false);
+
+  const slideAnim = useRef(new Animated.Value(40)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const inputRefs = useRef([]);
+  const setCustomer = useCustomerStore((state) => state.setCustomer);
+
+  // Smooth entrance animation for footer sheet
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  // Countdown timer for resend interaction
+  useEffect(() => {
+    let interval = null;
+    if (secondsRemaining > 0) {
+      interval = setInterval(() => {
+        setSecondsRemaining((prev) => prev - 1);
+      }, 1000);
+    } else {
+      setCanResend(true);
+      if (interval) clearInterval(interval);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [secondsRemaining]);
+
+  // Handle typing inside individual OTP cell
+  const handleDigitChange = (text, index) => {
+    setError('');
+    const cleanText = text.replace(/\D/g, '');
+
+    // Case 1: user pasted complete OTP
+    if (cleanText.length >= OTP_LENGTH) {
+      const newDigits = cleanText.slice(0, OTP_LENGTH).split('');
+      setOtpDigits(newDigits);
+      inputRefs.current[OTP_LENGTH - 1]?.focus();
+      return;
+    }
+
+    const updatedDigits = [...otpDigits];
+    updatedDigits[index] = cleanText.slice(-1);
+    setOtpDigits(updatedDigits);
+
+    // Auto-advance cursor to next cell if digit entered
+    if (cleanText.length > 0 && index < OTP_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  // Handle backspace navigation between cells
+  const handleKeyPress = (e, index) => {
+    if (e.nativeEvent.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerify = async () => {
+    setError('');
+    const enteredCode = otpDigits.join('');
+
+    if (enteredCode.length < OTP_LENGTH) {
+      setError('Please enter the full 4-digit verification code.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const res = await authRepository.verifyOtp(phone, enteredCode);
+
+      if (res.success && res.customer) {
+        const enrichedCustomer = {
+          ...res.customer,
+          name: params.name || res.customer.name,
+          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : 'Member'),
+          lastName: params.lastName || '',
+          gender: params.gender || null,
+        };
+        setCustomer(enrichedCustomer);
+        if (params.redirect) {
+          router.replace(params.redirect);
+        } else if (params.isNewUser === 'true') {
+          router.replace('/location');
+        } else {
+          router.replace('/home');
+        }
+      } else {
+        setError(res.error || 'Invalid code entered. Use 1234 for test mode.');
+      }
+    } catch (err) {
+      setError(err.message || 'Verification failed. Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!canResend) return;
+    try {
+      setError('');
+      setCanResend(false);
+      setSecondsRemaining(RESEND_TIMEOUT_SECONDS);
+      await authRepository.requestOtp(phone);
+    } catch (err) {
+      setError('Failed to resend code. Please wait a moment.');
+      setCanResend(true);
+    }
+  };
+
+  const handleQuickFill = () => {
+    setOtpDigits(['1', '2', '3', '4']);
+    setError('');
+    inputRefs.current[OTP_LENGTH - 1]?.focus();
+  };
+
+  return (
+    <View style={styles.root}>
+      <StatusBar style="dark" translucent={false} backgroundColor="#F7F5EF" />
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.keyboardContainer}
+      >
+        <View
+          style={[
+            styles.screenFrame,
+            isMobileViewport ? styles.frameMobile : styles.frameDesktop,
+          ]}
+        >
+          {/* Top Bar with Back Button and Brand */}
+          <View style={styles.topBar}>
+            <Pressable
+              onPress={() => router.back()}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && { opacity: 0.7 },
+              ]}
+              hitSlop={12}
+              accessibilityLabel="Go back"
+            >
+              <AppIcon name="arrow-left" size={20} color="#163E32" />
+              <AppText
+                variant="bodySmall"
+                weight="bold"
+                color="#163E32"
+                style={styles.backText}
+              >
+                Back
+              </AppText>
+            </Pressable>
+
+            <View style={styles.brandCenter}>
+              <AppText
+                variant="title1"
+                weight="heavy"
+                color="#163E32"
+                style={styles.brandTitle}
+              >
+                macra
+              </AppText>
+            </View>
+
+            {/* Spacer for symmetrical balancing */}
+            <View style={{ width: 60 }} />
+          </View>
+
+          {/* Upper Lifestyle Image Area */}
+          <View style={styles.upperImageContainer}>
+            <View style={styles.imageCard}>
+              <Image
+                source={OTP_HERO_IMAGE}
+                style={styles.image}
+                resizeMode="cover"
+              />
+            </View>
+          </View>
+
+          {/* Animated Verification Bottom Sheet pinned to Footer Side */}
+          <Animated.View
+            style={[
+              styles.footerSheet,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
+          >
+            {/* Sheet Handle */}
+            <View style={styles.sheetHandle} />
+
+            <View style={styles.sheetContent}>
+              <AppText
+                variant="h2"
+                weight="heavy"
+                color="#163E32"
+                style={styles.mainTitle}
+              >
+                Verify with OTP
+              </AppText>
+
+              <View style={styles.phoneRow}>
+                <AppText variant="bodySmall" color="#59675E" style={{ flexShrink: 1 }}>
+                  Code sent via SMS to{' '}
+                  <AppText variant="bodySmall" weight="bold" color="#183029">
+                    +91 {phone}
+                  </AppText>
+                </AppText>
+                <Pressable onPress={() => router.back()} hitSlop={8} style={styles.editBtn}>
+                  <AppText variant="bodySmall" weight="bold" color="#E07945">
+                    Edit
+                  </AppText>
+                </Pressable>
+              </View>
+
+              {/* 4 Individual Digit Input Boxes */}
+              <View style={styles.boxesContainer}>
+                {otpDigits.map((digit, index) => {
+                  const isFocused = activeInputIndex === index;
+                  const hasValue = digit.length > 0;
+
+                  return (
+                    <View
+                      key={index}
+                      style={[
+                        styles.otpBox,
+                        isFocused && styles.otpBoxFocused,
+                        hasValue && styles.otpBoxFilled,
+                        Boolean(error) && styles.otpBoxError,
+                      ]}
+                    >
+                      <TextInput
+                        ref={(ref) => (inputRefs.current[index] = ref)}
+                        value={digit}
+                        onChangeText={(text) => handleDigitChange(text, index)}
+                        onKeyPress={(e) => handleKeyPress(e, index)}
+                        onFocus={() => setActiveInputIndex(index)}
+                        keyboardType="number-pad"
+                        maxLength={1}
+                        selectTextOnFocus
+                        style={styles.otpInputText}
+                        textAlign="center"
+                        autoFocus={index === 0 && Platform.OS === 'web'}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+
+              {/* Error Feedback */}
+              {error ? (
+                <View style={styles.errorBanner}>
+                  <AppIcon name="alert" size={14} color="#9C4524" />
+                  <AppText variant="caption" color="#9C4524" style={{ marginLeft: 6 }}>
+                    {error}
+                  </AppText>
+                </View>
+              ) : null}
+
+              {/* Resend Link / Countdown */}
+              <View style={styles.resendSection}>
+                {canResend ? (
+                  <Pressable onPress={handleResendOtp} hitSlop={8}>
+                    <AppText variant="bodySmall" weight="bold" color="#E07945">
+                      Resend Verification SMS
+                    </AppText>
+                  </Pressable>
+                ) : (
+                  <AppText variant="bodySmall" color="#59675E">
+                    Resend code in{' '}
+                    <AppText variant="bodySmall" weight="bold" color="#163E32">
+                      00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
+                    </AppText>
+                  </AppText>
+                )}
+              </View>
+
+              {/* Primary Verify Button */}
+              <Pressable
+                onPress={handleVerify}
+                disabled={loading || otpDigits.join('').length < OTP_LENGTH}
+                style={({ pressed }) => [
+                  styles.verifyBtn,
+                  otpDigits.join('').length === OTP_LENGTH
+                    ? styles.verifyBtnActive
+                    : styles.verifyBtnDisabled,
+                  pressed &&
+                    otpDigits.join('').length === OTP_LENGTH && {
+                      opacity: 0.9,
+                      transform: [{ scale: 0.98 }],
+                    },
+                ]}
+              >
+                <AppText variant="body" weight="bold" color="#FFFFFF" style={styles.verifyBtnText}>
+                  {loading ? 'Verifying code...' : 'Verify & Proceed'}
+                </AppText>
+              </Pressable>
+
+              {/* Dev Test Quick Fill */}
+              <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
+                <AppIcon name="shield" size={13} color="#59675E" />
+                <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
+                  Test code:{' '}
+                  <AppText variant="tiny" weight="bold" color="#163E32">
+                    1234
+                  </AppText>{' '}
+                  (Tap to auto-fill)
+                </AppText>
+              </Pressable>
+            </View>
+          </Animated.View>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#F7F5EF',
+  },
+  keyboardContainer: {
+    flex: 1,
+  },
+  screenFrame: {
+    flex: 1,
+    justifyContent: 'space-between',
+    backgroundColor: '#F7F5EF',
+  },
+  frameDesktop: {
+    maxWidth: 402,
+    width: '100%',
+    alignSelf: 'center',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#E3E6DD',
+  },
+  frameMobile: {
+    width: '100%',
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 50 : 16,
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingRight: 10,
+  },
+  backText: {
+    marginLeft: 6,
+    fontSize: 15,
+  },
+  brandCenter: {
+    alignItems: 'center',
+  },
+  brandTitle: {
+    fontSize: 26,
+    letterSpacing: -0.6,
+    fontFamily: typography.headingFontFamily,
+  },
+  upperImageContainer: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 16,
+    justifyContent: 'center',
+  },
+  imageCard: {
+    width: '100%',
+    height: '100%',
+    minHeight: 180,
+    maxHeight: 260,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: '#EDE8DE',
+    ...shadows.subtle,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  footerSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingTop: 12,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    borderWidth: 1,
+    borderColor: '#E3E6DD',
+    ...shadows.elevated,
+  },
+  sheetHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#DDE2D6',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  sheetContent: {
+    width: '100%',
+  },
+  mainTitle: {
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.5,
+    fontFamily: typography.headingFontFamily,
+    marginBottom: 6,
+  },
+  phoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 20,
+  },
+  editBtn: {
+    paddingVertical: 2,
+    paddingHorizontal: 4,
+  },
+  boxesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  otpBox: {
+    width: 66,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E3E6DD',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.subtle,
+  },
+  otpBoxFocused: {
+    borderColor: '#163E32',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+  },
+  otpBoxFilled: {
+    borderColor: '#163E32',
+    backgroundColor: '#FFFFFF',
+  },
+  otpBoxError: {
+    borderColor: '#9C4524',
+  },
+  otpInputText: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#163E32',
+    width: '100%',
+    height: '100%',
+    textAlign: 'center',
+    fontFamily: typography.headingFontFamily,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FAEDE4',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginTop: 6,
+  },
+  resendSection: {
+    alignItems: 'center',
+    marginVertical: 14,
+  },
+  verifyBtn: {
+    height: 52,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifyBtnActive: {
+    backgroundColor: '#163E32',
+    ...shadows.subtle,
+  },
+  verifyBtnDisabled: {
+    backgroundColor: '#C5CDC7',
+  },
+  verifyBtnText: {
+    fontSize: 16,
+    letterSpacing: 0.3,
+  },
+  quickFillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
+    paddingVertical: 4,
+  },
+});

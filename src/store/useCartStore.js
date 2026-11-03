@@ -1,0 +1,264 @@
+/**
+ * Zustand Cart Store
+ * Manages customer basket, quantities, nutritional macro aggregates, and pricing breakdowns.
+ *
+ * NOTE: Tax rates, delivery charges, packaging fees, and free delivery thresholds
+ * are abstracted via DEMO_BILLING_CONFIG and marked as demo estimates.
+ * Macro metrics are calculated dynamically only for items that provide them.
+ */
+
+import { create } from 'zustand';
+import DEMO_BILLING_CONFIG from '../config/billingConfig';
+
+export const useCartStore = create((set, get) => ({
+  items: [], // Array of { id: string, cartItemId: string, product: object, quantity: number, customizations: array, unitPrice: number }
+  cartKitchenId: 'kitchen_hyd_01', // Kitchen hub from which items in cart originated
+  appliedCoupon: null, // { code, discountValue, discountType, maxDiscount, minOrderAmount, computedDiscount, title }
+
+  // Actions
+  setCartKitchenId: (kitchenId) => set({ cartKitchenId: kitchenId }),
+
+  applyCoupon: (coupon) => set({ appliedCoupon: coupon }),
+  removeCoupon: () => set({ appliedCoupon: null }),
+
+  /**
+   * Cart & location protection:
+   * Checks whether the newly assigned kitchen differs from the cart's kitchen.
+   * If cart contains items and the kitchen changes, return true so screen prompts the customer.
+   */
+  checkKitchenMismatch: (newKitchenId) => {
+    const currentKitchenId = get().cartKitchenId;
+    const itemCount = get().getItemCount();
+    if (itemCount === 0 || !currentKitchenId || !newKitchenId) {
+      return false;
+    }
+    return currentKitchenId !== newKitchenId;
+  },
+
+  addItem: (
+    product,
+    quantity = 1,
+    kitchenId = null,
+    customizations = null,
+    customizedUnitPrice = null
+  ) => {
+    if (!product || !product.id) return;
+
+    set((state) => {
+      const activeKitchenId = kitchenId || state.cartKitchenId || 'kitchen_hyd_01';
+      const unitPrice =
+        customizedUnitPrice != null ? customizedUnitPrice : (product.price || 0);
+
+      // Unique cart item identifier (distinguishes customized versions of same dish)
+      const itemCartId =
+        customizations && customizations.length > 0
+          ? `${product.id}_${customizations.map((c) => c.id).sort().join('_')}`
+          : product.id;
+
+      const existingIndex = state.items.findIndex(
+        (item) => item.cartItemId === itemCartId || item.id === itemCartId
+      );
+
+      if (existingIndex > -1) {
+        const updatedItems = [...state.items];
+        updatedItems[existingIndex] = {
+          ...updatedItems[existingIndex],
+          quantity: updatedItems[existingIndex].quantity + quantity,
+        };
+        return { items: updatedItems, cartKitchenId: activeKitchenId };
+      }
+
+      return {
+        items: [
+          ...state.items,
+          {
+            id: product.id,
+            cartItemId: itemCartId,
+            product,
+            quantity,
+            customizations: customizations || [],
+            unitPrice,
+          },
+        ],
+        cartKitchenId: activeKitchenId,
+      };
+    });
+  },
+
+  incrementItem: (itemId) => {
+    set((state) => {
+      const updatedItems = state.items.map((item) =>
+        item.cartItemId === itemId || item.id === itemId
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      );
+      return { items: updatedItems };
+    });
+  },
+
+  decrementItem: (itemId) => {
+    set((state) => {
+      const existing = state.items.find(
+        (item) => item.cartItemId === itemId || item.id === itemId
+      );
+      if (!existing) return state;
+
+      if (existing.quantity <= 1) {
+        return {
+          items: state.items.filter(
+            (item) => item.cartItemId !== itemId && item.id !== itemId
+          ),
+        };
+      }
+
+      return {
+        items: state.items.map((item) =>
+          item.cartItemId === itemId || item.id === itemId
+            ? { ...item, quantity: item.quantity - 1 }
+            : item
+        ),
+      };
+    });
+  },
+
+  removeItem: (itemId) => {
+    set((state) => ({
+      items: state.items.filter(
+        (item) => item.cartItemId !== itemId && item.id !== itemId
+      ),
+    }));
+  },
+
+  updateQuantity: (itemId, quantity) => {
+    if (quantity <= 0) {
+      get().removeItem(itemId);
+      return;
+    }
+    set((state) => ({
+      items: state.items.map((item) =>
+        item.cartItemId === itemId || item.id === itemId
+          ? { ...item, quantity }
+          : item
+      ),
+    }));
+  },
+
+  updateItemCustomizations: (cartItemId, newCustomizations, newUnitPrice) => {
+    set((state) => {
+      const updatedItems = state.items.map((item) => {
+        if (item.cartItemId === cartItemId || item.id === cartItemId) {
+          const newItemCartId =
+            newCustomizations && newCustomizations.length > 0
+              ? `${item.product.id}_${newCustomizations.map((c) => c.id).sort().join('_')}`
+              : item.product.id;
+
+          return {
+            ...item,
+            cartItemId: newItemCartId,
+            customizations: newCustomizations || [],
+            unitPrice: newUnitPrice != null ? newUnitPrice : item.product.price,
+          };
+        }
+        return item;
+      });
+      return { items: updatedItems };
+    });
+  },
+
+  clearCart: () => set({ items: [], appliedCoupon: null }),
+
+  // Selectors / Helpers
+  getItemQuantity: (productId) => {
+    // Sums quantity of product across any customizations
+    return get()
+      .items.filter((i) => i.id === productId || i.cartItemId === productId)
+      .reduce((sum, i) => sum + i.quantity, 0);
+  },
+
+  getItemCount: () => {
+    return get().items.reduce((total, item) => total + item.quantity, 0);
+  },
+
+  getSubtotal: () => {
+    return get().items.reduce(
+      (sum, item) =>
+        sum +
+        (item.unitPrice != null ? item.unitPrice : item.product.price || 0) *
+          item.quantity,
+      0
+    );
+  },
+
+  getDiscountAmount: () => {
+    const coupon = get().appliedCoupon;
+    if (!coupon) return 0;
+    const subtotal = get().getSubtotal();
+    if (subtotal < (coupon.minOrderAmount || 0)) return 0;
+
+    if (coupon.discountType === 'FLAT') {
+      return coupon.discountValue || 0;
+    }
+    if (coupon.discountType === 'PERCENTAGE') {
+      let discount = Math.round((subtotal * coupon.discountValue) / 100);
+      if (coupon.maxDiscount) {
+        discount = Math.min(discount, coupon.maxDiscount);
+      }
+      return discount;
+    }
+    return coupon.computedDiscount || 0;
+  },
+
+  // Abstracted demo billing calculations
+  getDeliveryFee: () => {
+    const subtotal = get().getSubtotal();
+    if (subtotal === 0) return 0;
+    return subtotal >= DEMO_BILLING_CONFIG.demoFreeDeliveryThreshold
+      ? 0
+      : DEMO_BILLING_CONFIG.demoDeliveryFee;
+  },
+
+  getTaxes: () => {
+    const subtotal = get().getSubtotal();
+    const discountedSubtotal = Math.max(0, subtotal - get().getDiscountAmount());
+    return Math.round(discountedSubtotal * DEMO_BILLING_CONFIG.demoGstRate);
+  },
+
+  getPackagingFee: () => {
+    const count = get().getItemCount();
+    return count > 0 ? DEMO_BILLING_CONFIG.demoPackagingFee : 0;
+  },
+
+  getGrandTotal: () => {
+    const subtotal = get().getSubtotal();
+    if (subtotal === 0) return 0;
+    const discounted = Math.max(0, subtotal - get().getDiscountAmount());
+    return discounted + get().getDeliveryFee() + get().getTaxes() + get().getPackagingFee();
+  },
+
+  /**
+   * Total macro aggregates across cart items that provide nutritional info.
+   * Returns hasData: true only if at least one item provides macro metrics.
+   */
+  getNutritionalSummary: () => {
+    let hasData = false;
+    const totals = get().items.reduce(
+      (acc, item) => {
+        const qty = item.quantity;
+        const p = item.product;
+        if (p.calories != null || p.protein != null) {
+          hasData = true;
+          acc.calories += (p.calories || 0) * qty;
+          acc.protein += (p.protein || 0) * qty;
+          acc.carbs += (p.carbs || 0) * qty;
+          acc.fats += (p.fats || 0) * qty;
+        }
+        return acc;
+      },
+      { calories: 0, protein: 0, carbs: 0, fats: 0 }
+    );
+
+    return { ...totals, hasData };
+  },
+}));
+
+export default useCartStore;

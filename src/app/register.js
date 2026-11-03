@@ -1,0 +1,426 @@
+/**
+ * Registration Screen
+ * New customer onboarding with First Name, Last Name, Gender (Optional), Phone (+91), and Optional Email.
+ * Aligned with user design requirements:
+ * - Removed Primary Culinary / Nutrition Goal section
+ * - First Name and Last Name inputs
+ * - Gender pill selector (Male, Female, Other, Prefer not to say)
+ * - Modern, clean, contemporary Swiggy/Zomato style UI
+ * - Plus Jakarta Sans for headings, Inter for body/inputs
+ * - ZERO emojis (100% vector Lucide icons via AppIcon)
+ */
+
+import React, { useState } from 'react';
+import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
+import colors from '../theme/colors';
+import spacing from '../theme/spacing';
+import radius from '../theme/radius';
+import shadows from '../theme/shadows';
+import typography from '../theme/typography';
+import { ScreenContainer, AppText, AppInput, AppLogo, AppIcon, PrimaryButton } from '../components';
+import authRepository from '../repositories/authRepository';
+import useCustomerStore from '../store/useCustomerStore';
+
+const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
+
+export default function RegisterScreen() {
+  const router = useRouter();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [gender, setGender] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleRegister = async () => {
+    setError('');
+
+    const cleanFirst = firstName.trim();
+    const cleanLast = lastName.trim();
+
+    if (!cleanFirst) {
+      setError('Please enter your first name.');
+      return;
+    }
+
+    if (!cleanLast) {
+      setError('Please enter your last name.');
+      return;
+    }
+
+    const cleanedPhone = phone.trim().replace(/\D/g, '');
+    if (cleanedPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    const fullName = `${cleanFirst} ${cleanLast}`;
+
+    try {
+      setLoading(true);
+      const res = await authRepository.register({
+        name: fullName,
+        phone: cleanedPhone,
+        email: email.trim(),
+        gender: gender || null,
+        dietaryPreference: 'Calibrated Nutrition',
+      });
+
+      if (res.success) {
+        router.push({
+          pathname: '/otp',
+          params: {
+            phone: cleanedPhone,
+            name: fullName,
+            firstName: cleanFirst,
+            lastName: cleanLast,
+            gender: gender || '',
+            isNewUser: 'true',
+          },
+        });
+      }
+    } catch (err) {
+      setError(err.message || 'Registration failed. Please check your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ScreenContainer
+      scrollable
+      safeArea
+      showDesktopHeader={false}
+      showDesktopFooter={false}
+      contentContainerStyle={styles.container}
+      footerStyle={styles.screenFooter}
+      footer={
+        <View style={styles.footerInner}>
+          {/* Action Button */}
+          <PrimaryButton
+            title="Continue to Verification"
+            onPress={handleRegister}
+            loading={loading}
+            size="large"
+            style={styles.submitBtn}
+          />
+
+          {/* Bottom Switch to Login */}
+          <View style={styles.footerRow}>
+            <AppText variant="bodySmall" color={colors.textSecondary}>
+              Already have an account?{' '}
+            </AppText>
+            <Pressable onPress={() => router.push('/login')} hitSlop={8}>
+              <AppText variant="bodySmall" weight="bold" color={colors.accent}>
+                Sign in
+              </AppText>
+            </Pressable>
+          </View>
+
+          {/* Skip / Continue as Guest Action */}
+          <Pressable
+            onPress={() => {
+              useCustomerStore.getState().logout();
+              router.replace('/home');
+            }}
+            style={styles.guestSkipBtn}
+            hitSlop={12}
+            accessibilityLabel="Continue as Guest"
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+              <AppText variant="bodySmall" weight="bold" color={colors.textSecondary} align="center">
+                Skip / Continue as Guest
+              </AppText>
+              <AppIcon name="arrow-right" size={13} color={colors.textSecondary} style={{ marginLeft: 5 }} />
+            </View>
+          </Pressable>
+        </View>
+      }
+    >
+      {/* Top Navigation Row */}
+      <View style={styles.topNavRow}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+          hitSlop={12}
+          accessibilityLabel="Go back"
+        >
+          <AppIcon name="arrow-left" size={18} color={colors.primary} />
+          <AppText variant="bodySmall" weight="bold" color={colors.primary} style={styles.backText}>
+            Back
+          </AppText>
+        </Pressable>
+        <AppLogo size="small" variant="dark" />
+      </View>
+
+      <View style={styles.contentBody}>
+        {/* Title Header */}
+        <View style={styles.header}>
+          <AppText variant="hero" weight="heavy" color={colors.primary} style={styles.titleText}>
+            Create Account
+          </AppText>
+          <AppText variant="body" color={colors.textSecondary} style={styles.subtitle}>
+            Join Macra to enjoy chef-prepared, clean meals made to your taste.
+          </AppText>
+        </View>
+
+        {/* Input Form Card */}
+        <View style={styles.formCard}>
+          {/* First Name & Last Name (2-Column Responsive Row) */}
+          <View style={styles.nameRow}>
+            <View style={styles.nameColLeft}>
+              <AppInput
+                label="First Name *"
+                value={firstName}
+                onChangeText={(text) => {
+                  setFirstName(text);
+                  if (error) setError('');
+                }}
+                placeholder="e.g. Alex"
+                autoCapitalize="words"
+              />
+            </View>
+            <View style={styles.nameColRight}>
+              <AppInput
+                label="Last Name *"
+                value={lastName}
+                onChangeText={(text) => {
+                  setLastName(text);
+                  if (error) setError('');
+                }}
+                placeholder="e.g. Morgan"
+                autoCapitalize="words"
+              />
+            </View>
+          </View>
+
+          {/* Gender Selector (Optional) */}
+          <View style={styles.genderSection}>
+            <View style={styles.genderLabelRow}>
+              <AppText variant="bodySmall" weight="medium" color={colors.textSecondary}>
+                Gender
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted} style={styles.optionalTag}>
+                (Optional)
+              </AppText>
+            </View>
+            <View style={styles.genderPillsWrap}>
+              {GENDER_OPTIONS.map((opt) => {
+                const isSelected = gender === opt;
+                return (
+                  <Pressable
+                    key={opt}
+                    onPress={() => setGender(isSelected ? '' : opt)}
+                    style={[
+                      styles.genderPill,
+                      isSelected ? styles.genderPillActive : styles.genderPillInactive,
+                    ]}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <AppIcon
+                      name={opt === 'Male' || opt === 'Female' ? 'user' : 'sparkles'}
+                      size={13}
+                      color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                    />
+                    <AppText
+                      variant="caption"
+                      weight={isSelected ? 'bold' : 'medium'}
+                      color={isSelected ? '#FFFFFF' : colors.textPrimary}
+                    >
+                      {opt}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Mobile Number with Indian +91 Badge */}
+          <AppInput
+            label="Mobile Number *"
+            value={phone}
+            onChangeText={(text) => {
+              setPhone(text);
+              if (error) setError('');
+            }}
+            placeholder="10-digit mobile number"
+            keyboardType="phone-pad"
+            maxLength={10}
+            leftIcon={
+              <View style={styles.countryCodeBadge}>
+                <AppText variant="body" weight="bold" color={colors.primary}>
+                  +91
+                </AppText>
+              </View>
+            }
+          />
+
+          {/* Email Address (Optional) */}
+          <AppInput
+            label="Email Address (Optional)"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="alex@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+
+          {error ? (
+            <View style={styles.errorBox}>
+              <AppIcon name="alert" size={14} color={colors.error} />
+              <AppText variant="caption" color={colors.error} style={styles.errorText}>
+                {error}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingVertical: spacing.md,
+    maxWidth: 500,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  topNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.lg,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  backText: {
+    marginLeft: 6,
+    lineHeight: 18,
+    includeFontPadding: false,
+    letterSpacing: 0.3,
+  },
+  contentBody: {
+    flex: 1,
+  },
+  header: {
+    marginBottom: spacing.lg,
+  },
+  titleText: {
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    marginTop: spacing.xs,
+    lineHeight: 22,
+  },
+  formCard: {
+    backgroundColor: colors.surface,
+    padding: spacing.cardPadding,
+    borderRadius: 24,
+    marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.elevated,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: spacing.xs,
+  },
+  nameColLeft: {
+    flex: 1,
+    marginRight: spacing.xs,
+  },
+  nameColRight: {
+    flex: 1,
+    marginLeft: spacing.xs,
+  },
+  genderSection: {
+    marginBottom: spacing.md,
+    marginTop: spacing.xs,
+  },
+  genderLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  optionalTag: {
+    fontSize: 11,
+  },
+  genderPillsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  genderPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  genderPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  genderPillInactive: {
+    backgroundColor: '#F8FAFC',
+    borderColor: colors.borderLight,
+  },
+  countryCodeBadge: {
+    borderRightWidth: 1,
+    borderRightColor: colors.borderLight,
+    paddingRight: spacing.sm,
+    marginRight: spacing.xs,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEE2E2',
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    marginTop: spacing.xs,
+  },
+  errorText: {
+    flex: 1,
+  },
+  screenFooter: {
+    backgroundColor: colors.background,
+    borderTopWidth: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  footerInner: {
+    maxWidth: 500,
+    alignSelf: 'center',
+    width: '100%',
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.xs,
+    paddingBottom: Platform.OS === 'ios' ? 12 : spacing.md,
+  },
+  submitBtn: {
+    marginBottom: spacing.md,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: spacing.xs,
+  },
+  guestSkipBtn: {
+    paddingVertical: spacing.xs,
+    alignSelf: 'center',
+    paddingBottom: spacing.xs,
+  },
+});

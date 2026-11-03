@@ -1,0 +1,181 @@
+/**
+ * Location Repository
+ * Manages location search, geocoding, and saved addresses with mock fallbacks.
+ * Uses configurable Hyderabad sample hubs.
+ */
+
+import ENV from '../config/env';
+import locationService from '../services/api/locationService';
+import { MOCK_POPULAR_LOCATIONS, MOCK_STORE_REQUESTS } from './mock/mockData';
+
+const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const locationRepository = {
+  /**
+   * Simulates GPS device location permission request.
+   * Can simulate granted or denied states for verification.
+   */
+  requestLocationPermission: async (simulateDenied = false) => {
+    await delay(200);
+    if (simulateDenied) {
+      return {
+        granted: false,
+        status: 'denied',
+        message: 'Location permission was denied. You can search your neighbourhood manually.',
+      };
+    }
+    return {
+      granted: true,
+      status: 'granted',
+      message: 'Location permission granted.',
+    };
+  },
+
+  getPopularLocations: async () => {
+    if (!ENV.useMocks) {
+      return locationService.fetchSavedAddresses();
+    }
+    await delay(200);
+    return {
+      success: true,
+      locations: MOCK_POPULAR_LOCATIONS,
+    };
+  },
+
+  searchLocations: async (query) => {
+    if (!ENV.useMocks) {
+      return locationService.searchAddressQuery(query);
+    }
+    await delay(250);
+    if (!query || query.trim() === '') {
+      return { success: true, locations: MOCK_POPULAR_LOCATIONS };
+    }
+    const filtered = MOCK_POPULAR_LOCATIONS.filter(
+      (loc) =>
+        loc.label.toLowerCase().includes(query.toLowerCase()) ||
+        loc.area.toLowerCase().includes(query.toLowerCase()) ||
+        loc.addressLine.toLowerCase().includes(query.toLowerCase())
+    );
+    return { success: true, locations: filtered };
+  },
+
+  detectCurrentLocation: async (permissionGranted = true) => {
+    await delay(400);
+    if (!permissionGranted) {
+      return {
+        success: false,
+        error: 'PERMISSION_DENIED',
+        message: 'GPS permission denied. Please search or pick your locality on the map.',
+      };
+    }
+    // Simulates GPS resolution to Madhapur Hub in Hyderabad
+    return {
+      success: true,
+      location: {
+        id: 'loc_current_gps',
+        label: 'Current Location (GPS)',
+        addressLine: 'Image Gardens Road, VIP Hills, Madhapur',
+        area: 'Madhapur',
+        city: 'Hyderabad',
+        pincode: '500081',
+        latitude: 17.4483,
+        longitude: 78.3915,
+      },
+    };
+  },
+
+  /**
+   * Reverse-geocodes coordinate pins to human-readable street addresses
+   */
+  reverseGeocodePin: async (latitude, longitude) => {
+    await delay(300);
+    // Find closest popular Hyderabad location or provide realistic simulated fallback
+    let matchedArea = 'Madhapur';
+    let matchedStreet = '100 Feet Road, Near Metro Pillar 14';
+    let pincode = '500081';
+
+    if (longitude < 78.37) {
+      matchedArea = 'Gachibowli';
+      matchedStreet = 'ISB Road, Financial District';
+      pincode = '500032';
+    } else if (latitude < 17.435) {
+      matchedArea = 'Jubilee Hills';
+      matchedStreet = 'Road No. 36, Near Peddamma Temple';
+      pincode = '500033';
+    } else if (latitude < 17.3 || latitude > 17.52) {
+      matchedArea = 'Outer Hyderabad (Out of Coverage)';
+      matchedStreet = 'Airport / Outer Ring Road Corridor';
+      pincode = '501218';
+    }
+
+    return {
+      success: true,
+      address: {
+        area: matchedArea,
+        street: matchedStreet,
+        city: 'Hyderabad',
+        pincode,
+        latitude,
+        longitude,
+        fullFormattedAddress: `${matchedStreet}, ${matchedArea}, Hyderabad - ${pincode}`,
+      },
+    };
+  },
+
+  /**
+   * Address field validation helper
+   */
+  validateAddress: (addressData) => {
+    const errors = {};
+    if (!addressData?.houseNumber || addressData.houseNumber.trim() === '') {
+      errors.houseNumber = 'House / Flat / Block number is required';
+    }
+    if (!addressData?.buildingName || addressData.buildingName.trim() === '') {
+      errors.buildingName = 'Apartment / Society / Street name is required';
+    }
+    if (!addressData?.area || addressData.area.trim() === '') {
+      errors.area = 'Area / Locality is required';
+    }
+
+    return {
+      isValid: Object.keys(errors).length === 0,
+      errors,
+    };
+  },
+
+  /**
+   * Submits a customer request to open a Macra Store in an unserviced area
+   */
+  submitStoreRequest: async (requestData) => {
+    await delay(350);
+    if (!requestData?.area || !requestData?.phone) {
+      return {
+        success: false,
+        message: 'Area and phone number are required.',
+      };
+    }
+
+    const newRequest = {
+      id: `req_store_${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      name: requestData.name || 'Anonymous Customer',
+      phone: requestData.phone,
+      email: requestData.email || '',
+      area: requestData.area,
+      city: requestData.city || 'Hyderabad',
+      notes: requestData.notes || '',
+      dietaryInterests: requestData.dietaryInterests || ['High Protein', 'Keto'],
+      status: 'LOGGED',
+    };
+
+    MOCK_STORE_REQUESTS.push(newRequest);
+
+    return {
+      success: true,
+      request: newRequest,
+      message: "Thank you! We've logged your request for this neighbourhood.",
+    };
+  },
+};
+
+export default locationRepository;
