@@ -196,16 +196,9 @@ export default function HomeScreen() {
       footerStyle={styles.floatingFooterWrapper}
       footer={
         <View style={styles.bottomBarContainer}>
-          {/* Floating Controls Row (Compact Live Tracking Pill on Left, Menu Pill on Right) */}
-          <View
-            style={[
-              styles.floatingControlsRow,
-              totalCartCount > 0 && styles.floatingControlsAboveCart,
-              !(activeOrder && activeOrder.status !== 'DELIVERED') && styles.floatingControlsOnlyMenu,
-            ]}
-          >
-            {/* Compact Live Order Tracking Pill (Bigger than Menu size, lesser than full width) */}
-            {activeOrder && activeOrder.status !== 'DELIVERED' && (
+          {/* Centered Compact Live Tracking Pill (Bigger than Menu, lesser than screen width, centered in middle of screen) */}
+          {activeOrder && activeOrder.status !== 'DELIVERED' && (
+            <View style={styles.centeredTrackingWrapper}>
               <Pressable
                 onPress={() =>
                   router.push({
@@ -267,9 +260,11 @@ export default function HomeScreen() {
                   />
                 </View>
               </Pressable>
-            )}
+            </View>
+          )}
 
-            {/* Floating Menu Pill */}
+          {/* Floating Menu Pill (Anchored to right corner) */}
+          <View style={[styles.menuRightCornerWrapper, totalCartCount > 0 && { marginBottom: 6 }]}>
             <Pressable
               onPress={() => setShowMenuPopup(true)}
               style={({ pressed }) => [
@@ -1189,35 +1184,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  floatingControlsRow: {
+  centeredTrackingWrapper: {
     width: '100%',
     maxWidth: 600,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xs,
-  },
-  floatingControlsOnlyMenu: {
-    justifyContent: 'flex-end',
-  },
-  floatingControlsAboveCart: {
-    marginBottom: spacing.xs + 2,
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   compactTrackingPill: {
-    flex: 1,
-    maxWidth: 245,
+    width: 240,
+    maxWidth: '92%',
     height: 40,
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 6,
-    paddingRight: 8,
+    paddingLeft: 8,
+    paddingRight: 10,
     borderWidth: 1,
     borderColor: '#DCE3D8',
     position: 'relative',
     overflow: 'hidden',
-    marginRight: 10,
+    alignSelf: 'center',
     ...shadows.elevated,
   },
   compactIconCircle: {
