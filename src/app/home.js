@@ -13,7 +13,9 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Image, Modal, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Image, Modal, Platform, StatusBar } from 'react-native';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -37,7 +39,15 @@ const BANNER_TICKET_IMG = require('../../assets/promo_banner_50off_ticket.png');
 
 export default function HomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { gridColumns, isMobile } = useResponsive();
+
+  // Safely calculate top status bar padding so metrics (time, battery, WiFi/signal) don't overlap content
+  const canopyTopPadding = Platform.select({
+    ios: Math.max(insets?.top || 0, 48) + 12,
+    android: Math.max(insets?.top || 0, StatusBar.currentHeight || 28) + 20,
+    default: spacing.md + 4,
+  });
   const {
     customer,
     isAuthenticated,
@@ -182,6 +192,7 @@ export default function HomeScreen() {
     <ScreenContainer
       scrollable
       safeArea
+      edges={['bottom', 'left', 'right']}
       showDesktopHeader={true}
       showDesktopFooter={true}
       showBottomNav={false}
@@ -322,6 +333,9 @@ export default function HomeScreen() {
         </View>
       }
     >
+      {/* Light status bar for high-contrast time, battery, network metrics on green canopy */}
+      <ExpoStatusBar style="light" translucent backgroundColor="transparent" />
+
       {/* Top Green Canopy (Swish-style integrated brand, ETA, search & banner) */}
       <View style={[styles.topCanopyContainer, gridColumns >= 3 && styles.topCanopyDesktop]}>
         {/* Full-bleed Canopy Background Graphic spanning seamlessly from top to bottom curve */}
@@ -331,8 +345,8 @@ export default function HomeScreen() {
           resizeMode="cover"
         />
 
-        {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas */}
-        <View style={styles.canopyContent}>
+        {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas with Status Bar Clearance */}
+        <View style={[styles.canopyContent, { paddingTop: canopyTopPadding }]}>
           {/* Swish-style Delivery ETA & Location Selector on Left, Quick Action Icons on Right */}
           <View style={styles.locationEtaContainer}>
             <Pressable
