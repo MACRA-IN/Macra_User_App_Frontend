@@ -1,8 +1,8 @@
 /**
  * LottieBannerCarousel Component
  * Multi-slide dynamic promotional banner carousel supporting multiple Lottie animations
- * with automatic progression, manual touch swiping, pagination indicators, desktop chevrons,
- * and seamless full-bleed canopy integration.
+ * with automatic progression, manual touch swiping, custom per-slide positioning offsets,
+ * adaptive pagination indicators, desktop chevrons, and seamless canopy integration.
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -12,18 +12,19 @@ import {
   ScrollView,
   Pressable,
   useWindowDimensions,
-  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import LottieBanner from './LottieBanner';
 import AppIcon from './AppIcon';
 import { isReducedMotion } from '../../theme/motion';
-import { colors, shadows } from '../../theme';
+import { shadows } from '../../theme';
 
 const BANNER_CAMPAIGNS = [
   {
     id: 'campaign-your-healthy-start',
     title: 'Your Healthy Start',
+    backgroundColor: '#043B2C',
+    contentOffsetTop: 0,
     animationData: require('../../../assets/macra-yourhealth-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     actionRoute: { pathname: '/catalogue', params: { coupon: 'TRY50' } },
@@ -32,6 +33,8 @@ const BANNER_CAMPAIGNS = [
   {
     id: 'campaign-perfect-bowl',
     title: 'Build Your Perfect Bowl',
+    backgroundColor: '#F7F2E7',
+    contentOffsetTop: 48,
     animationData: require('../../../assets/macra-perfectbowl-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_full_canopy.jpg'),
     actionRoute: { pathname: '/catalogue', params: { category: 'protein-bowls' } },
@@ -40,6 +43,8 @@ const BANNER_CAMPAIGNS = [
   {
     id: 'campaign-eat-better',
     title: 'Eat Better. Feel Better.',
+    backgroundColor: '#F7F6E9',
+    contentOffsetTop: 48,
     animationData: require('../../../assets/macra-eatbetter-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     actionRoute: { pathname: '/catalogue' },
@@ -121,6 +126,9 @@ export default function LottieBannerCarousel({
     }
   };
 
+  const currentCampaign = campaigns[activeIndex] || campaigns[0];
+  const isDarkSlide = currentCampaign?.backgroundColor === '#043B2C';
+
   return (
     <View style={[styles.carouselContainer, style]}>
       <ScrollView
@@ -137,29 +145,45 @@ export default function LottieBannerCarousel({
         contentContainerStyle={styles.scrollContent}
         style={styles.scrollView}
       >
-        {campaigns.map((item, index) => (
-          <Pressable
-            key={item.id || index}
-            onPress={() => handleBannerPress(item)}
-            style={({ pressed }) => [
-              styles.slide,
-              { width: effectiveWidth },
-              pressed && { opacity: 0.95 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={item.accessibilityLabel}
-          >
-            <LottieBanner
-              animationData={item.animationData}
-              fallbackSource={item.fallbackSource}
-              style={styles.bannerImage}
-              contentStyle={styles.bannerImage}
-            />
-          </Pressable>
-        ))}
+        {campaigns.map((item, index) => {
+          const offsetTop = item.contentOffsetTop || 0;
+          return (
+            <Pressable
+              key={item.id || index}
+              onPress={() => handleBannerPress(item)}
+              style={({ pressed }) => [
+                styles.slide,
+                {
+                  width: effectiveWidth,
+                  backgroundColor: item.backgroundColor,
+                },
+                pressed && { opacity: 0.95 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={item.accessibilityLabel}
+            >
+              <View
+                style={[
+                  styles.bannerImage,
+                  offsetTop > 0 && {
+                    transform: [{ translateY: offsetTop }],
+                    paddingBottom: offsetTop,
+                  },
+                ]}
+              >
+                <LottieBanner
+                  animationData={item.animationData}
+                  fallbackSource={item.fallbackSource}
+                  style={styles.bannerImage}
+                  contentStyle={styles.bannerImage}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
-      {/* Pagination Indicators (Anchored cleanly at the bottom curve of the canopy) */}
+      {/* Adaptive Pagination Indicators */}
       {campaigns.length > 1 && (
         <View style={styles.paginationContainer} pointerEvents="box-none">
           {campaigns.map((item, idx) => {
@@ -171,7 +195,9 @@ export default function LottieBannerCarousel({
                 hitSlop={8}
                 style={[
                   styles.paginationDot,
-                  isActive ? styles.paginationDotActive : styles.paginationDotInactive,
+                  isActive
+                    ? [styles.paginationDotActive, { backgroundColor: isDarkSlide ? '#E4FFDE' : '#163E32' }]
+                    : [styles.paginationDotInactive, { backgroundColor: isDarkSlide ? 'rgba(255, 255, 255, 0.40)' : 'rgba(0, 0, 0, 0.22)' }],
                 ]}
                 accessibilityLabel={`Go to banner slide ${idx + 1} of ${campaigns.length}`}
               />
@@ -249,11 +275,9 @@ const styles = StyleSheet.create({
   },
   paginationDotActive: {
     width: 22,
-    backgroundColor: '#043B2C',
   },
   paginationDotInactive: {
     width: 6,
-    backgroundColor: 'rgba(0, 0, 0, 0.22)',
   },
   desktopChevronBtn: {
     position: 'absolute',

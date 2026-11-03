@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 36,
     overflow: 'hidden',
     marginBottom: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingBottom: 0,
     position: 'relative',
     ...shadows.elevated,
   },
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     marginTop: 0,
     alignSelf: 'center',
-    backgroundColor: '#043B2C',
+    backgroundColor: 'transparent',
     overflow: 'hidden',
   },
   heroBannerDesktop: {
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     height: 480,
     alignSelf: 'center',
     marginTop: 0,
-    backgroundColor: '#043B2C',
+    backgroundColor: 'transparent',
   },
   heroBannerImage: {
     width: '100%',
