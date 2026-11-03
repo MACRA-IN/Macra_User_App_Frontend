@@ -17,6 +17,7 @@ export { default as AnimatedPressable } from './common/AnimatedPressable';
 export { default as SkeletonLoader } from './common/SkeletonLoader';
 export { default as StaggerContainer, StaggerItem } from './common/StaggerContainer';
 export { default as AuthSheet } from './common/AuthSheet';
+export { default as LottieBanner } from './common/LottieBanner';
 
 // Layout Components
 export { default as DesktopHeader } from './layout/DesktopHeader';

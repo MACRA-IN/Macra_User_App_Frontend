@@ -206,6 +206,16 @@ async function runTests() {
     assert.ok(components.AnimatedPressable);
     assert.ok(components.SkeletonLoader);
     assert.ok(components.StaggerItem);
+    assert.ok(components.LottieBanner, 'LottieBanner must be exported from common components');
+  });
+
+  test('Lottie Asset Integrity: Macra - Your healthy start animation exists and has valid Lottie structure', () => {
+    const lottieData = require('./assets/macra-yourhealth-lottie.json');
+    assert.ok(lottieData, 'Lottie JSON data must be loadable');
+    assert.strictEqual(lottieData.v, '5.7.0', 'Lottie format version must match');
+    assert.strictEqual(lottieData.w, 1024, 'Lottie width must be 1024');
+    assert.strictEqual(lottieData.h, 1024, 'Lottie height must be 1024');
+    assert.ok(lottieData.layers && lottieData.layers.length > 0, 'Lottie animation must contain layers');
   });
 
   // 5. Repositories

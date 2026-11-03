@@ -27,6 +27,7 @@ import {
   LoadingIndicator,
   EmptyState,
   StaggerItem,
+  LottieBanner,
 } from '../components';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
@@ -450,20 +451,19 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {/* Swish-style High-Impact Promotional Offer Banner (Guaranteed visible across all screens) */}
+          {/* Dynamic Looping Lottie Promotional Banner: Macra - Your Healthy Start */}
           <Pressable
             onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
             style={({ pressed }) => [
               styles.heroBannerPressable,
               gridColumns >= 3 && styles.heroBannerDesktop,
-              pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+              pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
             ]}
-            accessibilityLabel="50% Off Unlocked with Free Delivery, Use Code TRY50"
+            accessibilityLabel="Macra Your Healthy Start Promotional Animation"
           >
-            <Image
-              source={BANNER_TICKET_IMG}
+            <LottieBanner
               style={styles.heroBannerImage}
-              resizeMode="contain"
+              contentStyle={styles.heroBannerImage}
             />
           </Pressable>
         </View>
