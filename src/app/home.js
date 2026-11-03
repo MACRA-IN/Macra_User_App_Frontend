@@ -196,7 +196,7 @@ export default function HomeScreen() {
       footerStyle={styles.floatingFooterWrapper}
       footer={
         <View style={styles.bottomBarContainer}>
-          {/* Swiggy / Zomato Style Live Order Tracking Popup (Displayed while order is active before delivery is completed) */}
+          {/* Swiggy / Zomato Style Live Order Tracking Popup (Compact, low-profile bottom bar) */}
           {activeOrder && activeOrder.status !== 'DELIVERED' && (
             <View style={styles.swiggyTrackingCardWrapper}>
               <Pressable
@@ -222,15 +222,15 @@ export default function HomeScreen() {
                           ? 'clock'
                           : 'check'
                       }
-                      size={16}
+                      size={13}
                       color="#163E32"
                     />
                   </View>
 
                   <View style={styles.swiggyTextCol}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <View style={styles.livePulseDotGreen} />
-                      <AppText variant="bodySmall" weight="heavy" color="#183029" numberOfLines={1}>
+                      <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1}>
                         {activeOrder.status === 'OUT_FOR_DELIVERY'
                           ? 'Out for Delivery · Rohan'
                           : activeOrder.status === 'PREPARING'
@@ -238,22 +238,22 @@ export default function HomeScreen() {
                           : 'Order Confirmed'}
                       </AppText>
                     </View>
-                    <AppText variant="tiny" color="#59675E" numberOfLines={1}>
-                      Order #{activeOrder.id} · Tap to view live route
+                    <AppText variant="tiny" color="#59675E" numberOfLines={1} style={{ fontSize: 11, marginTop: 1 }}>
+                      Order #{activeOrder.id} · Tap to track
                     </AppText>
                   </View>
 
                   <View style={styles.swiggyEtaPill}>
-                    <AppText variant="tiny" weight="heavy" color="#163E32">
+                    <AppText variant="tiny" weight="heavy" color="#163E32" style={{ fontSize: 11 }}>
                       {activeOrder.status === 'OUT_FOR_DELIVERY'
                         ? '12 mins'
                         : `~${activeOrder.estimatedDeliveryMinutes || 20} mins`}
                     </AppText>
-                    <AppIcon name="chevron-right" size={14} color="#163E32" style={{ marginLeft: 3 }} />
+                    <AppIcon name="chevron-right" size={11} color="#163E32" style={{ marginLeft: 2 }} />
                   </View>
                 </View>
 
-                {/* Progress bar line */}
+                {/* Slim progress bar line */}
                 <View style={styles.swiggyProgressBarBg}>
                   <View
                     style={[
@@ -422,52 +422,6 @@ export default function HomeScreen() {
               </View>
             </View>
           </View>
-
-          {/* Dynamic Island Live Order Processing Banner */}
-          {activeOrder && (
-            <Pressable
-              onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: activeOrder.id } })}
-              style={({ pressed }) => [
-                styles.dynamicIslandBar,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
-              ]}
-              accessibilityLabel="Live Order Dynamic Island Tracker"
-            >
-              <View style={styles.dynamicIslandLeft}>
-                <View style={styles.dynamicIslandIconWrap}>
-                  <AppIcon
-                    name={activeOrder.status === 'OUT_FOR_DELIVERY' ? 'truck' : 'utensils'}
-                    size={14}
-                    color="#FFFFFF"
-                  />
-                </View>
-                <View style={styles.dynamicIslandPulseDot} />
-                <View style={styles.dynamicIslandTextWrap}>
-                  <AppText variant="caption" weight="heavy" color="#FFFFFF">
-                    {activeOrder.status === 'OUT_FOR_DELIVERY'
-                      ? 'Rider On The Way'
-                      : activeOrder.status === 'PREPARING'
-                      ? 'Kitchen Preparing'
-                      : 'Order Confirmed'}
-                  </AppText>
-                  <AppText variant="tiny" color="rgba(255, 255, 255, 0.75)">
-                    {activeOrder.status === 'OUT_FOR_DELIVERY'
-                      ? '~8 mins away'
-                      : `~${activeOrder.estimatedDeliveryMinutes || 20} mins to delivery`}
-                  </AppText>
-                </View>
-              </View>
-
-              <View style={styles.dynamicIslandRight}>
-                <View style={styles.dynamicTrackPill}>
-                  <AppText variant="tiny" weight="heavy" color={colors.forest}>
-                    Track Live
-                  </AppText>
-                  <AppIcon name="arrow-right" size={11} color={colors.forest} style={{ marginLeft: 3 }} />
-                </View>
-              </View>
-            </Pressable>
-          )}
 
           {/* Search Bar & Instant VEG Toggle Switch */}
           <View style={styles.searchFilterContainer}>
@@ -1253,15 +1207,16 @@ const styles = StyleSheet.create({
   swiggyTrackingCardWrapper: {
     width: '100%',
     maxWidth: 600,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   swiggyTrackingCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#163E32',
-    ...shadows.elevated,
+    borderRadius: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#DCE3D8',
+    ...shadows.subtle,
   },
   swiggyTrackingTop: {
     flexDirection: 'row',
@@ -1269,43 +1224,43 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   swiggyIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: '#EAF0E6',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: 8,
   },
   swiggyTextCol: {
     flex: 1,
-    paddingRight: 8,
+    paddingRight: 6,
   },
   livePulseDotGreen: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: '#163E32',
   },
   swiggyEtaPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#EAF0E6',
-    borderRadius: 10,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    borderRadius: 8,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
   },
   swiggyProgressBarBg: {
-    height: 3.5,
+    height: 2.5,
     backgroundColor: '#EFF2EA',
-    borderRadius: 2,
-    marginTop: 8,
+    borderRadius: 1.5,
+    marginTop: 5,
     overflow: 'hidden',
   },
   swiggyProgressBarFill: {
     height: '100%',
     backgroundColor: '#163E32',
-    borderRadius: 2,
+    borderRadius: 1.5,
   },
   menuRightCornerWrapper: {
     width: '100%',
