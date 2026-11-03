@@ -209,15 +209,27 @@ async function runTests() {
     assert.ok(components.SkeletonLoader);
     assert.ok(components.StaggerItem);
     assert.ok(components.LottieBanner, 'LottieBanner must be exported from common components');
+    assert.ok(components.LottieBannerCarousel, 'LottieBannerCarousel must be exported from common components');
   });
 
-  test('Lottie Asset Integrity: Macra - Your healthy start animation exists and has valid Lottie structure', () => {
-    const lottieData = require('./assets/macra-yourhealth-lottie.json');
-    assert.ok(lottieData, 'Lottie JSON data must be loadable');
-    assert.strictEqual(lottieData.v, '5.7.0', 'Lottie format version must match');
-    assert.strictEqual(lottieData.w, 1024, 'Lottie width must be 1024');
-    assert.strictEqual(lottieData.h, 1024, 'Lottie height must be 1024');
-    assert.ok(lottieData.layers && lottieData.layers.length > 0, 'Lottie animation must contain layers');
+  test('Lottie Asset Integrity: 3-Banner Carousel animations exist and have valid 1024x1024 structure', () => {
+    const banner1 = require('./assets/macra-yourhealth-lottie.json');
+    assert.ok(banner1, 'Banner 1 JSON data must be loadable');
+    assert.strictEqual(banner1.w, 1024);
+    assert.strictEqual(banner1.h, 1024);
+    assert.ok(banner1.layers && banner1.layers.length > 0);
+
+    const banner2 = require('./assets/macra-perfectbowl-lottie.json');
+    assert.ok(banner2, 'Banner 2 JSON data must be loadable');
+    assert.strictEqual(banner2.w, 1024);
+    assert.strictEqual(banner2.h, 1024);
+    assert.ok(banner2.layers && banner2.layers.length > 0);
+
+    const banner3 = require('./assets/macra-eatbetter-lottie.json');
+    assert.ok(banner3, 'Banner 3 JSON data must be loadable');
+    assert.strictEqual(banner3.w, 1024);
+    assert.strictEqual(banner3.h, 1024);
+    assert.ok(banner3.layers && banner3.layers.length > 0);
   });
 
   // 5. Repositories

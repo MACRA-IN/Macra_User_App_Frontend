@@ -28,6 +28,7 @@ import {
   EmptyState,
   StaggerItem,
   LottieBanner,
+  LottieBannerCarousel,
 } from '../components';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
@@ -339,21 +340,13 @@ export default function HomeScreen() {
 
       {/* Top Green Canopy (Swish-style integrated brand, ETA, search & banner) */}
       <View style={[styles.topCanopyContainer, gridColumns >= 3 && styles.topCanopyDesktop]}>
-        {/* Dynamic Looping Lottie Promotional Banner: Spanning from the Starting Point of the App */}
-        <Pressable
-          onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
-          style={({ pressed }) => [
-            styles.heroBannerPressable,
-            gridColumns >= 3 && styles.heroBannerDesktop,
-            pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
-          ]}
-          accessibilityLabel="Macra Your Healthy Start Promotional Animation"
-        >
-          <LottieBanner
+        {/* Dynamic Multi-Slide Lottie Promotional Banner Carousel: Anchored at Starting Point of the App */}
+        <View style={[styles.heroBannerPressable, gridColumns >= 3 && styles.heroBannerDesktop]}>
+          <LottieBannerCarousel
+            isDesktop={gridColumns >= 3}
             style={styles.heroBannerImage}
-            contentStyle={styles.heroBannerImage}
           />
-        </Pressable>
+        </View>
 
         {/* Canopy Header & Search Filter Overlaid at Starting Point of the App with Status Bar Clearance */}
         <View

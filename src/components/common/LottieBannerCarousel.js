@@ -1,0 +1,278 @@
+/**
+ * LottieBannerCarousel Component
+ * Multi-slide dynamic promotional banner carousel supporting multiple Lottie animations
+ * with automatic progression, manual touch swiping, pagination indicators, desktop chevrons,
+ * and seamless full-bleed canopy integration.
+ */
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  useWindowDimensions,
+  Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import LottieBanner from './LottieBanner';
+import AppIcon from './AppIcon';
+import { isReducedMotion } from '../../theme/motion';
+import { colors, shadows } from '../../theme';
+
+const BANNER_CAMPAIGNS = [
+  {
+    id: 'campaign-your-healthy-start',
+    title: 'Your Healthy Start',
+    animationData: require('../../../assets/macra-yourhealth-lottie.json'),
+    fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
+    actionRoute: { pathname: '/catalogue', params: { coupon: 'TRY50' } },
+    accessibilityLabel: 'Macra Your Healthy Start: 50% off on your first order with code MACRA50',
+  },
+  {
+    id: 'campaign-perfect-bowl',
+    title: 'Build Your Perfect Bowl',
+    animationData: require('../../../assets/macra-perfectbowl-lottie.json'),
+    fallbackSource: require('../../../assets/promo_banner_full_canopy.jpg'),
+    actionRoute: { pathname: '/catalogue', params: { category: 'protein-bowls' } },
+    accessibilityLabel: 'Build Your Perfect Bowl: Customizable high protein and low carb clean nutrition',
+  },
+  {
+    id: 'campaign-eat-better',
+    title: 'Eat Better. Feel Better.',
+    animationData: require('../../../assets/macra-eatbetter-lottie.json'),
+    fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
+    actionRoute: { pathname: '/catalogue' },
+    accessibilityLabel: 'Eat Better Feel Better: Good food every day with fresh balanced ingredients',
+  },
+];
+
+const AUTO_SLIDE_INTERVAL = 4500; // 4.5 seconds
+
+export default function LottieBannerCarousel({
+  campaigns = BANNER_CAMPAIGNS,
+  containerWidth,
+  isDesktop = false,
+  style,
+}) {
+  const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
+  const scrollViewRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const autoPlayTimerRef = useRef(null);
+  const reducedMotion = isReducedMotion();
+
+  // Slide width matches container (or full window on mobile, max 960 on desktop)
+  const effectiveWidth = containerWidth || (isDesktop ? Math.min(windowWidth, 960) : windowWidth);
+
+  // Programmatic scroll to index
+  const scrollToIndex = useCallback(
+    (index, animated = true) => {
+      const targetIndex = Math.max(0, Math.min(index, campaigns.length - 1));
+      scrollViewRef.current?.scrollTo({
+        x: targetIndex * effectiveWidth,
+        animated,
+      });
+      setActiveIndex(targetIndex);
+    },
+    [effectiveWidth, campaigns.length]
+  );
+
+  // Auto-play timer
+  useEffect(() => {
+    if (reducedMotion || isInteracting || campaigns.length <= 1) {
+      if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
+      return;
+    }
+
+    autoPlayTimerRef.current = setInterval(() => {
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % campaigns.length;
+        scrollViewRef.current?.scrollTo({
+          x: next * effectiveWidth,
+          animated: true,
+        });
+        return next;
+      });
+    }, AUTO_SLIDE_INTERVAL);
+
+    return () => {
+      if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
+    };
+  }, [reducedMotion, isInteracting, effectiveWidth, campaigns.length]);
+
+  // Handle scroll events
+  const handleScrollEnd = useCallback(
+    (e) => {
+      const offsetX = e.nativeEvent.contentOffset.x;
+      const index = Math.round(offsetX / effectiveWidth);
+      if (index >= 0 && index < campaigns.length) {
+        setActiveIndex(index);
+      }
+      setIsInteracting(false);
+    },
+    [effectiveWidth, campaigns.length]
+  );
+
+  const handleBannerPress = (campaign) => {
+    if (campaign?.actionRoute) {
+      router.push(campaign.actionRoute);
+    }
+  };
+
+  return (
+    <View style={[styles.carouselContainer, style]}>
+      <ScrollView
+        ref={scrollViewRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => setIsInteracting(true)}
+        onMomentumScrollEnd={handleScrollEnd}
+        onScrollEndDrag={() => {
+          setTimeout(() => setIsInteracting(false), 2000);
+        }}
+        contentContainerStyle={styles.scrollContent}
+        style={styles.scrollView}
+      >
+        {campaigns.map((item, index) => (
+          <Pressable
+            key={item.id || index}
+            onPress={() => handleBannerPress(item)}
+            style={({ pressed }) => [
+              styles.slide,
+              { width: effectiveWidth },
+              pressed && { opacity: 0.95 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={item.accessibilityLabel}
+          >
+            <LottieBanner
+              animationData={item.animationData}
+              fallbackSource={item.fallbackSource}
+              style={styles.bannerImage}
+              contentStyle={styles.bannerImage}
+            />
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {/* Pagination Indicators (Anchored cleanly at the bottom curve of the canopy) */}
+      {campaigns.length > 1 && (
+        <View style={styles.paginationContainer} pointerEvents="box-none">
+          {campaigns.map((item, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <Pressable
+                key={item.id || idx}
+                onPress={() => scrollToIndex(idx)}
+                hitSlop={8}
+                style={[
+                  styles.paginationDot,
+                  isActive ? styles.paginationDotActive : styles.paginationDotInactive,
+                ]}
+                accessibilityLabel={`Go to banner slide ${idx + 1} of ${campaigns.length}`}
+              />
+            );
+          })}
+        </View>
+      )}
+
+      {/* Desktop Navigation Chevrons */}
+      {isDesktop && campaigns.length > 1 && (
+        <>
+          {activeIndex > 0 && (
+            <Pressable
+              onPress={() => scrollToIndex(activeIndex - 1)}
+              style={[styles.desktopChevronBtn, styles.desktopChevronLeft]}
+              hitSlop={8}
+              accessibilityLabel="Previous slide"
+            >
+              <AppIcon name="chevron-left" size={18} color="#000000" />
+            </Pressable>
+          )}
+
+          {activeIndex < campaigns.length - 1 && (
+            <Pressable
+              onPress={() => scrollToIndex(activeIndex + 1)}
+              style={[styles.desktopChevronBtn, styles.desktopChevronRight]}
+              hitSlop={8}
+              accessibilityLabel="Next slide"
+            >
+              <AppIcon name="chevron-right" size={18} color="#000000" />
+            </Pressable>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  carouselContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  scrollView: {
+    width: '100%',
+    height: '100%',
+  },
+  scrollContent: {
+    flexDirection: 'row',
+  },
+  slide: {
+    height: '100%',
+    overflow: 'hidden',
+  },
+  bannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  paginationContainer: {
+    position: 'absolute',
+    bottom: 12,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    zIndex: 3,
+  },
+  paginationDot: {
+    height: 6,
+    borderRadius: 3,
+  },
+  paginationDotActive: {
+    width: 22,
+    backgroundColor: '#043B2C',
+  },
+  paginationDotInactive: {
+    width: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+  },
+  desktopChevronBtn: {
+    position: 'absolute',
+    top: '55%',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.75)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 4,
+    ...shadows.card,
+  },
+  desktopChevronLeft: {
+    left: 14,
+  },
+  desktopChevronRight: {
+    right: 14,
+  },
+});

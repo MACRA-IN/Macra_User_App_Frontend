@@ -16,15 +16,17 @@ import { View, StyleSheet, Platform, Image } from 'react-native';
 import { radius } from '../../theme';
 import { isReducedMotion } from '../../theme/motion';
 
-const LOTTIE_DATA = require('../../../assets/macra-yourhealth-lottie.json');
-const FALLBACK_POSTER = require('../../../assets/promo_banner_50off.jpg');
+const DEFAULT_LOTTIE_DATA = require('../../../assets/macra-yourhealth-lottie.json');
+const DEFAULT_FALLBACK_POSTER = require('../../../assets/promo_banner_50off.jpg');
 
 export default function LottieBanner({
+  animationData = DEFAULT_LOTTIE_DATA,
+  fallbackSource = DEFAULT_FALLBACK_POSTER,
   loop = true,
   autoPlay = true,
   style,
   contentStyle,
-  accessibilityLabel = 'Macra - Your healthy start promotional animation',
+  accessibilityLabel = 'Macra promotional animation',
 }) {
   const containerRef = useRef(null);
   const [isReady, setIsReady] = useState(false);
@@ -52,7 +54,7 @@ export default function LottieBanner({
           renderer: 'svg',
           loop: reducedMotion ? false : loop,
           autoplay: reducedMotion ? false : autoPlay,
-          animationData: LOTTIE_DATA,
+          animationData: animationData || DEFAULT_LOTTIE_DATA,
           rendererSettings: {
             preserveAspectRatio: 'xMidYMid meet',
             clearCanvas: true,
@@ -115,7 +117,7 @@ export default function LottieBanner({
         animInstance.destroy();
       }
     };
-  }, [loop, autoPlay, reducedMotion]);
+  }, [animationData, loop, autoPlay, reducedMotion]);
 
   // Check if native lottie-react-native is available
   let NativeLottieView = null;
@@ -154,7 +156,7 @@ export default function LottieBanner({
           />
           {(!isReady || hasError) && (
             <Image
-              source={FALLBACK_POSTER}
+              source={fallbackSource}
               style={[StyleSheet.absoluteFillObject, styles.fallbackImage]}
               resizeMode="cover"
             />
@@ -162,7 +164,7 @@ export default function LottieBanner({
         </>
       ) : NativeLottieView ? (
         <NativeLottieView
-          source={LOTTIE_DATA}
+          source={animationData}
           autoPlay={!reducedMotion && autoPlay}
           loop={!reducedMotion && loop}
           style={[styles.full, contentStyle]}
@@ -170,7 +172,7 @@ export default function LottieBanner({
         />
       ) : (
         <Image
-          source={FALLBACK_POSTER}
+          source={fallbackSource}
           style={[styles.full, styles.fallbackImage, contentStyle]}
           resizeMode="cover"
         />

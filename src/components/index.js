@@ -18,6 +18,7 @@ export { default as SkeletonLoader } from './common/SkeletonLoader';
 export { default as StaggerContainer, StaggerItem } from './common/StaggerContainer';
 export { default as AuthSheet } from './common/AuthSheet';
 export { default as LottieBanner } from './common/LottieBanner';
+export { default as LottieBannerCarousel } from './common/LottieBannerCarousel';
 
 // Layout Components
 export { default as DesktopHeader } from './layout/DesktopHeader';
