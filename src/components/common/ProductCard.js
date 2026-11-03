@@ -274,7 +274,7 @@ export default function ProductCard({
           <AppText variant="tiny" color={colors.textMuted} style={styles.priceLabel}>
             Price
           </AppText>
-          <AppText variant="body" weight="heavy" color={colors.primary} style={styles.priceText}>
+          <AppText variant="body" weight="heavy" color={colors.textPrimary} style={styles.priceText}>
             ₹{price}
           </AppText>
         </View>

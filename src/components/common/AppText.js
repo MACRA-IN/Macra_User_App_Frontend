@@ -37,6 +37,17 @@ export default function AppText({
   const fontWeight = typography.weights[weight] || typography.weights.regular;
   const letterSpacing = typography.letterSpacings?.[variant] ?? 0;
 
+  // Headings color is black (#000000) unless explicitly assigned white or custom color
+  const finalColor =
+    isHeading &&
+    (color === colors.primary ||
+      color === colors.forest ||
+      color === colors.forestGreen ||
+      color === colors.textPrimary ||
+      !color)
+      ? (colors.heading || '#000000')
+      : color;
+
   return (
     <Text
       numberOfLines={numberOfLines}
@@ -48,7 +59,7 @@ export default function AppText({
           lineHeight,
           fontWeight,
           letterSpacing,
-          color,
+          color: finalColor,
           textAlign: align,
         },
         style,

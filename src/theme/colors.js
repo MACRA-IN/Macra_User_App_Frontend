@@ -95,7 +95,8 @@ export const colors = {
   borderLight: '#F4D3E5',
   borderFocus: '#FF2B85',
 
-  textPrimary: '#18181B',     // High-readability body text
+  heading: '#000000',         // Solid black headings
+  textPrimary: '#000000',     // High-readability solid black text
   textSecondary: '#71717A',   // Secondary text
   textMuted: '#71717A',
   textInverse: '#FFFFFF',     // White text on buttons

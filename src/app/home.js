@@ -177,7 +177,7 @@ export default function HomeScreen() {
           <AppIcon name={cat.iconName || 'utensils'} size={22} color={colors.accent} />
         </View>
       </View>
-      <AppText variant="caption" weight="bold" color={colors.primary} numberOfLines={2} style={styles.catTitle}>
+      <AppText variant="caption" weight="bold" color={colors.textPrimary} numberOfLines={2} style={styles.catTitle}>
         {cat.name}
       </AppText>
       {cat.itemCount != null && (
@@ -472,7 +472,7 @@ export default function HomeScreen() {
       {/* Food Categories Rail - 2-Row Layout with Blended Transparent Style */}
       <View style={styles.sectionHeaderRow}>
         <View>
-          <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
+          <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
             Food Categories
           </AppText>
           <AppText variant="caption" color={colors.textSecondary}>
@@ -552,7 +552,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
             <View>
-              <AppText variant="title2" weight="heavy" color={colors.primary}>
+              <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Chef's Featured Picks
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
@@ -594,7 +594,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
             <View>
-              <AppText variant="title2" weight="heavy" color={colors.primary}>
+              <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Popular in Hyderabad
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
@@ -636,7 +636,7 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
             <View>
-              <AppText variant="title2" weight="heavy" color={colors.primary}>
+              <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Recommended For You
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
@@ -695,7 +695,7 @@ export default function HomeScreen() {
           <Pressable style={styles.menuModalCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.menuModalHeader}>
               <View>
-                <AppText variant="title2" weight="heavy" color={colors.primary}>
+                <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                   The Macra Menu
                 </AppText>
                 <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
