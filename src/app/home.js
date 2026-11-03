@@ -346,8 +346,8 @@ export default function HomeScreen() {
           resizeMode="cover"
         />
 
-        {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas with Status Bar Clearance */}
-        <View style={[styles.canopyContent, { paddingTop: canopyTopPadding }]}>
+        {/* Canopy Header & Search Filter with Safe-Area Clearance and Horizontal Padding */}
+        <View style={[styles.canopyHeaderSection, { paddingTop: canopyTopPadding }]}>
           {/* Swish-style Delivery ETA & Location Selector on Left, Quick Action Icons on Right */}
           <View style={styles.locationEtaContainer}>
             <Pressable
@@ -444,23 +444,23 @@ export default function HomeScreen() {
               </View>
             </Pressable>
           </View>
-
-          {/* Dynamic Looping Lottie Promotional Banner: Macra - Your Healthy Start */}
-          <Pressable
-            onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
-            style={({ pressed }) => [
-              styles.heroBannerPressable,
-              gridColumns >= 3 && styles.heroBannerDesktop,
-              pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
-            ]}
-            accessibilityLabel="Macra Your Healthy Start Promotional Animation"
-          >
-            <LottieBanner
-              style={styles.heroBannerImage}
-              contentStyle={styles.heroBannerImage}
-            />
-          </Pressable>
         </View>
+
+        {/* Dynamic Looping Lottie Promotional Banner: Spanning Total Window Width */}
+        <Pressable
+          onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
+          style={({ pressed }) => [
+            styles.heroBannerPressable,
+            gridColumns >= 3 && styles.heroBannerDesktop,
+            pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
+          ]}
+          accessibilityLabel="Macra Your Healthy Start Promotional Animation"
+        >
+          <LottieBanner
+            style={styles.heroBannerImage}
+            contentStyle={styles.heroBannerImage}
+          />
+        </Pressable>
       </View>
 
       {/* Food Categories Rail - 2-Row Layout with Blended Transparent Style */}
@@ -823,6 +823,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
+  canopyHeaderSection: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs + 2,
+    paddingBottom: spacing.xs,
+  },
   canopyContent: {
     paddingHorizontal: spacing.screenPadding,
     paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs + 2,
@@ -1038,19 +1043,19 @@ const styles = StyleSheet.create({
   heroBannerPressable: {
     width: '100%',
     aspectRatio: 1,
-    marginTop: spacing.sm,
-    borderRadius: 24,
-    overflow: 'hidden',
+    marginTop: 0,
     alignSelf: 'center',
     backgroundColor: '#043B2C',
-    ...shadows.elevated,
+    overflow: 'hidden',
   },
   heroBannerDesktop: {
     width: '100%',
-    maxWidth: 440,
-    aspectRatio: 1,
+    maxWidth: 960,
+    maxHeight: 460,
+    aspectRatio: undefined,
+    height: 420,
     alignSelf: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     backgroundColor: '#043B2C',
   },
   heroBannerImage: {

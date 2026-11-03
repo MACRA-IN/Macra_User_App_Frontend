@@ -17,7 +17,7 @@ import { radius } from '../../theme';
 import { isReducedMotion } from '../../theme/motion';
 
 const LOTTIE_DATA = require('../../../assets/macra-yourhealth-lottie.json');
-const FALLBACK_POSTER = require('../../../assets/promo_banner_50off_ticket.png');
+const FALLBACK_POSTER = require('../../../assets/promo_banner_50off.jpg');
 
 export default function LottieBanner({
   loop = true,
@@ -156,7 +156,7 @@ export default function LottieBanner({
             <Image
               source={FALLBACK_POSTER}
               style={[StyleSheet.absoluteFillObject, styles.fallbackImage]}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           )}
         </>
@@ -172,7 +172,7 @@ export default function LottieBanner({
         <Image
           source={FALLBACK_POSTER}
           style={[styles.full, styles.fallbackImage, contentStyle]}
-          resizeMode="contain"
+          resizeMode="cover"
         />
       )}
     </View>
