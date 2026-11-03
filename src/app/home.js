@@ -339,15 +339,27 @@ export default function HomeScreen() {
 
       {/* Top Green Canopy (Swish-style integrated brand, ETA, search & banner) */}
       <View style={[styles.topCanopyContainer, gridColumns >= 3 && styles.topCanopyDesktop]}>
-        {/* Full-bleed Canopy Background Graphic spanning seamlessly from top to bottom curve */}
-        <Image
-          source={CANOPY_BG_IMG}
-          style={StyleSheet.absoluteFillObject}
-          resizeMode="cover"
-        />
+        {/* Dynamic Looping Lottie Promotional Banner: Spanning from the Starting Point of the App */}
+        <Pressable
+          onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
+          style={({ pressed }) => [
+            styles.heroBannerPressable,
+            gridColumns >= 3 && styles.heroBannerDesktop,
+            pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
+          ]}
+          accessibilityLabel="Macra Your Healthy Start Promotional Animation"
+        >
+          <LottieBanner
+            style={styles.heroBannerImage}
+            contentStyle={styles.heroBannerImage}
+          />
+        </Pressable>
 
-        {/* Canopy Header & Search Filter with Safe-Area Clearance and Horizontal Padding */}
-        <View style={[styles.canopyHeaderSection, { paddingTop: canopyTopPadding }]}>
+        {/* Canopy Header & Search Filter Overlaid at Starting Point of the App with Status Bar Clearance */}
+        <View
+          style={[styles.canopyHeaderSection, { paddingTop: canopyTopPadding }]}
+          pointerEvents="box-none"
+        >
           {/* Swish-style Delivery ETA & Location Selector on Left, Quick Action Icons on Right */}
           <View style={styles.locationEtaContainer}>
             <Pressable
@@ -445,22 +457,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
-
-        {/* Dynamic Looping Lottie Promotional Banner: Spanning Total Window Width */}
-        <Pressable
-          onPress={() => router.push({ pathname: '/catalogue', params: { coupon: 'TRY50' } })}
-          style={({ pressed }) => [
-            styles.heroBannerPressable,
-            gridColumns >= 3 && styles.heroBannerDesktop,
-            pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
-          ]}
-          accessibilityLabel="Macra Your Healthy Start Promotional Animation"
-        >
-          <LottieBanner
-            style={styles.heroBannerImage}
-            contentStyle={styles.heroBannerImage}
-          />
-        </Pressable>
       </View>
 
       {/* Food Categories Rail - 2-Row Layout with Blended Transparent Style */}
@@ -825,11 +821,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   canopyHeaderSection: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     paddingHorizontal: spacing.screenPadding,
-    paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs + 2,
-    paddingBottom: 0,
     zIndex: 2,
-    position: 'relative',
   },
   canopyContent: {
     paddingHorizontal: spacing.screenPadding,
@@ -1046,22 +1043,20 @@ const styles = StyleSheet.create({
   heroBannerPressable: {
     width: '100%',
     aspectRatio: 1,
-    marginTop: -28,
+    marginTop: 0,
     alignSelf: 'center',
     backgroundColor: '#043B2C',
     overflow: 'hidden',
-    zIndex: 1,
   },
   heroBannerDesktop: {
     width: '100%',
     maxWidth: 960,
-    maxHeight: 460,
+    maxHeight: 520,
     aspectRatio: undefined,
-    height: 420,
+    height: 480,
     alignSelf: 'center',
-    marginTop: -20,
+    marginTop: 0,
     backgroundColor: '#043B2C',
-    zIndex: 1,
   },
   heroBannerImage: {
     width: '100%',
