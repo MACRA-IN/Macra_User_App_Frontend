@@ -162,18 +162,20 @@ async function runTests() {
   // 3. Design System / Theme
   test('Design System: Contemporary Premium palette tokens & backward-compatible aliases', () => {
     const { colors, typography, spacing, radius, shadows, motion } = require('./src/theme');
-    // Approved contemporary brand palette tokens (Neon Pink, Snow, Pastel Petal)
+    // Approved contemporary brand palette tokens (Emerald Brand & Swatches)
     assert.strictEqual(colors.neonPink, '#FF2B85');
     assert.strictEqual(colors.snow, '#FFFBFC');
     assert.strictEqual(colors.pastelPetal, '#FFCAE4');
-    assert.strictEqual(colors.forest, '#FF2B85');
-    assert.strictEqual(colors.canvas, '#FFFBFC');
-    assert.strictEqual(colors.softGreen, '#FFCAE4');
+    assert.strictEqual(colors.forest, '#163E32');
+    assert.strictEqual(colors.canvas, '#F7F5EF');
+    assert.strictEqual(colors.softGreen, '#EAF0E6');
     assert.strictEqual(colors.white, '#FFFFFF');
 
     // Semantic tokens
-    assert.strictEqual(colors.primary, '#FF2B85');
-    assert.strictEqual(colors.background, '#FFFBFC');
+    assert.strictEqual(colors.primary, '#163E32');
+    assert.strictEqual(colors.background, '#F7F5EF');
+    assert.strictEqual(colors.heading, '#000000');
+    assert.strictEqual(colors.textPrimary, '#000000');
 
     // Backward-compatible aliases
     assert.ok(colors.forestGreen, 'Forest green alias must be preserved');

@@ -345,12 +345,6 @@ export default function HomeScreen() {
           style={StyleSheet.absoluteFillObject}
           resizeMode="cover"
         />
-        <View
-          style={[
-            StyleSheet.absoluteFillObject,
-            { backgroundColor: colors.forest, opacity: 0.90 },
-          ]}
-        />
 
         {/* Canopy Header & Interactive Content Overlaid on Sunburst Canvas with Status Bar Clearance */}
         <View style={[styles.canopyContent, { paddingTop: canopyTopPadding }]}>
@@ -811,7 +805,7 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
   topCanopyContainer: {
-    backgroundColor: colors.forest, // Neon Pink #FF2B85
+    backgroundColor: '#043B2C', // Deep Emerald matching Lottie base
     marginHorizontal: -spacing.screenPadding,
     marginTop: -spacing.screenPadding,
     borderBottomLeftRadius: 36,
@@ -1048,6 +1042,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     alignSelf: 'center',
+    backgroundColor: '#043B2C',
     ...shadows.elevated,
   },
   heroBannerDesktop: {
@@ -1056,6 +1051,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignSelf: 'center',
     marginTop: spacing.md,
+    backgroundColor: '#043B2C',
   },
   heroBannerImage: {
     width: '100%',
@@ -1264,7 +1260,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.forest, // Neon Pink
+    backgroundColor: colors.forest, // Deep Forest Emerald
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: radius.pill,
@@ -1274,7 +1270,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.forest, // Neon Pink
+    backgroundColor: colors.forest, // Deep Forest Emerald
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
@@ -1370,7 +1366,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.forest, // Neon Pink
+    backgroundColor: colors.forest, // Deep Forest Emerald
     paddingVertical: 14,
     borderRadius: radius.lg,
     marginTop: 16,
