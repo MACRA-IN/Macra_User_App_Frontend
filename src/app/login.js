@@ -110,16 +110,17 @@ export default function LoginScreen() {
               : styles.contentFrameDesktop,
           ]}
         >
-          {/* Upper Section: Full-Bleed Creative Gourmet Nutrition Hero */}
-          <View style={styles.heroSection}>
-            <Image
-              source={AUTH_HERO_IMAGE}
-              style={styles.heroImage}
-              resizeMode="cover"
-            />
-            {/* Subtle gradient vignette for contrast and slogan legibility */}
-            <View style={styles.heroOverlayGradient} />
+          {/* Full-Bleed Creative Gourmet Nutrition Photography Background */}
+          <Image
+            source={AUTH_HERO_IMAGE}
+            style={styles.heroBackgroundImage}
+            resizeMode="cover"
+          />
+          {/* Subtle gradient vignette for contrast and slogan legibility */}
+          <View style={styles.heroOverlayGradient} />
 
+          {/* Upper Section: Top Bar + Creative Clean Nutrition Slogan */}
+          <View style={styles.heroSection}>
             {/* Top Bar: Back Action / Brand + Frosted Skip Pill */}
             <View style={styles.topBar}>
               <Pressable
@@ -281,16 +282,18 @@ const styles = StyleSheet.create({
   },
   rootScrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   scrollContentMobile: {
     paddingVertical: 0,
     minHeight: '100%',
+    flexGrow: 1,
   },
   scrollContentDesktop: {
     paddingVertical: 24,
     paddingHorizontal: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexGrow: 1,
   },
   contentFrame: {
     width: '100%',
@@ -298,9 +301,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     justifyContent: 'space-between',
+    flexDirection: 'column',
   },
   contentFrameDesktop: {
     maxWidth: 420,
+    width: '100%',
+    minHeight: 740,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -308,17 +314,12 @@ const styles = StyleSheet.create({
   },
   contentFrameMobile: {
     maxWidth: '100%',
+    width: '100%',
+    flex: 1,
     minHeight: '100%',
     borderRadius: 0,
   },
-  heroSection: {
-    minHeight: 320,
-    width: '100%',
-    position: 'relative',
-    justifyContent: 'space-between',
-    backgroundColor: '#0B132B',
-  },
-  heroImage: {
+  heroBackgroundImage: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -333,7 +334,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    backgroundColor: 'rgba(0, 0, 0, 0.32)',
+  },
+  heroSection: {
+    flex: 1,
+    minHeight: 360,
+    width: '100%',
+    position: 'relative',
+    justifyContent: 'flex-start',
+    zIndex: 1,
   },
   topBar: {
     flexDirection: 'row',
