@@ -195,11 +195,11 @@ export default function LottieBannerCarousel({
       if (effectiveWidth <= 0) return;
       const index = Math.round(offsetX / effectiveWidth);
       if (index >= 0 && index < campaigns.length) {
-        updateActiveIndex(index);
+        setActiveIndex(index);
       }
       setIsInteracting(false);
     },
-    [effectiveWidth, campaigns.length, updateActiveIndex]
+    [effectiveWidth, campaigns.length]
   );
 
   const handleBannerPress = (campaign) => {
