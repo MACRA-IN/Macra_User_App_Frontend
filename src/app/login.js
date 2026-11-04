@@ -1,11 +1,13 @@
 /**
  * Macra Food — Customer Login Screen (Creative Clean Nutrition Edition)
+ * Optimized for both Mobile Viewports and Desktop/Laptop/Tablet Viewports (e.g. Nest Hub Max 1280x800).
  * Features:
  * - Chef-prepared gourmet protein bowl lifestyle photography (high-protein, fresh & clean)
  * - Distinct, creative Macra slogan ("CLEAN EATING. FROM OUR dedicated kitchen IN 24 MINS")
  * - Top navigation bar with Macra logo, cloud kitchen subtitle, and frosted Skip button
  * - Sleek pure-white bottom sheet pinned firmly to the FOOTER side (no middle gap)
  * - Phone input (+91), Continue CTA, Create Account link, and legal disclaimer
+ * - Zero clipping or offscreen buttons: fully scrollable container for desktop viewports
  */
 
 import React, { useState } from 'react';
@@ -72,35 +74,56 @@ export default function LoginScreen() {
     router.replace('/home');
   };
 
+  const handleBack = () => {
+    try {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/home');
+      }
+    } catch (e) {
+      router.replace('/home');
+    }
+  };
+
   const isValidPhone = phone.trim().replace(/\D/g, '').length === 10;
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" translucent backgroundColor="transparent" />
 
-      <View
-        style={[
-          styles.contentFrame,
-          isMobileViewport
-            ? styles.contentFrameMobile
-            : styles.contentFrameDesktop,
+      <ScrollView
+        style={styles.rootScroll}
+        contentContainerStyle={[
+          styles.rootScrollContent,
+          isMobileViewport ? styles.scrollContentMobile : styles.scrollContentDesktop,
         ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        {/* Upper Section: Full-Bleed Creative Gourmet Nutrition Hero */}
-        <View style={styles.heroSection}>
-          <Image
-            source={AUTH_HERO_IMAGE}
-            style={styles.heroImage}
-            resizeMode="cover"
-          />
-          {/* Subtle gradient vignette for contrast and slogan legibility */}
-          <View style={styles.heroOverlayGradient} />
+        <View
+          style={[
+            styles.contentFrame,
+            isMobileViewport
+              ? styles.contentFrameMobile
+              : styles.contentFrameDesktop,
+          ]}
+        >
+          {/* Upper Section: Full-Bleed Creative Gourmet Nutrition Hero */}
+          <View style={styles.heroSection}>
+            <Image
+              source={AUTH_HERO_IMAGE}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
+            {/* Subtle gradient vignette for contrast and slogan legibility */}
+            <View style={styles.heroOverlayGradient} />
 
-          {/* Top Bar: Back Action / Brand + Frosted Skip Pill */}
-          <View style={styles.topBar}>
-            {router.canGoBack() ? (
+            {/* Top Bar: Back Action / Brand + Frosted Skip Pill */}
+            <View style={styles.topBar}>
               <Pressable
-                onPress={() => router.back()}
+                onPress={handleBack}
                 style={styles.backButton}
                 hitSlop={12}
                 accessibilityLabel="Go back"
@@ -110,7 +133,7 @@ export default function LoginScreen() {
                   Back
                 </AppText>
               </Pressable>
-            ) : (
+
               <View style={styles.brandRow}>
                 <View style={styles.brandLogoWrap}>
                   <AppText variant="title1" weight="heavy" color="#FFFFFF" style={styles.brandName}>
@@ -129,143 +152,120 @@ export default function LoginScreen() {
                   </AppText>
                 </View>
               </View>
-            )}
 
-            {router.canGoBack() && (
-              <View style={styles.brandRow}>
-                <View style={styles.brandLogoWrap}>
-                  <AppText variant="title1" weight="heavy" color="#FFFFFF" style={styles.brandName}>
-                    macra
-                  </AppText>
-                  <View style={styles.brandSparkleWrap}>
-                    <AppIcon name="sparkles" size={13} color="#FFE500" />
-                  </View>
-                </View>
-              </View>
-            )}
+              <Pressable
+                onPress={handleSkip}
+                style={({ pressed }) => [
+                  styles.skipPill,
+                  pressed && { opacity: 0.7, transform: [{ scale: 0.95 }] },
+                ]}
+                hitSlop={12}
+                accessibilityLabel="Skip to home menu"
+              >
+                <AppText variant="caption" weight="bold" color="#FFFFFF">
+                  Skip
+                </AppText>
+              </Pressable>
+            </View>
 
-            <Pressable
-              onPress={handleSkip}
-              style={({ pressed }) => [
-                styles.skipPill,
-                pressed && { opacity: 0.7, transform: [{ scale: 0.95 }] },
-              ]}
-              hitSlop={12}
-              accessibilityLabel="Skip to home menu"
-            >
-              <AppText variant="caption" weight="bold" color="#FFFFFF">
-                Skip
+            {/* Center Creative Clean Nutrition Slogan */}
+            <View style={styles.sloganContainer}>
+              <AppText variant="hero" weight="heavy" color="#FFE500" style={styles.sloganMain}>
+                CLEAN EATING.{'\n'}FROM OUR
               </AppText>
-            </Pressable>
+              <AppText variant="title1" weight="medium" color="#FFE500" style={styles.sloganScript}>
+                dedicated kitchen
+              </AppText>
+              <View style={styles.etaPill}>
+                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.etaPillText}>
+                  IN 24 MINS
+                </AppText>
+              </View>
+            </View>
           </View>
 
-          {/* Center Creative Clean Nutrition Slogan */}
-          <View style={styles.sloganContainer}>
-            <AppText variant="hero" weight="heavy" color="#FFE500" style={styles.sloganMain}>
-              CLEAN EATING.{'\n'}FROM OUR
+          {/* Bottom Sheet Card: Anchored Firmly to the Footer Side */}
+          <View style={styles.bottomSheetCard}>
+            <AppText variant="title1" weight="bold" color="#111827" style={styles.sheetTitle}>
+              Log in with your number
             </AppText>
-            <AppText variant="title1" weight="medium" color="#FFE500" style={styles.sloganScript}>
-              dedicated kitchen
-            </AppText>
-            <View style={styles.etaPill}>
-              <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.etaPillText}>
-                IN 24 MINS
+
+            {/* Phone Input Box (+91 - [number]) */}
+            <View style={styles.inputContainer}>
+              <AppText variant="body" weight="bold" color="#111827" style={styles.prefixText}>
+                +91 -
+              </AppText>
+              <TextInput
+                style={styles.textInput}
+                value={phone}
+                onChangeText={(text) => {
+                  setPhone(text.replace(/\D/g, '').slice(0, 10));
+                  if (error) setError('');
+                }}
+                placeholder="98765 43210"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="phone-pad"
+                maxLength={10}
+                autoFocus={Platform.OS === 'web'}
+                underlineColorAndroid="transparent"
+              />
+              {phone.length > 0 && (
+                <Pressable onPress={() => setPhone('')} hitSlop={8} style={styles.clearBtn}>
+                  <AppIcon name="close" size={13} color="#6B7280" />
+                </Pressable>
+              )}
+            </View>
+
+            {error ? (
+              <AppText variant="caption" color={colors.warmCoral} style={styles.helperText}>
+                {error}
+              </AppText>
+            ) : (
+              <AppText variant="caption" color="#6B7280" style={styles.helperText}>
+                We'll send a verification code here
+              </AppText>
+            )}
+
+            {/* Full-Width Pill Continue Button */}
+            <PrimaryButton
+              title={loading ? 'Sending code...' : 'Continue'}
+              onPress={handleSendOtp}
+              disabled={!isValidPhone}
+              loading={loading}
+              style={styles.continueBtn}
+            />
+
+            {/* Create Account Action Link */}
+            <View style={styles.registerRow}>
+              <AppText variant="caption" color="#6B7280">
+                New to Macra Food?{' '}
+              </AppText>
+              <Pressable onPress={() => router.push('/register')} hitSlop={8}>
+                <AppText variant="caption" weight="bold" color={colors.primary}>
+                  Create an account
+                </AppText>
+              </Pressable>
+            </View>
+
+            {/* Legal Disclaimer */}
+            <View style={styles.legalRow}>
+              <AppText variant="tiny" color="#9CA3AF" align="center">
+                By clicking "Continue"{' '}
+                <AppText
+                  variant="tiny"
+                  weight="bold"
+                  color="#4B5563"
+                  style={styles.legalLink}
+                  onPress={() => router.push('/privacy')}
+                >
+                  Terms & Conditions
+                </AppText>{' '}
+                apply.
               </AppText>
             </View>
           </View>
         </View>
-
-        {/* Bottom Sheet Card: Anchored Firmly to the Footer Side */}
-        <View style={styles.bottomSheetCard}>
-          <AppText variant="title1" weight="bold" color="#111827" style={styles.sheetTitle}>
-            Log in with your number
-          </AppText>
-
-          {/* Phone Input Box (+91 - [number]) */}
-          <View style={styles.inputContainer}>
-            <AppText variant="body" weight="bold" color="#111827" style={styles.prefixText}>
-              +91 -
-            </AppText>
-            <TextInput
-              style={styles.textInput}
-              value={phone}
-              onChangeText={(text) => {
-                setPhone(text.replace(/\D/g, '').slice(0, 10));
-                if (error) setError('');
-              }}
-              placeholder="98765 43210"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="phone-pad"
-              maxLength={10}
-              autoFocus={Platform.OS === 'web'}
-              underlineColorAndroid="transparent"
-            />
-            {phone.length > 0 && (
-              <Pressable onPress={() => setPhone('')} hitSlop={8} style={styles.clearBtn}>
-                <AppIcon name="close" size={13} color="#6B7280" />
-              </Pressable>
-            )}
-          </View>
-
-          {error ? (
-            <AppText variant="caption" color={colors.warmCoral} style={styles.helperText}>
-              {error}
-            </AppText>
-          ) : (
-            <AppText variant="caption" color="#6B7280" style={styles.helperText}>
-              We'll send a verification code here
-            </AppText>
-          )}
-
-          {/* Full-Width Pill Continue Button */}
-          <PrimaryButton
-            title={loading ? 'Sending code...' : 'Continue'}
-            onPress={handleSendOtp}
-            disabled={!isValidPhone}
-            loading={loading}
-            style={styles.continueBtn}
-          />
-
-          {/* Create Account Action Link */}
-          <View style={styles.registerRow}>
-            <AppText variant="caption" color="#6B7280">
-              New to Macra Food?{' '}
-            </AppText>
-            <Pressable onPress={() => router.push('/register')} hitSlop={8}>
-              <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-                Create an account
-              </AppText>
-            </Pressable>
-          </View>
-
-          {/* Legal Disclaimer */}
-          <View style={styles.legalRow}>
-            <AppText variant="tiny" color="#9CA3AF" align="center">
-              By clicking "Continue"{' '}
-              <AppText
-                variant="tiny"
-                weight="bold"
-                color="#4B5563"
-                style={styles.legalLink}
-                onPress={() => router.push('/privacy')}
-              >
-                Privacy policy
-              </AppText>
-              {' & '}
-              <AppText
-                variant="tiny"
-                weight="bold"
-                color="#4B5563"
-                style={styles.legalLink}
-                onPress={() => router.push('/terms')}
-              >
-                Terms of Conditions
-              </AppText>
-              {' apply'}
-            </AppText>
-          </View>
-        </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -273,14 +273,27 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    height: '100%',
     backgroundColor: '#0B132B',
+  },
+  rootScroll: {
+    flex: 1,
+    backgroundColor: '#0B132B',
+  },
+  rootScrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  scrollContentMobile: {
+    paddingVertical: 0,
+    minHeight: '100%',
+  },
+  scrollContentDesktop: {
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+  },
   contentFrame: {
     width: '100%',
-    height: '100%',
     backgroundColor: '#0B132B',
     overflow: 'hidden',
     position: 'relative',
@@ -288,20 +301,18 @@ const styles = StyleSheet.create({
   },
   contentFrameDesktop: {
     maxWidth: 420,
-    maxHeight: 844,
     borderRadius: 28,
-    marginVertical: 'auto',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
     ...shadows.elevated,
   },
   contentFrameMobile: {
     maxWidth: '100%',
-    height: '100%',
+    minHeight: '100%',
     borderRadius: 0,
-    marginVertical: 0,
   },
   heroSection: {
-    flex: 1,
-    minHeight: 380,
+    minHeight: 320,
     width: '100%',
     position: 'relative',
     justifyContent: 'space-between',
@@ -322,13 +333,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.32)',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 52 : 36,
+    paddingTop: Platform.OS === 'ios' ? 52 : 24,
     paddingHorizontal: spacing.md,
     zIndex: 10,
   },
@@ -378,29 +389,30 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   skipPill: {
-    backgroundColor: 'rgba(0, 0, 0, 0.42)',
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
-    borderRadius: radius.pill,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 5,
+    borderRadius: radius.pill,
   },
   sloganContainer: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg + 10,
-    zIndex: 5,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   sloganMain: {
-    fontSize: 34,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 30,
     letterSpacing: -0.5,
+    marginBottom: 4,
     textShadowColor: 'rgba(0, 0, 0, 0.75)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
   },
   sloganScript: {
-    fontSize: 38,
-    lineHeight: 42,
+    fontSize: 34,
+    lineHeight: 38,
     fontStyle: 'italic',
     marginTop: -3,
     marginBottom: spacing.xs,
@@ -484,6 +496,7 @@ const styles = StyleSheet.create({
   continueBtn: {
     height: 52,
     borderRadius: 26,
+    backgroundColor: colors.primary,
     marginBottom: spacing.md,
   },
   registerRow: {

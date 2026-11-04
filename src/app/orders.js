@@ -272,7 +272,7 @@ export default function OrdersScreen() {
                   </AppText>
                 </Pressable>
 
-                {/* Card Footer: Total Paid & Reorder Button */}
+                {/* Card Footer: Total Paid & Actions */}
                 <View style={styles.cardFooter}>
                   <View>
                     <AppText variant="tiny" color={colors.muted}>Total Paid</AppText>
@@ -281,18 +281,34 @@ export default function OrdersScreen() {
                     </AppText>
                   </View>
 
-                  <Pressable
-                    onPress={() => handleReorder(order)}
-                    disabled={reorderingId === order.id}
-                    style={({ pressed }) => [
-                      styles.reorderBtn,
-                      pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-                    ]}
-                  >
-                    <AppText variant="bodySmall" weight="bold" color="#FFFFFF">
-                      {reorderingId === order.id ? 'Reordering...' : 'Reorder Meals'}
-                    </AppText>
-                  </Pressable>
+                  <View style={styles.cardActionsRow}>
+                    <Pressable
+                      onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: order.id } })}
+                      style={({ pressed }) => [
+                        styles.trackOrderBtn,
+                        pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+                      ]}
+                      accessibilityLabel="Track this order"
+                    >
+                      <AppIcon name="map-pin" size={13} color={colors.forest} />
+                      <AppText variant="caption" weight="bold" color={colors.forest} style={{ marginLeft: 4 }}>
+                        Track
+                      </AppText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => handleReorder(order)}
+                      disabled={reorderingId === order.id}
+                      style={({ pressed }) => [
+                        styles.reorderBtn,
+                        pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+                      ]}
+                    >
+                      <AppText variant="bodySmall" weight="bold" color="#FFFFFF">
+                        {reorderingId === order.id ? 'Reordering...' : 'Reorder'}
+                      </AppText>
+                    </Pressable>
+                  </View>
                 </View>
               </View>
             );
@@ -464,10 +480,26 @@ const styles = StyleSheet.create({
   reorderBtn: {
     backgroundColor: colors.forest,
     height: 44,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.subtle,
+  },
+  cardActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  trackOrderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: radius.button,
+    borderWidth: 1.5,
+    borderColor: colors.forest,
+    backgroundColor: 'rgba(255, 43, 133, 0.06)',
   },
 });

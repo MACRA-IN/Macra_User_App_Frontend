@@ -37,9 +37,7 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
   const navLinks = [
     { label: 'Home', route: '/home', icon: 'home' },
     { label: 'Menu', route: '/catalogue', icon: 'utensils' },
-    { label: 'Orders', route: '/orders', icon: 'package' },
     { label: 'Favourites', route: '/favourites', icon: 'heart' },
-    { label: 'Support', route: '/support', icon: 'help-circle' },
   ];
 
   const addressLabel =

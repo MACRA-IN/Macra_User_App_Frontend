@@ -134,15 +134,10 @@ export default function LottieBannerCarousel({
   // Slide width matches container (or full window on mobile, max 960 on desktop)
   const effectiveWidth = containerWidth || (isDesktop ? Math.min(windowWidth, 960) : windowWidth);
 
-  // Notify parent of slide change
-  const updateActiveIndex = useCallback(
-    (index) => {
-      const targetIndex = Math.max(0, Math.min(index, campaigns.length - 1));
-      setActiveIndex(targetIndex);
-      onSlideChange?.(campaigns[targetIndex], targetIndex);
-    },
-    [campaigns, onSlideChange]
-  );
+  // Synchronize active slide state with parent in safe effect cycle
+  useEffect(() => {
+    onSlideChange?.(campaigns[activeIndex], activeIndex);
+  }, [activeIndex, campaigns, onSlideChange]);
 
   // Programmatic scroll to index
   const scrollToIndex = useCallback(
@@ -152,9 +147,9 @@ export default function LottieBannerCarousel({
         x: targetIndex * effectiveWidth,
         animated,
       });
-      updateActiveIndex(targetIndex);
+      setActiveIndex(targetIndex);
     },
-    [effectiveWidth, campaigns.length, updateActiveIndex]
+    [effectiveWidth, campaigns.length]
   );
 
   // Auto-play timer
@@ -171,7 +166,6 @@ export default function LottieBannerCarousel({
           x: next * effectiveWidth,
           animated: true,
         });
-        updateActiveIndex(next);
         return next;
       });
     }, AUTO_SLIDE_INTERVAL);
@@ -179,7 +173,7 @@ export default function LottieBannerCarousel({
     return () => {
       if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
     };
-  }, [reducedMotion, isInteracting, effectiveWidth, campaigns, updateActiveIndex]);
+  }, [reducedMotion, isInteracting, effectiveWidth, campaigns.length]);
 
   // Fast real-time scroll tracking so color switching is immediate
   const handleScroll = useCallback(
@@ -188,10 +182,10 @@ export default function LottieBannerCarousel({
       if (effectiveWidth <= 0) return;
       const index = Math.round(offsetX / effectiveWidth);
       if (index >= 0 && index < campaigns.length && index !== activeIndex) {
-        updateActiveIndex(index);
+        setActiveIndex(index);
       }
     },
-    [effectiveWidth, campaigns.length, activeIndex, updateActiveIndex]
+    [effectiveWidth, campaigns.length, activeIndex]
   );
 
   // Handle final scroll settlement

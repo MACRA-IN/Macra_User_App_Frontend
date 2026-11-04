@@ -720,15 +720,27 @@ export const MOCK_STORE_REQUESTS = [];
 
 export const MOCK_SAMPLE_ORDERS = [
   {
-    id: 'ORD_MACRA_8921',
-    createdAt: '2026-10-28T13:15:00Z',
-    status: 'DELIVERED',
+    id: 'ORD_MACRA_9482',
+    createdAt: new Date().toISOString(),
+    status: 'OUT_FOR_DELIVERY',
     kitchenName: 'Macra Kitchen #1 (Madhapur Hub)',
     items: [
       { name: 'Grilled Herb Chicken & Quinoa Bowl', quantity: 1, price: 389 },
       { name: 'Whey Isolate Peanut Butter Fuel Shake', quantity: 1, price: 219 },
     ],
     totalAmount: 653,
+    paymentMethod: 'UPI (Online)',
+    deliveryAddress: 'Flat 402, Signature Towers, Madhapur, Hyderabad',
+  },
+  {
+    id: 'ORD_MACRA_8921',
+    createdAt: '2026-10-28T13:15:00Z',
+    status: 'DELIVERED',
+    kitchenName: 'Macra Kitchen #1 (Madhapur Hub)',
+    items: [
+      { name: 'Keto Grilled Paneer Steak Bowl', quantity: 1, price: 349 },
+    ],
+    totalAmount: 379,
     paymentMethod: 'UPI (Online)',
     deliveryAddress: 'Flat 402, Signature Towers, Madhapur, Hyderabad',
   },

@@ -177,6 +177,18 @@ export default function OtpScreen() {
     inputRefs.current[OTP_LENGTH - 1]?.focus();
   };
 
+  const handleBack = () => {
+    try {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/login');
+      }
+    } catch (e) {
+      router.replace('/login');
+    }
+  };
+
   return (
     <View style={styles.root}>
       <StatusBar style="dark" translucent={false} backgroundColor="#F7F5EF" />
@@ -185,23 +197,33 @@ export default function OtpScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardContainer}
       >
-        <View
-          style={[
-            styles.screenFrame,
-            isMobileViewport ? styles.frameMobile : styles.frameDesktop,
+        <ScrollView
+          style={styles.rootScroll}
+          contentContainerStyle={[
+            styles.rootScrollContent,
+            isMobileViewport ? styles.scrollContentMobile : styles.scrollContentDesktop,
           ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          {/* Top Bar with Back Button and Brand */}
-          <View style={styles.topBar}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [
-                styles.backButton,
-                pressed && { opacity: 0.7 },
-              ]}
-              hitSlop={12}
-              accessibilityLabel="Go back"
-            >
+          <View
+            style={[
+              styles.screenFrame,
+              isMobileViewport ? styles.frameMobile : styles.frameDesktop,
+            ]}
+          >
+            {/* Top Bar with Back Button and Brand */}
+            <View style={styles.topBar}>
+              <Pressable
+                onPress={handleBack}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  pressed && { opacity: 0.7 },
+                ]}
+                hitSlop={12}
+                accessibilityLabel="Go back"
+              >
               <AppIcon name="arrow-left" size={20} color={colors.primary} />
               <AppText
                 variant="bodySmall"
@@ -373,6 +395,7 @@ export default function OtpScreen() {
             </View>
           </Animated.View>
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -386,21 +409,40 @@ const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
   },
+  rootScroll: {
+    flex: 1,
+    backgroundColor: '#F7F5EF',
+  },
+  rootScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scrollContentMobile: {
+    paddingVertical: 0,
+    minHeight: '100%',
+  },
+  scrollContentDesktop: {
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+  },
   screenFrame: {
     flex: 1,
+    width: '100%',
     justifyContent: 'space-between',
     backgroundColor: '#F7F5EF',
   },
   frameDesktop: {
-    maxWidth: 402,
-    width: '100%',
-    alignSelf: 'center',
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
+    maxWidth: 420,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: '#E3E6DD',
+    overflow: 'hidden',
+    ...shadows.elevated,
   },
   frameMobile: {
     width: '100%',
+    minHeight: '100%',
   },
   topBar: {
     flexDirection: 'row',
@@ -437,9 +479,9 @@ const styles = StyleSheet.create({
   },
   imageCard: {
     width: '100%',
-    height: '100%',
-    minHeight: 180,
-    maxHeight: 260,
+    height: 180,
+    minHeight: 140,
+    maxHeight: 220,
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: '#EDE8DE',

@@ -12,6 +12,7 @@ import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton, Auth
 import useCustomerStore from '../store/useCustomerStore';
 import useNotificationStore from '../store/useNotificationStore';
 import profileRepository from '../repositories/profileRepository';
+import orderRepository from '../repositories/orderRepository';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -21,12 +22,21 @@ export default function ProfileScreen() {
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showAuthSheet, setShowAuthSheet] = useState(false);
+  const [activeOrder, setActiveOrder] = useState(null);
 
   const isLoggedIn = isAuthenticated && !!customer && !customer.isGuest;
 
   useEffect(() => {
-    // Sync notifications count on screen mount
+    // Sync notifications count and check for active order on screen mount
     fetchNotifications();
+    orderRepository.getOrderHistory().then((res) => {
+      if (res.success && res.orders) {
+        const found = res.orders.find(
+          (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
+        );
+        setActiveOrder(found || null);
+      }
+    });
   }, []);
 
   const handleConfirmLogout = () => {
@@ -169,9 +179,37 @@ export default function ProfileScreen() {
           ACCOUNT SHORTCUTS
         </AppText>
 
+        {/* Live Active Order Tracking Banner */}
+        {activeOrder && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: activeOrder.id } })}
+            style={styles.activeOrderBanner}
+            accessibilityLabel="Track active delivery"
+          >
+            <View style={styles.activeOrderLeft}>
+              <View style={styles.livePulseDot} />
+              <View style={{ flex: 1 }}>
+                <View style={styles.liveTagRow}>
+                  <AppText variant="tiny" weight="heavy" color={colors.primary}>
+                    ORDER IN PROGRESS · {activeOrder.id}
+                  </AppText>
+                </View>
+                <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} style={{ marginTop: 2 }}>
+                  Rider picked up & en route (12 mins)
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.trackLivePill}>
+              <AppText variant="tiny" weight="bold" color="#FFFFFF">
+                Track Live →
+              </AppText>
+            </View>
+          </Pressable>
+        )}
+
         <View style={styles.menuCard}>
           <Pressable
-            onPress={() => (isLoggedIn ? router.push('/orders') : setShowAuthSheet(true))}
+            onPress={() => (isLoggedIn ? router.push(activeOrder ? { pathname: '/order-tracking', params: { orderId: activeOrder.id } } : '/orders') : setShowAuthSheet(true))}
             style={styles.menuRow}
           >
             <View style={styles.rowLeft}>
@@ -183,11 +221,23 @@ export default function ProfileScreen() {
                   My Orders
                 </AppText>
                 <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  {isLoggedIn ? 'Track live delivery & past orders' : 'Log in to view past orders'}
+                  {activeOrder
+                    ? '1 order currently on the way • Tap to track'
+                    : isLoggedIn
+                    ? 'Track live delivery & past orders'
+                    : 'Log in to view past orders'}
                 </AppText>
               </View>
             </View>
-            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+            {activeOrder ? (
+              <View style={styles.trackingBadgePill}>
+                <AppText variant="tiny" weight="bold" color={colors.primary}>
+                  Live
+                </AppText>
+              </View>
+            ) : (
+              <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+            )}
           </Pressable>
 
           <View style={styles.divider} />
@@ -525,6 +575,47 @@ const styles = StyleSheet.create({
   },
   kitchenAddress: {
     marginTop: 2,
+  },
+  activeOrderBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF0F6',
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...shadows.subtle,
+  },
+  activeOrderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  livePulseDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+    marginRight: spacing.sm,
+  },
+  liveTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  trackLivePill: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+  },
+  trackingBadgePill: {
+    backgroundColor: 'rgba(255, 43, 133, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
   },
   menuGroup: {
     marginBottom: spacing.lg,

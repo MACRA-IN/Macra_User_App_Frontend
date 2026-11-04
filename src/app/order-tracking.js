@@ -32,6 +32,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors, spacing, radius, shadows, typography } from '../theme';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
+import DesktopHeader from '../components/layout/DesktopHeader';
 import orderRepository from '../repositories/orderRepository';
 import useCustomerStore from '../store/useCustomerStore';
 
@@ -361,6 +362,7 @@ export default function OrderTrackingScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" translucent={false} backgroundColor="#F7F5EF" />
+      {!isMobileViewport && <DesktopHeader maxWidth={1280} />}
 
       <View
         style={[
@@ -375,13 +377,20 @@ export default function OrderTrackingScreen() {
           {/* Top Bar Navigation with Functional Back Button */}
           <View style={styles.headerBar}>
             <Pressable
-              onPress={() => router.push('/home')}
+              onPress={() => {
+                try {
+                  if (router.canGoBack()) router.back();
+                  else router.push('/orders');
+                } catch (e) {
+                  router.push('/orders');
+                }
+              }}
               style={({ pressed }) => [
                 styles.backButton,
                 pressed && { opacity: 0.7 },
               ]}
               hitSlop={12}
-              accessibilityLabel="Back to Home"
+              accessibilityLabel="Back to Orders"
             >
               <AppIcon name="arrow-left" size={20} color={colors.primary} />
             </Pressable>
@@ -392,11 +401,20 @@ export default function OrderTrackingScreen() {
               color={colors.primary}
               style={styles.headerTitle}
             >
-              Order Confirmation
+              Live Order Tracking
             </AppText>
 
-            {/* Symmetrical balancer */}
-            <View style={{ width: 36 }} />
+            {/* Link to order list */}
+            <Pressable
+              onPress={() => router.push('/orders')}
+              hitSlop={8}
+              style={styles.allOrdersBtn}
+              accessibilityLabel="View all past orders"
+            >
+              <AppText variant="caption" weight="bold" color={colors.primary}>
+                All Orders
+              </AppText>
+            </Pressable>
           </View>
 
           <Animated.View
@@ -1038,12 +1056,22 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   desktopFrame: {
-    maxWidth: 402,
+    maxWidth: 640,
     width: '100%',
     alignSelf: 'center',
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
+    marginVertical: 16,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: '#E3E6DD',
+    backgroundColor: '#F7F5EF',
+    overflow: 'hidden',
+    ...shadows.elevated,
+  },
+  allOrdersBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 43, 133, 0.08)',
   },
   scrollContent: {
     paddingHorizontal: 20,
