@@ -460,8 +460,18 @@ export default function HomeScreen() {
               ]}
               accessibilityLabel="Search menu"
             >
-              <AppIcon name="search" size={16} color="#181516" style={styles.searchIcon} />
-              <AppText variant="bodySmall" color="#5A5558" style={styles.searchPlaceholder} numberOfLines={1}>
+              <AppIcon
+                name="search"
+                size={16}
+                color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                style={styles.searchIcon}
+              />
+              <AppText
+                variant="bodySmall"
+                color={isDarkSlide ? 'rgba(255, 255, 255, 0.90)' : '#000000'}
+                style={styles.searchPlaceholder}
+                numberOfLines={1}
+              >
                 Search bowls, wraps, or recipes
               </AppText>
             </Pressable>
@@ -479,18 +489,18 @@ export default function HomeScreen() {
               accessibilityState={{ checked: isVegOnly }}
               accessibilityLabel={isVegOnly ? 'Pure veg mode active. Tap to show all dishes' : 'Turn on vegetarian only mode'}
             >
-              <View style={[styles.vegBox, isVegOnly && styles.vegBoxActive]}>
+              <View style={[styles.vegBox, isDarkSlide && styles.vegBoxDark, isVegOnly && styles.vegBoxActive]}>
                 <View style={styles.vegDot} />
               </View>
               <AppText
                 variant="tiny"
                 weight="heavy"
-                color="#181516"
+                color={isDarkSlide ? '#FFFFFF' : '#000000'}
                 style={styles.vegToggleLabel}
               >
                 VEG
               </AppText>
-              <View style={[styles.switchTrack, isVegOnly && styles.switchTrackActive]}>
+              <View style={[styles.switchTrack, isDarkSlide && styles.switchTrackDark, isVegOnly && styles.switchTrackActive]}>
                 <View style={[styles.switchThumb, isVegOnly && styles.switchThumbActive]} />
               </View>
             </Pressable>
@@ -991,17 +1001,16 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'transparent',
     borderRadius: radius.search,
     height: 46,
     paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.10)',
-    ...shadows.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.20)',
   },
   searchBarDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderColor: 'rgba(255, 255, 255, 0.40)',
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
   },
   searchIcon: {
     marginRight: 10,
@@ -1013,20 +1022,19 @@ const styles = StyleSheet.create({
   vegToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'transparent',
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.search,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.10)',
-    ...shadows.card,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 0, 0, 0.20)',
   },
   vegToggleBtnDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderColor: 'rgba(255, 255, 255, 0.40)',
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
   },
   vegToggleBtnActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.65)',
+    backgroundColor: 'rgba(255, 255, 255, 0.20)',
     borderColor: colors.forest,
   },
   vegToggleLabel: {
@@ -1041,6 +1049,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  vegBoxDark: {
+    borderColor: 'rgba(255, 255, 255, 0.70)',
   },
   vegBoxActive: {
     borderColor: colors.veg,
@@ -1058,6 +1069,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#E3E6DD',
     padding: 3,
     justifyContent: 'center',
+  },
+  switchTrackDark: {
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
   switchTrackActive: {
     backgroundColor: colors.forest,
