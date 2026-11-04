@@ -19,35 +19,100 @@ import AppIcon from './AppIcon';
 import { isReducedMotion } from '../../theme/motion';
 import { colors, shadows } from '../../theme';
 
-export const BANNER_CAMPAIGNS = [
+/**
+ * Automatically inspects Lottie vector layers to extract exact background fill color
+ * and calculates perceived top luminance to set dark vs light theme contrast automatically.
+ */
+export function resolveLottieTheme(animationData, defaultBg = '#043B2C') {
+  if (!animationData || !animationData.layers) {
+    return { backgroundColor: defaultBg, isDark: defaultBg === '#0B1F3A' };
+  }
+  let bg = null;
+  // Inspect shape layers from bottom up to find the background fill canvas
+  for (let i = animationData.layers.length - 1; i >= 0; i--) {
+    const l = animationData.layers[i];
+    if (l.ty === 1 && l.sc) { bg = l.sc; break; }
+    if (l.ty === 4 && l.shapes) {
+      for (const grp of l.shapes) {
+        if (!grp.it) continue;
+        const fill = grp.it.find((s) => s.ty === 'fl');
+        if (fill && fill.c && fill.c.k) {
+          const k = fill.c.k;
+          if (Array.isArray(k) && k.length >= 3) {
+            const r = Math.round(k[0] * 255);
+            const g = Math.round(k[1] * 255);
+            const b = Math.round(k[2] * 255);
+            bg = '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+            break;
+          }
+        }
+      }
+      if (bg) break;
+    }
+  }
+
+  const finalBg = bg || defaultBg;
+
+  // Inspect upper atmosphere layers for top highlights or light mint glows
+  let hasTopLightAtmosphere = false;
+  for (const l of animationData.layers) {
+    const nm = (l.nm || '').toLowerCase();
+    if (nm.includes('mint light') || nm.includes('top light') || (nm.includes('halo') && !nm.includes('ambient'))) {
+      if (l.ks?.p?.k?.[1] <= 0) {
+        hasTopLightAtmosphere = true;
+        break;
+      }
+    }
+  }
+
+  // Calculate perceived background luminance
+  const r = parseInt(finalBg.slice(1, 3), 16) / 255;
+  const g = parseInt(finalBg.slice(3, 5), 16) / 255;
+  const b = parseInt(finalBg.slice(5, 7), 16) / 255;
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  const isDark = lum < 0.35 && !hasTopLightAtmosphere;
+
+  return { backgroundColor: finalBg, isDark };
+}
+
+const RAW_BANNER_CAMPAIGNS = [
   {
     id: 'campaign-your-healthy-start',
     title: 'Your Healthy Start',
-    backgroundColor: '#043B2C',
     animationData: require('../../../assets/macra-yourhealth-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
+    defaultBg: '#043B2C',
     actionRoute: { pathname: '/catalogue', params: { coupon: 'TRY50' } },
     accessibilityLabel: 'Macra Your Healthy Start: 50% off on your first order with code MACRA50',
   },
   {
     id: 'campaign-perfect-bowl',
     title: 'Build Your Perfect Bowl',
-    backgroundColor: '#F7F2E7',
     animationData: require('../../../assets/macra-perfectbowl-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_full_canopy.jpg'),
+    defaultBg: '#F7F2E7',
     actionRoute: { pathname: '/catalogue', params: { category: 'protein-bowls' } },
     accessibilityLabel: 'Build Your Perfect Bowl: Customizable high protein and low carb clean nutrition',
   },
   {
     id: 'campaign-eat-better',
     title: 'Eat Better. Feel Better.',
-    backgroundColor: '#0B1F3A',
     animationData: require('../../../assets/macra-eatbetter-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
+    defaultBg: '#0B1F3A',
     actionRoute: { pathname: '/catalogue' },
     accessibilityLabel: 'Eat Better Feel Better: Good food every day with fresh balanced ingredients',
   },
 ];
+
+export const BANNER_CAMPAIGNS = RAW_BANNER_CAMPAIGNS.map((item) => {
+  const theme = resolveLottieTheme(item.animationData, item.defaultBg);
+  return {
+    ...item,
+    backgroundColor: theme.backgroundColor,
+    isDark: theme.isDark,
+  };
+});
 
 const AUTO_SLIDE_INTERVAL = 4500; // 4.5 seconds
 
@@ -150,7 +215,7 @@ export default function LottieBannerCarousel({
   };
 
   const currentCampaign = campaigns[activeIndex] || campaigns[0];
-  const isDarkSlide = currentCampaign?.backgroundColor === '#0B1F3A';
+  const isDarkSlide = Boolean(currentCampaign?.isDark);
 
   return (
     <View style={[styles.carouselContainer, style]}>

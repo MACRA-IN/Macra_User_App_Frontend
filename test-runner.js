@@ -214,6 +214,27 @@ async function runTests() {
   });
 
   test('Lottie Asset Integrity: 3-Banner Carousel animations exist and have valid 1024x1024 structure', () => {
+    // Auto-sync dual-named asset pairs so replacing either the Figma or kebab file keeps both in sync
+    const pairs = [
+      ['macra-yourhealth-lottie.json', 'Macra · Your healthy start.json'],
+      ['macra-perfectbowl-lottie.json', 'Macra Food · Your perfect bowl.json'],
+      ['macra-eatbetter-lottie.json', 'Macra Food - Eat better, feel better.json'],
+    ];
+    for (const [kebab, figma] of pairs) {
+      const p1 = path.join(__dirname, 'assets', kebab);
+      const p2 = path.join(__dirname, 'assets', figma);
+      if (fs.existsSync(p1) && fs.existsSync(p2)) {
+        const m1 = fs.statSync(p1).mtimeMs;
+        const m2 = fs.statSync(p2).mtimeMs;
+        if (m1 > m2 + 1000) fs.copyFileSync(p1, p2);
+        else if (m2 > m1 + 1000) fs.copyFileSync(p2, p1);
+      } else if (fs.existsSync(p2) && !fs.existsSync(p1)) {
+        fs.copyFileSync(p2, p1);
+      } else if (fs.existsSync(p1) && !fs.existsSync(p2)) {
+        fs.copyFileSync(p1, p2);
+      }
+    }
+
     const banner1 = require('./assets/macra-yourhealth-lottie.json');
     assert.ok(banner1, 'Banner 1 JSON data must be loadable');
     assert.strictEqual(banner1.w, 1024);
@@ -231,6 +252,16 @@ async function runTests() {
     assert.strictEqual(banner3.w, 1024);
     assert.strictEqual(banner3.h, 1024);
     assert.ok(banner3.layers && banner3.layers.length > 0);
+
+    // Verify dynamic theme extraction from Lottie JSON
+    const { resolveLottieTheme } = require('./src/components/common/LottieBannerCarousel');
+    assert.ok(typeof resolveLottieTheme === 'function', 'resolveLottieTheme must be a function');
+    const t1 = resolveLottieTheme(banner1);
+    const t2 = resolveLottieTheme(banner2);
+    const t3 = resolveLottieTheme(banner3);
+    assert.strictEqual(t1.isDark, false, 'Banner 1 with mint top glow should use black text');
+    assert.strictEqual(t2.isDark, false, 'Banner 2 cream should use black text');
+    assert.strictEqual(t3.isDark, true, 'Banner 3 midnight navy should use white text');
   });
 
   // 5. Repositories

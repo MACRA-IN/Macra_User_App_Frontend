@@ -72,9 +72,9 @@ export default function HomeScreen() {
 
   const [categories, setCategories] = useState([]);
   const [activeCampaign, setActiveCampaign] = useState(BANNER_CAMPAIGNS[0]);
-  // Only the 3rd motion (Midnight Navy #0B1F3A) has a dark top requiring white text.
-  // The 1st motion (Green with top mint glow) and 2nd motion (Cream) require crisp black (#000000) text for visibility.
-  const isDarkSlide = activeCampaign?.backgroundColor === '#0B1F3A';
+  // Automatically adapts based on the active Lottie animation's top luminance:
+  // Motions with dark upper background use white text; motions with light/glow upper background use solid black (#000000).
+  const isDarkSlide = Boolean(activeCampaign?.isDark);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
   const [recommendedProducts, setRecommendedProducts] = useState([]);
