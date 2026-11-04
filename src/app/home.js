@@ -72,9 +72,9 @@ export default function HomeScreen() {
 
   const [categories, setCategories] = useState([]);
   const [activeCampaign, setActiveCampaign] = useState(BANNER_CAMPAIGNS[0]);
-  const isDarkSlide =
-    activeCampaign?.backgroundColor === '#043B2C' ||
-    activeCampaign?.backgroundColor === '#0B1F3A';
+  // Only the 3rd motion (Midnight Navy #0B1F3A) has a dark top requiring white text.
+  // The 1st motion (Green with top mint glow) and 2nd motion (Cream) require crisp black (#000000) text for visibility.
+  const isDarkSlide = activeCampaign?.backgroundColor === '#0B1F3A';
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
   const [recommendedProducts, setRecommendedProducts] = useState([]);

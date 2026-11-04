@@ -106,7 +106,7 @@ export default function LottieBannerCarousel({
           x: next * effectiveWidth,
           animated: true,
         });
-        onSlideChange?.(campaigns[next], next);
+        updateActiveIndex(next);
         return next;
       });
     }, AUTO_SLIDE_INTERVAL);
@@ -114,12 +114,26 @@ export default function LottieBannerCarousel({
     return () => {
       if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
     };
-  }, [reducedMotion, isInteracting, effectiveWidth, campaigns, onSlideChange]);
+  }, [reducedMotion, isInteracting, effectiveWidth, campaigns, updateActiveIndex]);
 
-  // Handle scroll events
+  // Fast real-time scroll tracking so color switching is immediate
+  const handleScroll = useCallback(
+    (e) => {
+      const offsetX = e.nativeEvent?.contentOffset?.x || 0;
+      if (effectiveWidth <= 0) return;
+      const index = Math.round(offsetX / effectiveWidth);
+      if (index >= 0 && index < campaigns.length && index !== activeIndex) {
+        updateActiveIndex(index);
+      }
+    },
+    [effectiveWidth, campaigns.length, activeIndex, updateActiveIndex]
+  );
+
+  // Handle final scroll settlement
   const handleScrollEnd = useCallback(
     (e) => {
-      const offsetX = e.nativeEvent.contentOffset.x;
+      const offsetX = e.nativeEvent?.contentOffset?.x || 0;
+      if (effectiveWidth <= 0) return;
       const index = Math.round(offsetX / effectiveWidth);
       if (index >= 0 && index < campaigns.length) {
         updateActiveIndex(index);
@@ -136,9 +150,7 @@ export default function LottieBannerCarousel({
   };
 
   const currentCampaign = campaigns[activeIndex] || campaigns[0];
-  const isDarkSlide =
-    currentCampaign?.backgroundColor === '#043B2C' ||
-    currentCampaign?.backgroundColor === '#0B1F3A';
+  const isDarkSlide = currentCampaign?.backgroundColor === '#0B1F3A';
 
   return (
     <View style={[styles.carouselContainer, style]}>
@@ -148,6 +160,7 @@ export default function LottieBannerCarousel({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
+        onScroll={handleScroll}
         onScrollBeginDrag={() => setIsInteracting(true)}
         onMomentumScrollEnd={handleScrollEnd}
         onScrollEndDrag={() => {
