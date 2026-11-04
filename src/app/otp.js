@@ -20,6 +20,7 @@ import {
   Image,
   Animated,
   KeyboardAvoidingView,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
