@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
   topCanopyContainer: {
-    backgroundColor: '#043B2C', // Deep Emerald matching Lottie base
+    backgroundColor: colors.primary, // Neon Pink #FF2B85
     marginHorizontal: -spacing.screenPadding,
     marginTop: -spacing.screenPadding,
     borderBottomLeftRadius: 36,
@@ -887,7 +887,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#102F26', // Deep Forest dynamic island
+    backgroundColor: colors.primaryHover, // Deep Neon Pink dynamic island
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,

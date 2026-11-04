@@ -17,7 +17,7 @@ import { useRouter } from 'expo-router';
 import LottieBanner from './LottieBanner';
 import AppIcon from './AppIcon';
 import { isReducedMotion } from '../../theme/motion';
-import { shadows } from '../../theme';
+import { colors, shadows } from '../../theme';
 
 const BANNER_CAMPAIGNS = [
   {
@@ -196,7 +196,7 @@ export default function LottieBannerCarousel({
                 style={[
                   styles.paginationDot,
                   isActive
-                    ? [styles.paginationDotActive, { backgroundColor: isDarkSlide ? '#E4FFDE' : '#163E32' }]
+                    ? [styles.paginationDotActive, { backgroundColor: isDarkSlide ? colors.mintGlow : colors.primary }]
                     : [styles.paginationDotInactive, { backgroundColor: isDarkSlide ? 'rgba(255, 255, 255, 0.40)' : 'rgba(0, 0, 0, 0.22)' }],
                 ]}
                 accessibilityLabel={`Go to banner slide ${idx + 1} of ${campaigns.length}`}

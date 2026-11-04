@@ -43,3 +43,8 @@ Thumbs.db
 # Generated native folders
 /ios
 /android
+
+# Visual test temporary artifacts
+screenshots/chrome_profile/
+screenshots/html/
+

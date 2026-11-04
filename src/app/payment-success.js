@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { typography, shadows } from '../theme';
+import { colors, typography, shadows } from '../theme';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
@@ -208,7 +208,7 @@ export default function PaymentSuccessScreen() {
             <AppText
               variant="h1"
               weight="heavy"
-              color="#163E32"
+              color={colors.primary}
               style={styles.mainHeading}
             >
               Order Confirmed!
@@ -229,11 +229,11 @@ export default function PaymentSuccessScreen() {
                 <View style={styles.ticketTopRow}>
                   <View style={styles.badgeLive}>
                     <View style={styles.greenDot} />
-                    <AppText variant="tiny" weight="heavy" color="#163E32">
+                    <AppText variant="tiny" weight="heavy" color={colors.primary}>
                       KITCHEN PREPARING TICKET
                     </AppText>
                   </View>
-                  <AppText variant="caption" weight="heavy" color="#163E32">
+                  <AppText variant="caption" weight="heavy" color={colors.primary}>
                     {order.id}
                   </AppText>
                 </View>
@@ -251,7 +251,7 @@ export default function PaymentSuccessScreen() {
                   <AppText variant="caption" color="#59675E">
                     Estimated Arrival:
                   </AppText>
-                  <AppText variant="caption" weight="bold" color="#163E32">
+                  <AppText variant="caption" weight="bold" color={colors.primary}>
                     ~{order.estimatedDeliveryMinutes} mins
                   </AppText>
                 </View>
@@ -285,7 +285,7 @@ export default function PaymentSuccessScreen() {
                 {/* Connecting to live tracking transition hint */}
                 <View style={styles.transitionHintRow}>
                   <View style={styles.pulseDot} />
-                  <AppText variant="tiny" weight="bold" color="#163E32">
+                  <AppText variant="tiny" weight="bold" color={colors.primary}>
                     Connecting to live delivery tracking...
                   </AppText>
                 </View>
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     ...shadows.elevated,
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     marginRight: 6,
   },
   infoRow: {
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     marginRight: 8,
   },
 });

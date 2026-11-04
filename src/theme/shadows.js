@@ -5,7 +5,7 @@
 
 import { Platform } from 'react-native';
 
-const FOREST_SHADOW = '#163E32';
+const FOREST_SHADOW = '#FF2B85';
 
 export const shadows = {
   none: {

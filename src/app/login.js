@@ -25,7 +25,7 @@ import colors from '../theme/colors';
 import spacing from '../theme/spacing';
 import radius from '../theme/radius';
 import shadows from '../theme/shadows';
-import { AppText, AppIcon } from '../components';
+import { AppText, AppIcon, PrimaryButton } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 
@@ -218,24 +218,13 @@ export default function LoginScreen() {
           )}
 
           {/* Full-Width Pill Continue Button */}
-          <Pressable
+          <PrimaryButton
+            title={loading ? 'Sending code...' : 'Continue'}
             onPress={handleSendOtp}
-            disabled={loading || !isValidPhone}
-            style={({ pressed }) => [
-              styles.continueBtn,
-              isValidPhone ? styles.continueBtnActive : styles.continueBtnDisabled,
-              pressed && isValidPhone && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-            ]}
-          >
-            <AppText
-              variant="body"
-              weight="bold"
-              color="#FFFFFF"
-              style={styles.continueBtnText}
-            >
-              {loading ? 'Sending code...' : 'Continue'}
-            </AppText>
-          </Pressable>
+            disabled={!isValidPhone}
+            loading={loading}
+            style={styles.continueBtn}
+          />
 
           {/* Create Account Action Link */}
           <View style={styles.registerRow}>
@@ -495,20 +484,7 @@ const styles = StyleSheet.create({
   continueBtn: {
     height: 52,
     borderRadius: 26,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: spacing.md,
-  },
-  continueBtnActive: {
-    backgroundColor: '#0B132B',
-    ...shadows.card,
-  },
-  continueBtnDisabled: {
-    backgroundColor: '#CBD5E1',
-  },
-  continueBtnText: {
-    fontSize: 16,
-    letterSpacing: 0.2,
   },
   registerRow: {
     flexDirection: 'row',

@@ -383,13 +383,13 @@ export default function OrderTrackingScreen() {
               hitSlop={12}
               accessibilityLabel="Back to Home"
             >
-              <AppIcon name="arrow-left" size={20} color="#163E32" />
+              <AppIcon name="arrow-left" size={20} color={colors.primary} />
             </Pressable>
 
             <AppText
               variant="h3"
               weight="heavy"
-              color="#163E32"
+              color={colors.primary}
               style={styles.headerTitle}
             >
               Order Confirmation
@@ -408,11 +408,11 @@ export default function OrderTrackingScreen() {
             {/* Notification Toast for Sent Rider Message */}
             {sentMessageToast ? (
               <View style={styles.toastBanner}>
-                <AppIcon name="check-circle" size={16} color="#163E32" />
+                <AppIcon name="check-circle" size={16} color={colors.primary} />
                 <AppText
                   variant="caption"
                   weight="bold"
-                  color="#163E32"
+                  color={colors.primary}
                   style={{ marginLeft: 8, flex: 1 }}
                 >
                   {sentMessageToast}
@@ -425,7 +425,7 @@ export default function OrderTrackingScreen() {
               <AppText
                 variant="h1"
                 weight="heavy"
-                color="#163E32"
+                color={colors.primary}
                 style={styles.stageTitle}
               >
                 {currentStage.label}
@@ -449,7 +449,7 @@ export default function OrderTrackingScreen() {
                   {!isDelivered && (
                     <View style={styles.liveTagBadge}>
                       <View style={styles.liveTagDot} />
-                      <AppText variant="tiny" weight="heavy" color="#163E32">
+                      <AppText variant="tiny" weight="heavy" color={colors.primary}>
                         LIVE GPS
                       </AppText>
                     </View>
@@ -483,7 +483,7 @@ export default function OrderTrackingScreen() {
 
                 {/* Home Destination Pin at bottom-left */}
                 <View style={styles.homePin}>
-                  <AppIcon name="home" size={14} color="#163E32" />
+                  <AppIcon name="home" size={14} color={colors.primary} />
                 </View>
 
                 {/* Kitchen Origin Pin at top-right */}
@@ -516,7 +516,7 @@ export default function OrderTrackingScreen() {
                     <AppIcon
                       name={isDelivered ? 'check' : 'truck'}
                       size={15}
-                      color="#163E32"
+                      color={colors.primary}
                     />
                   </View>
                 </Animated.View>
@@ -550,7 +550,7 @@ export default function OrderTrackingScreen() {
               {/* First Row: Delivery Person Avatar & Name Details */}
               <View style={styles.riderFirstRow}>
                 <View style={styles.riderAvatar}>
-                  <AppText variant="body" weight="heavy" color="#163E32">
+                  <AppText variant="body" weight="heavy" color={colors.primary}>
                     {MOCK_RIDER.initials}
                   </AppText>
                 </View>
@@ -584,11 +584,11 @@ export default function OrderTrackingScreen() {
                   hitSlop={8}
                   accessibilityLabel="Message delivery partner"
                 >
-                  <AppIcon name="message-square" size={15} color="#163E32" />
+                  <AppIcon name="message-square" size={15} color={colors.primary} />
                   <AppText
                     variant="bodySmall"
                     weight="heavy"
-                    color="#163E32"
+                    color={colors.primary}
                     style={{ marginLeft: 6 }}
                   >
                     Message
@@ -604,11 +604,11 @@ export default function OrderTrackingScreen() {
                   hitSlop={8}
                   accessibilityLabel="Call delivery partner"
                 >
-                  <AppIcon name="phone" size={15} color="#163E32" />
+                  <AppIcon name="phone" size={15} color={colors.primary} />
                   <AppText
                     variant="bodySmall"
                     weight="heavy"
-                    color="#163E32"
+                    color={colors.primary}
                     style={{ marginLeft: 6 }}
                   >
                     Call
@@ -692,11 +692,11 @@ export default function OrderTrackingScreen() {
                   pressed && { opacity: 0.8 },
                 ]}
               >
-                <AppIcon name="clock" size={13} color="#163E32" />
+                <AppIcon name="clock" size={13} color={colors.primary} />
                 <AppText
                   variant="caption"
                   weight="bold"
-                  color="#163E32"
+                  color={colors.primary}
                   style={{ marginLeft: 6 }}
                 >
                   Simulate Next Stage ({stageIndex + 1}/5)
@@ -712,7 +712,7 @@ export default function OrderTrackingScreen() {
                     <AppIcon name="check" size={16} color="#FFFFFF" />
                   </View>
                   <View style={{ marginLeft: 10, flex: 1 }}>
-                    <AppText variant="h3" weight="heavy" color="#163E32">
+                    <AppText variant="h3" weight="heavy" color={colors.primary}>
                       Meal Delivered!
                     </AppText>
                     <AppText variant="caption" color="#59675E">
@@ -728,7 +728,7 @@ export default function OrderTrackingScreen() {
                     {/* Section A: Food & Meal Rating */}
                     <View style={styles.ratingSection}>
                       <View style={styles.ratingSectionTitleRow}>
-                        <AppIcon name="utensils" size={16} color="#163E32" />
+                        <AppIcon name="utensils" size={16} color={colors.primary} />
                         <AppText
                           variant="body"
                           weight="heavy"
@@ -773,7 +773,7 @@ export default function OrderTrackingScreen() {
                               <AppText
                                 variant="caption"
                                 weight={isSelected ? 'heavy' : 'medium'}
-                                color={isSelected ? '#FFFFFF' : '#163E32'}
+                                color={isSelected ? '#FFFFFF' : colors.primary}
                               >
                                 {tag}
                               </AppText>
@@ -788,7 +788,7 @@ export default function OrderTrackingScreen() {
                     {/* Section B: Delivery Partner Rating */}
                     <View style={styles.ratingSection}>
                       <View style={styles.ratingSectionTitleRow}>
-                        <AppIcon name="truck" size={16} color="#163E32" />
+                        <AppIcon name="truck" size={16} color={colors.primary} />
                         <AppText
                           variant="body"
                           weight="heavy"
@@ -811,7 +811,7 @@ export default function OrderTrackingScreen() {
                             <AppIcon
                               name="star"
                               size={28}
-                              color={star <= riderRating ? '#163E32' : '#D0D8CF'}
+                              color={star <= riderRating ? colors.primary : '#D0D8CF'}
                             />
                           </Pressable>
                         ))}
@@ -833,7 +833,7 @@ export default function OrderTrackingScreen() {
                               <AppText
                                 variant="caption"
                                 weight={isSelected ? 'heavy' : 'medium'}
-                                color={isSelected ? '#FFFFFF' : '#163E32'}
+                                color={isSelected ? '#FFFFFF' : colors.primary}
                               >
                                 {tag}
                               </AppText>
@@ -878,7 +878,7 @@ export default function OrderTrackingScreen() {
                     <View style={styles.thankYouCircle}>
                       <AppIcon name="check" size={24} color="#FFFFFF" />
                     </View>
-                    <AppText variant="h3" weight="heavy" color="#163E32" style={{ marginTop: 12 }}>
+                    <AppText variant="h3" weight="heavy" color={colors.primary} style={{ marginTop: 12 }}>
                       Thank you for your feedback!
                     </AppText>
                     <AppText
@@ -892,7 +892,7 @@ export default function OrderTrackingScreen() {
                       onPress={() => router.push('/home')}
                       style={styles.returnHomeBtn}
                     >
-                      <AppText variant="bodySmall" weight="heavy" color="#163E32">
+                      <AppText variant="bodySmall" weight="heavy" color={colors.primary}>
                         Return to Menu
                       </AppText>
                     </Pressable>
@@ -940,12 +940,12 @@ export default function OrderTrackingScreen() {
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={styles.riderMiniAvatar}>
-                  <AppText variant="caption" weight="heavy" color="#163E32">
+                  <AppText variant="caption" weight="heavy" color={colors.primary}>
                     {MOCK_RIDER.initials}
                   </AppText>
                 </View>
                 <View>
-                  <AppText variant="body" weight="heavy" color="#163E32">
+                  <AppText variant="body" weight="heavy" color={colors.primary}>
                     Message {MOCK_RIDER.name}
                   </AppText>
                   <AppText variant="tiny" color="#59675E">
@@ -958,7 +958,7 @@ export default function OrderTrackingScreen() {
                 hitSlop={10}
                 style={styles.closeBtn}
               >
-                <AppIcon name="x" size={18} color="#163E32" />
+                <AppIcon name="x" size={18} color={colors.primary} />
               </Pressable>
             </View>
 
@@ -979,7 +979,7 @@ export default function OrderTrackingScreen() {
                   <AppText
                     variant="caption"
                     weight={riderMessage === msg ? 'heavy' : 'medium'}
-                    color={riderMessage === msg ? '#FFFFFF' : '#163E32'}
+                    color={riderMessage === msg ? '#FFFFFF' : colors.primary}
                   >
                     {msg}
                   </AppText>
@@ -1117,7 +1117,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     marginRight: 4,
   },
   mapCanvas: {
@@ -1149,7 +1149,7 @@ const styles = StyleSheet.create({
     bottom: 38,
     width: 110,
     height: 3.5,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   routeSegV: {
@@ -1158,7 +1158,7 @@ const styles = StyleSheet.create({
     bottom: 38,
     top: 38,
     width: 3.5,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   routeSegHTop: {
@@ -1167,7 +1167,7 @@ const styles = StyleSheet.create({
     top: 38,
     width: 60,
     height: 3.5,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   homePin: {
@@ -1211,7 +1211,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#163E32',
+    borderColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     ...shadows.subtle,
@@ -1260,7 +1260,7 @@ const styles = StyleSheet.create({
   riderVerifiedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
@@ -1310,7 +1310,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1319,7 +1319,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#163E32',
+    borderColor: colors.primary,
     backgroundColor: '#EAF0E6',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1328,7 +1328,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
   },
   pendingCircle: {
     width: 16,
@@ -1343,7 +1343,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   timelineDashLineCompleted: {
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
   },
   timelineTextWrap: {
     flex: 1,
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1431,8 +1431,8 @@ const styles = StyleSheet.create({
     borderColor: '#E07945',
   },
   complimentTagActiveRider: {
-    backgroundColor: '#163E32',
-    borderColor: '#163E32',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   reviewCommentInput: {
     backgroundColor: '#F8F9F5',
@@ -1446,7 +1446,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   submitReviewBtn: {
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     height: 48,
     borderRadius: 14,
     justifyContent: 'center',
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1535,8 +1535,8 @@ const styles = StyleSheet.create({
     borderColor: '#DDE4D8',
   },
   presetPillActive: {
-    backgroundColor: '#163E32',
-    borderColor: '#163E32',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   messageTextInput: {
     backgroundColor: '#F8F9F5',
@@ -1552,7 +1552,7 @@ const styles = StyleSheet.create({
   },
   sendMessageBtn: {
     flexDirection: 'row',
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     height: 48,
     borderRadius: 14,
     justifyContent: 'center',

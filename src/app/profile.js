@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary,
     paddingVertical: spacing.sm + 4,
     borderRadius: radius.lg,
     marginBottom: spacing.sm,
@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
   },
   sheetContinueBtn: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary,
     height: 50,
     borderRadius: radius.lg,
     alignItems: 'center',

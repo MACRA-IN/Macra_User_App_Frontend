@@ -1,14 +1,13 @@
 /**
- * Macra Food — Official Design System Color Palette (Emerald Lottie Aligned)
+ * Macra Food — Official Design System Color Palette (Neon Pink, Snow & Pastel Petal)
  * 
  * Visual Foundations:
- * - Forest Emerald (#163E32 / #04634B): Action / primary brand / primary buttons / canopy
- * - Deep Emerald Atmosphere (#003D32): Canopy base matching Lottie animation bottom
- * - Soft Mint (#EAF0E6 / #E4FFDE): Subtle surfaces, chips, badges, and accents
- * - Canvas (#F7F5EF / #FFFBFC): App background / canvas
- * - Card (#FFFFFF): Surface / on-action
- * - Buttons: Deep Forest Emerald background with pure White (#FFFFFF) text
- * - Headings: Solid Black (#000000)
+ * - Neon Pink (#FF2B85): Action / primary brand / primary buttons / canopy / highlights
+ * - Snow (#FFFBFC): App canvas background / surface base
+ * - Pastel Petal (#FFCAE4): Subtle surfaces, chips, badges, and accents
+ * - Card (#FFFFFF): Surface / on-action card
+ * - Buttons: Neon Pink (#FF2B85) background with pure White (#FFFFFF) text
+ * - Headings: Solid Black (#000000) for maximum legibility
  */
 
 export const colors = {
@@ -17,136 +16,139 @@ export const colors = {
   snow: '#FFFBFC',
   pastelPetal: '#FFCAE4',
 
-  // Core Brand Tokens (Aligned with Emerald Lottie Animation)
-  forest: '#163E32',          // Action / primary brand / button background (Deep Forest)
-  emeraldDark: '#003D32',     // Lottie bottom atmosphere / canopy base
-  emerald: '#04634B',         // Vibrant emerald accent
-  mintGlow: '#E4FFDE',        // Lottie top atmospheric light
-  canvas: '#F7F5EF',          // App background
-  card: '#FFFFFF',            // Surface / on-action
-  muted: '#59675E',           // Secondary text
-  body: '#183029',            // Body text
-  border: '#E3E6DD',          // Subtle outlines
-  borderSubtle: '#EFF2EA',    // Semantic alias
-  softGreen: '#EAF0E6',       // Subtle surfaces, chips & badges
-  softGreenAlt: '#EAF0E7',    // Alternate subtle surface
-  terracotta: '#E07945',      // Culinary accent
-  critical: '#9C4524',        // Critical text
-  warmStatus: '#FAEDE4',      // Status background
+  // Core Brand Tokens (Neon Pink & Snow Brand Palette)
+  forest: '#FF2B85',          // Action / primary brand / button background (Neon Pink)
+  emeraldDark: '#D81A6A',     // Deep Neon Pink / canopy base
+  emerald: '#FF2B85',         // Primary vibrant accent (Neon Pink)
+  mintGlow: '#FFCAE4',        // Pastel Petal atmospheric highlight
+  canvas: '#FFFBFC',          // App background (Snow)
+  card: '#FFFFFF',            // Surface / on-action card
+  muted: '#5A5558',           // Secondary text
+  body: '#181516',            // Body text
+  border: '#F2D6E3',          // Subtle Pastel Petal outlines
+  borderSubtle: '#FCEEF5',    // Semantic alias
+  softGreen: '#FFCAE4',       // Subtle surfaces, chips & badges (Pastel Petal)
+  softGreenAlt: '#FFE8F2',    // Alternate subtle surface
+  terracotta: '#FF2B85',      // Accent
+  critical: '#DC2626',        // Critical text
+  warmStatus: '#FFE8F2',      // Status background
 
   // Modern Brand Semantic Aliases
-  brandForest: '#163E32',
-  brandCanvas: '#F7F5EF',
+  brandForest: '#FF2B85',
+  brandCanvas: '#FFFBFC',
   brandCard: '#FFFFFF',
-  brandMuted: '#59675E',
-  brandBody: '#183029',
-  brandBorder: '#E3E6DD',
-  brandSoftGreen: '#EAF0E6',
-  brandTerracotta: '#E07945',
-  brandCritical: '#9C4524',
-  brandWarmStatus: '#FAEDE4',
+  brandMuted: '#5A5558',
+  brandBody: '#181516',
+  brandBorder: '#F2D6E3',
+  brandSoftGreen: '#FFCAE4',
+  brandTerracotta: '#FF2B85',
+  brandCritical: '#DC2626',
+  brandWarmStatus: '#FFE8F2',
 
   // Contemporary Palette Backward-Compatibility
-  midnightNavy: '#0B132B',
-  charcoalInk: '#1E293B',
-  alabaster: '#F8FAFC',
+  midnightNavy: '#1E1B1D',
+  charcoalInk: '#2D282A',
+  alabaster: '#FFFBFC',
   white: '#FFFFFF',
   royalSaffron: '#D97706',
-  warmCoral: '#E11D48',
-  subtleMint: '#059669',
+  warmCoral: '#FF2B85',
+  subtleMint: '#FF2B85',
 
   // Semantic mappings
-  primary: '#163E32',         // Primary action / brand
-  primaryAction: '#163E32',   // Action
-  primaryHover: '#102F26',
-  primaryPressed: '#0C231C',
-  primaryLight: '#EAF0E6',
-  primarySurface: '#EAF0E6',
+  primary: '#FF2B85',         // Primary action / brand (Neon Pink)
+  primaryAction: '#FF2B85',   // Action
+  primaryHover: '#E01E72',
+  primaryPressed: '#C4125E',
+  primaryLight: '#FFCAE4',    // Pastel Petal
+  primarySurface: '#FFCAE4',
 
-  secondary: '#59675E',
-  secondaryLight: '#E3E6DD',
-  secondaryMuted: '#59675E',
+  secondary: '#FFCAE4',       // Secondary / Pastel Petal
+  secondaryLight: '#FFE8F2',
+  secondaryMuted: '#5A5558',
 
-  accent: '#04634B',          // Accent token
-  accentTerracotta: '#E07945',
-  accentHover: '#C25E34',
-  accentPressed: '#A24A24',
-  accentLight: '#FAEDE4',
-  accentSoft: '#FAEDE4',
-  accentSurface: '#FAEDE4',
-  accentSecondary: '#E07945',
+  accent: '#FF2B85',          // Accent token
+  accentTerracotta: '#FF2B85',
+  accentHover: '#E01E72',
+  accentPressed: '#C4125E',
+  accentLight: '#FFCAE4',
+  accentSoft: '#FFCAE4',
+  accentSurface: '#FFE8F2',
+  accentSecondary: '#FFCAE4',
 
-  coral: '#E11D48',
-  coralLight: '#FFE4E6',
-  coralHover: '#BE123C',
-  coralAccent: '#FB7185',
-  coralSurface: '#FFF1F2',
+  coral: '#FF2B85',
+  coralLight: '#FFE8F2',
+  coralHover: '#E01E72',
+  coralAccent: '#FF2B85',
+  coralSurface: '#FFE8F2',
 
-  mint: '#059669',
-  mintLight: '#ECFDF5',
-  mintSurface: '#F0FDF4',
-  teal: '#163E32',
-  tealLight: '#EAF0E6',
-  tealSurface: '#EAF0E6',
+  mint: '#FF2B85',
+  mintLight: '#FFE8F2',
+  mintSurface: '#FFCAE4',
+  teal: '#FF2B85',
+  tealLight: '#FFE8F2',
+  tealSurface: '#FFCAE4',
 
-  background: '#F7F5EF',      // App canvas background
-  backgroundCanvas: '#F7F5EF',// Canvas
+  background: '#FFFBFC',      // App canvas background (Snow)
+  backgroundCanvas: '#FFFBFC',// Canvas
   surface: '#FFFFFF',         // Card surface
   surfaceElevated: '#FFFFFF',
-  surfaceSecondary: '#EAF0E6',// Soft Green surface
-  surfaceMuted: '#EAF0E6',
-  surfaceAlt: '#F7F5EF',
+  surfaceSecondary: '#FFCAE4',// Pastel Petal surface
+  surfaceMuted: '#FFE8F2',
+  surfaceAlt: '#FFFBFC',
 
-  borderLight: '#E3E6DD',
-  borderFocus: '#163E32',
+  borderLight: '#F2D6E3',
+  borderFocus: '#FF2B85',
 
   heading: '#000000',         // Solid black headings
   textPrimary: '#000000',     // High-readability solid black text
-  textSecondary: '#59675E',   // Secondary text
-  textMuted: '#59675E',
+  textSecondary: '#5A5558',   // Secondary text
+  textMuted: '#6E686B',
   textInverse: '#FFFFFF',     // White text on buttons and dark surfaces
-  textPlaceholder: '#59675E',
+  textPlaceholder: '#8C8286',
 
-  success: '#059669',
-  successLight: '#ECFDF5',
+  buttonBackground: '#FF2B85',// Primary Button background
+  buttonText: '#FFFFFF',      // Button text strictly white
+
+  success: '#16A34A',
+  successLight: '#DCFCE7',
   warning: '#D97706',
-  warningLight: '#FAEDE4',
+  warningLight: '#FEF3C7',
   error: '#DC2626',
-  errorCritical: '#9C4524',
-  errorLight: '#FAEDE4',
-  info: '#163E32',
-  infoLight: '#EAF0E6',
+  errorCritical: '#B91C1C',
+  errorLight: '#FEE2E2',
+  info: '#FF2B85',
+  infoLight: '#FFE8F2',
 
   // Dietary Indicators
   veg: '#16A34A',
-  nonVeg: '#9C4524',
-  vegan: '#163E32',
-  protein: '#E07945',
+  nonVeg: '#DC2626',
+  vegan: '#FF2B85',
+  protein: '#FF2B85',
   carbs: '#D97706',
-  fats: '#059669',
-  calories: '#183029',
+  fats: '#FFCAE4',
+  calories: '#181516',
 
   // Overlays & Scrims
-  overlay: 'rgba(22, 62, 50, 0.65)',
-  backdrop: 'rgba(24, 48, 41, 0.70)',
+  overlay: 'rgba(255, 43, 133, 0.40)',
+  backdrop: 'rgba(0, 0, 0, 0.65)',
 
   // Backward-compatible Aliases (Brand Mappings)
-  forestGreen: '#163E32',
-  forestGreenDark: '#0C231C',
-  forestGreenLight: '#235948',
-  forestGreenSurface: '#EAF0E6',
-  brandGreen: '#163E32',
-  brandGreenLight: '#EAF0E6',
-  brandGreenDark: '#0C231C',
-  warmIvory: '#F7F5EF',
+  forestGreen: '#FF2B85',
+  forestGreenDark: '#D81A6A',
+  forestGreenLight: '#FF4D9B',
+  forestGreenSurface: '#FFCAE4',
+  brandGreen: '#FF2B85',
+  brandGreenLight: '#FFCAE4',
+  brandGreenDark: '#D81A6A',
+  warmIvory: '#FFFBFC',
   warmIvoryCard: '#FFFFFF',
-  warmIvoryDark: '#EAF0E6',
-  warmIvoryMuted: '#E3E6DD',
-  sageGreen: '#EAF0E6',
-  sageGreenLight: '#EAF0E6',
-  sageGreenMedium: '#E3E6DD',
-  sageGreenDark: '#59675E',
-  statusBackground: '#FAEDE4',
+  warmIvoryDark: '#FFCAE4',
+  warmIvoryMuted: '#F2D6E3',
+  sageGreen: '#FFCAE4',
+  sageGreenLight: '#FFE8F2',
+  sageGreenMedium: '#F2D6E3',
+  sageGreenDark: '#B84B79',
+  statusBackground: '#FFE8F2',
 };
 
 export default colors;

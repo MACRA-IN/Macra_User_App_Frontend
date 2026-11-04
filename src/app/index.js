@@ -162,7 +162,7 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.forest, // Figma Forest #163E32
+    backgroundColor: colors.forest, // Figma Forest colors.primary
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -35,10 +35,11 @@ Module._load = function (request, parent, isMain) {
   }
   if (request === 'expo-router') {
     return {
-      useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
+      useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {}, canGoBack: () => false }),
       usePathname: () => currentPathname,
       useSegments: () => [currentPathname.replace('/', '')],
       useLocalSearchParams: () => currentParams,
+      useFocusEffect: () => {},
       Stack: Object.assign((props) => props.children || null, { Screen: () => null }),
     };
   }

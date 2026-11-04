@@ -202,11 +202,11 @@ export default function OtpScreen() {
               hitSlop={12}
               accessibilityLabel="Go back"
             >
-              <AppIcon name="arrow-left" size={20} color="#163E32" />
+              <AppIcon name="arrow-left" size={20} color={colors.primary} />
               <AppText
                 variant="bodySmall"
                 weight="bold"
-                color="#163E32"
+                color={colors.primary}
                 style={styles.backText}
               >
                 Back
@@ -217,7 +217,7 @@ export default function OtpScreen() {
               <AppText
                 variant="title1"
                 weight="heavy"
-                color="#163E32"
+                color={colors.primary}
                 style={styles.brandTitle}
               >
                 macra
@@ -256,7 +256,7 @@ export default function OtpScreen() {
               <AppText
                 variant="h2"
                 weight="heavy"
-                color="#163E32"
+                color={colors.primary}
                 style={styles.mainTitle}
               >
                 Verify with OTP
@@ -331,7 +331,7 @@ export default function OtpScreen() {
                 ) : (
                   <AppText variant="bodySmall" color="#59675E">
                     Resend code in{' '}
-                    <AppText variant="bodySmall" weight="bold" color="#163E32">
+                    <AppText variant="bodySmall" weight="bold" color={colors.primary}>
                       00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
                     </AppText>
                   </AppText>
@@ -364,7 +364,7 @@ export default function OtpScreen() {
                 <AppIcon name="shield" size={13} color="#59675E" />
                 <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
                   Test code:{' '}
-                  <AppText variant="tiny" weight="bold" color="#163E32">
+                  <AppText variant="tiny" weight="bold" color={colors.primary}>
                     1234
                   </AppText>{' '}
                   (Tap to auto-fill)
@@ -505,12 +505,12 @@ const styles = StyleSheet.create({
     ...shadows.subtle,
   },
   otpBoxFocused: {
-    borderColor: '#163E32',
+    borderColor: colors.primary,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
   },
   otpBoxFilled: {
-    borderColor: '#163E32',
+    borderColor: colors.primary,
     backgroundColor: '#FFFFFF',
   },
   otpBoxError: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   otpInputText: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#163E32',
+    color: colors.primary,
     width: '100%',
     height: '100%',
     textAlign: 'center',
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   verifyBtnActive: {
-    backgroundColor: '#163E32',
+    backgroundColor: colors.primary,
     ...shadows.subtle,
   },
   verifyBtnDisabled: {
