@@ -30,6 +30,7 @@ import {
   LottieBanner,
   LottieBannerCarousel,
 } from '../components';
+import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
 import useCustomerStore from '../store/useCustomerStore';
@@ -70,6 +71,10 @@ export default function HomeScreen() {
   } = useCartStore();
 
   const [categories, setCategories] = useState([]);
+  const [activeCampaign, setActiveCampaign] = useState(BANNER_CAMPAIGNS[0]);
+  const isDarkSlide =
+    activeCampaign?.backgroundColor === '#043B2C' ||
+    activeCampaign?.backgroundColor === '#0B1F3A';
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
   const [recommendedProducts, setRecommendedProducts] = useState([]);
@@ -335,16 +340,23 @@ export default function HomeScreen() {
         </View>
       }
     >
-      {/* High-contrast status bar for light mint animation background */}
-      <ExpoStatusBar style="dark" translucent backgroundColor="transparent" />
+      {/* High-contrast adaptive status bar */}
+      <ExpoStatusBar style={isDarkSlide ? 'light' : 'dark'} translucent backgroundColor="transparent" />
 
-      {/* Top Green Canopy (Swish-style integrated brand, ETA, search & banner) */}
-      <View style={[styles.topCanopyContainer, gridColumns >= 3 && styles.topCanopyDesktop]}>
+      {/* Top Canopy (Seamlessly synchronized with active campaign banner) */}
+      <View
+        style={[
+          styles.topCanopyContainer,
+          { backgroundColor: activeCampaign?.backgroundColor || '#043B2C' },
+          gridColumns >= 3 && styles.topCanopyDesktop,
+        ]}
+      >
         {/* Dynamic Multi-Slide Lottie Promotional Banner Carousel: Anchored at Starting Point of the App */}
         <View style={[styles.heroBannerPressable, gridColumns >= 3 && styles.heroBannerDesktop]}>
           <LottieBannerCarousel
             isDesktop={gridColumns >= 3}
             style={styles.heroBannerImage}
+            onSlideChange={setActiveCampaign}
           />
         </View>
 
@@ -362,31 +374,54 @@ export default function HomeScreen() {
               accessibilityLabel="Delivery location and ETA"
             >
               <View style={styles.etaRow}>
-                <AppText variant="title1" weight="heavy" color="#000000" style={styles.etaMinutes}>
+                <AppText
+                  variant="title1"
+                  weight="heavy"
+                  color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                  style={styles.etaMinutes}
+                >
                   {assignedKitchen?.estimatedDeliveryMinutes || 25} Mins
                 </AppText>
               </View>
 
               <View style={styles.locationSelectorRow}>
-                <AppText variant="bodySmall" weight="bold" color="#000000" numberOfLines={1} style={styles.locationLabelText}>
+                <AppText
+                  variant="bodySmall"
+                  weight="bold"
+                  color={isDarkSlide ? 'rgba(255, 255, 255, 0.90)' : '#000000'}
+                  numberOfLines={1}
+                  style={styles.locationLabelText}
+                >
                   {selectedAddress?.label
                     ? `${selectedAddress.label} • ${selectedAddress.area || selectedLocation?.area || 'Madhapur'}`
                     : selectedLocation?.label || 'Madhapur, Hyderabad'}
                 </AppText>
-                <AppIcon name="chevron-down" size={14} color="#000000" style={styles.locationChevron} />
+                <AppIcon
+                  name="chevron-down"
+                  size={14}
+                  color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                  style={styles.locationChevron}
+                />
               </View>
             </Pressable>
 
-            {/* Quick Action Icons: Like / Favourites and Profile (Moved in place of Dedicated Kitchen) */}
+            {/* Quick Action Icons: Like / Favourites and Profile */}
             <View style={styles.headerRightActions}>
               {/* Favourites Shortcut */}
               <Pressable
                 onPress={() => router.push('/favourites')}
-                style={styles.iconActionBtnCanopy}
+                style={[
+                  styles.iconActionBtnCanopy,
+                  isDarkSlide && styles.iconActionBtnCanopyDark,
+                ]}
                 hitSlop={8}
                 accessibilityLabel="Favourites"
               >
-                <AppIcon name="heart" size={20} color="#000000" />
+                <AppIcon
+                  name="heart"
+                  size={20}
+                  color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                />
                 {favouriteIds.length > 0 && (
                   <View style={styles.actionBadge}>
                     <AppText variant="tiny" weight="bold" color="#FFFFFF">
@@ -399,11 +434,18 @@ export default function HomeScreen() {
               {/* User Settings / Profile Shortcut */}
               <Pressable
                 onPress={() => router.push('/profile')}
-                style={styles.iconActionBtnCanopy}
+                style={[
+                  styles.iconActionBtnCanopy,
+                  isDarkSlide && styles.iconActionBtnCanopyDark,
+                ]}
                 hitSlop={8}
                 accessibilityLabel="Profile & Settings"
               >
-                <AppIcon name="user" size={20} color="#000000" />
+                <AppIcon
+                  name="user"
+                  size={20}
+                  color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                />
               </Pressable>
             </View>
           </View>
@@ -412,11 +454,14 @@ export default function HomeScreen() {
           <View style={styles.searchFilterContainer}>
             <Pressable
               onPress={() => router.push('/search')}
-              style={styles.searchBar}
+              style={[
+                styles.searchBar,
+                isDarkSlide && styles.searchBarDark,
+              ]}
               accessibilityLabel="Search menu"
             >
-              <AppIcon name="search" size={16} color="#000000" style={styles.searchIcon} />
-              <AppText variant="bodySmall" color="#000000" style={styles.searchPlaceholder} numberOfLines={1}>
+              <AppIcon name="search" size={16} color="#181516" style={styles.searchIcon} />
+              <AppText variant="bodySmall" color="#5A5558" style={styles.searchPlaceholder} numberOfLines={1}>
                 Search bowls, wraps, or recipes
               </AppText>
             </Pressable>
@@ -425,6 +470,7 @@ export default function HomeScreen() {
               onPress={toggleVegOnly}
               style={({ pressed }) => [
                 styles.vegToggleBtn,
+                isDarkSlide && styles.vegToggleBtnDark,
                 isVegOnly && styles.vegToggleBtnActive,
                 pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
               ]}
@@ -439,7 +485,7 @@ export default function HomeScreen() {
               <AppText
                 variant="tiny"
                 weight="heavy"
-                color="#000000"
+                color="#181516"
                 style={styles.vegToggleLabel}
               >
                 VEG
@@ -835,12 +881,16 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.50)',
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(0, 0, 0, 0.12)',
     position: 'relative',
+  },
+  iconActionBtnCanopyDark: {
+    backgroundColor: 'rgba(255, 255, 255, 0.20)',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   actionBadge: {
     position: 'absolute',
@@ -941,12 +991,17 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     borderRadius: radius.search,
     height: 46,
     paddingHorizontal: 14,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0, 0, 0, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.10)',
+    ...shadows.card,
+  },
+  searchBarDark: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderColor: 'rgba(255, 255, 255, 0.40)',
   },
   searchIcon: {
     marginRight: 10,
@@ -958,12 +1013,17 @@ const styles = StyleSheet.create({
   vegToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.search,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0, 0, 0, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.10)',
+    ...shadows.card,
+  },
+  vegToggleBtnDark: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderColor: 'rgba(255, 255, 255, 0.40)',
   },
   vegToggleBtnActive: {
     backgroundColor: 'rgba(255, 255, 255, 0.65)',
