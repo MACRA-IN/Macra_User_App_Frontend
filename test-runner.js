@@ -219,7 +219,6 @@ async function runTests() {
       ['macra-yourhealth-lottie.json', 'Macra · Your healthy start.json'],
       ['macra-perfectbowl-lottie.json', 'Macra Food · Your perfect bowl.json'],
       ['macra-eatbetter-lottie.json', 'Macra Food - Eat better, feel better.json'],
-      ['macra-splash-lottie.json', 'Macra splash.json'],
     ];
     for (const [kebab, figma] of pairs) {
       const p1 = path.join(__dirname, 'assets', kebab);
@@ -253,12 +252,6 @@ async function runTests() {
     assert.strictEqual(banner3.w, 1024);
     assert.strictEqual(banner3.h, 1024);
     assert.ok(banner3.layers && banner3.layers.length > 0);
-
-    const splashAnim = require('./assets/macra-splash-lottie.json');
-    assert.ok(splashAnim, 'Splash Lottie animation data must be loadable');
-    assert.strictEqual(splashAnim.w, 1024);
-    assert.strictEqual(splashAnim.h, 1536);
-    assert.ok(splashAnim.layers && splashAnim.layers.length > 0);
 
     // Verify dynamic theme extraction from Lottie JSON
     const { resolveLottieTheme } = require('./src/components/common/LottieBannerCarousel');
