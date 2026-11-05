@@ -219,6 +219,7 @@ async function runTests() {
       ['macra-yourhealth-lottie.json', 'Macra · Your healthy start.json'],
       ['macra-perfectbowl-lottie.json', 'Macra Food · Your perfect bowl.json'],
       ['macra-eatbetter-lottie.json', 'Macra Food - Eat better, feel better.json'],
+      ['macra-splash-lottie.json', 'Macra splash.json'],
     ];
     for (const [kebab, figma] of pairs) {
       const p1 = path.join(__dirname, 'assets', kebab);
