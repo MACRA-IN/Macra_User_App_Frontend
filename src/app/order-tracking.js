@@ -361,7 +361,7 @@ export default function OrderTrackingScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" translucent={false} backgroundColor="#F7F5EF" />
+      <StatusBar style="dark" translucent={false} backgroundColor="#FFFFFF" />
       {!isMobileViewport && <DesktopHeader maxWidth={1280} />}
 
       <View
@@ -1040,17 +1040,17 @@ export default function OrderTrackingScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
   },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
   },
   viewportContainer: {
     flex: 1,
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
   },
   mobileFrame: {
     width: '100%',
@@ -1063,7 +1063,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#E3E6DD',
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     ...shadows.elevated,
   },
