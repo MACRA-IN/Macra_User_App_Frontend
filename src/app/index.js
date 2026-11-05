@@ -51,9 +51,13 @@ export default function SplashScreen() {
   // Reduced motion support
   const reducedMotion = isReducedMotion();
 
-  // Navigation transition helper
+  // Navigation transition helper with idempotent single-fire guard
+  const hasNavigatedRef = useRef(false);
   const navigateNext = useRef(() => {});
   navigateNext.current = () => {
+    if (hasNavigatedRef.current) return;
+    hasNavigatedRef.current = true;
+
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.__MACRA_SPLASH_SEEN__ = true;
     }
@@ -63,10 +67,16 @@ export default function SplashScreen() {
       duration: 350,
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
-      if (isAuthenticated || isGuest) {
-        router.replace('/home');
-      } else {
-        router.replace('/login');
+      try {
+        if (isAuthenticated || isGuest) {
+          router.replace('/home');
+        } else {
+          router.replace('/login');
+        }
+      } catch (err) {
+        try {
+          router.replace('/home');
+        } catch (_) {}
       }
     });
   };
@@ -171,7 +181,9 @@ export default function SplashScreen() {
       isMounted = false;
       clearTimeout(timer);
       if (animInstance && typeof animInstance.destroy === 'function') {
-        animInstance.destroy();
+        try {
+          animInstance.destroy();
+        } catch (_) {}
       }
     };
   }, [reducedMotion]);
