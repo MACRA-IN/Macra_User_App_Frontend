@@ -5,6 +5,8 @@
  * Visual Architecture:
  * - Full-fidelity vector animation rendering via Bodymovin/lottie-web (Web) and LottieView (Native)
  * - Seamless pastel petal & neon pink brand canvas (#FDE8F2 base matching the Lottie gradient)
+ * - Perfectly anchored wave crests: Waves reach all the way down to the bottom footer rule
+ *   using xMidYMax slice geometry, eliminating awkward gaps and mid-screen cutoff lines.
  * - Animated elements: organic background glow, sprout emblem, letter-by-letter brand text ("macra"),
  *   nutritional tagline ("Healthy Food, Close to Home") framed by precision rules, ambient wave crests,
  *   and synchronized pulsing loading dots.
@@ -104,7 +106,7 @@ export default function SplashScreen() {
             autoplay: !reducedMotion,
             animationData: SPLASH_LOTTIE_DATA,
             rendererSettings: {
-              preserveAspectRatio: 'xMidYMid meet',
+              preserveAspectRatio: 'xMidYMax slice',
               clearCanvas: true,
               progressiveLoad: true,
               hideOnTransparent: false,
@@ -112,7 +114,16 @@ export default function SplashScreen() {
           });
 
           animInstance.addEventListener('DOMLoaded', () => {
-            if (isMounted) setIsLottieReady(true);
+            if (isMounted) {
+              setIsLottieReady(true);
+              const svgEl = lottieContainerRef.current?.querySelector('svg');
+              if (svgEl) {
+                svgEl.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+                svgEl.style.width = '100%';
+                svgEl.style.height = '100%';
+                svgEl.style.display = 'block';
+              }
+            }
           });
 
           animInstance.addEventListener('data_failed', () => {
@@ -148,8 +159,8 @@ export default function SplashScreen() {
       }
     }
 
-    // Auto-transition timer (3.2s allows complete animation cycle while keeping app fast)
-    const transitionDelay = Platform.OS === 'web' ? 3200 : 3400;
+    // Auto-transition timer (3.4s allows complete animation cycle while keeping app fast)
+    const transitionDelay = Platform.OS === 'web' ? 3400 : 3600;
     const timer = setTimeout(() => {
       if (isMounted) {
         navigateNext.current();
@@ -187,21 +198,12 @@ export default function SplashScreen() {
         accessibilityRole="button"
         accessibilityLabel="Macra welcome splash screen. Tap to continue."
       >
-        {/* Lottie Vector Stage */}
+        {/* Main Stage: fills viewport down to the footer, anchoring waves to the bottom rule */}
         <View style={styles.stage}>
           {Platform.OS === 'web' ? (
             <View
               ref={lottieContainerRef}
-              style={[
-                styles.lottieWebWrapper,
-                Platform.OS === 'web' && {
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-              ]}
+              style={styles.lottieWebWrapper}
             />
           ) : NativeLottieView ? (
             <NativeLottieView
@@ -209,7 +211,7 @@ export default function SplashScreen() {
               autoPlay={!reducedMotion}
               loop={true}
               style={styles.lottieNative}
-              resizeMode="contain"
+              resizeMode="cover"
             />
           ) : null}
 
@@ -225,9 +227,9 @@ export default function SplashScreen() {
           )}
         </View>
 
-        {/* Pinned Bottom Slogan */}
-        <View style={styles.bottomContainer} pointerEvents="none">
-          <View style={styles.bottomRule} />
+        {/* Footer Container: pinned at bottom, waves land seamlessly right on top of footerRule */}
+        <View style={styles.footerContainer} pointerEvents="none">
+          <View style={styles.footerRule} />
           <AppText style={styles.bottomTagline}>Fresh meals. Everyday nourishment.</AppText>
         </View>
       </Pressable>
@@ -247,17 +249,18 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     position: 'relative',
+    flexDirection: 'column',
   },
   stage: {
     flex: 1,
     width: '100%',
-    maxWidth: 540,
-    height: '100%',
+    maxWidth: 480,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     position: 'relative',
+    overflow: 'hidden',
   },
   lottieWebWrapper: {
     width: '100%',
@@ -276,6 +279,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+    marginBottom: 48,
   },
   sproutCircle: {
     width: 72,
@@ -306,16 +310,17 @@ const styles = StyleSheet.create({
     fontFamily: typography.bodyFontFamily,
     includeFontPadding: false,
   },
-  bottomContainer: {
-    position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 44 : 32,
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    zIndex: 10,
+  footerContainer: {
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 480,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 0,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    zIndex: 10,
+    backgroundColor: SPLASH_BG_COLOR,
   },
-  bottomRule: {
+  footerRule: {
     width: '100%',
     height: 1,
     backgroundColor: 'rgba(184, 0, 74, 0.15)',
