@@ -33,7 +33,7 @@ export default function CatalogueScreen() {
   const router = useRouter();
   const { gridColumns } = useResponsive();
   const params = useLocalSearchParams();
-  const { customer, isAuthenticated, assignedKitchen, favouriteIds, toggleFavourite, isVegOnly, toggleVegOnly } = useCustomerStore();
+  const { customer, isAuthenticated, assignedKitchen, favouriteIds, toggleFavourite, isVegOnly } = useCustomerStore();
   const {
     addItem,
     decrementItem,
@@ -44,7 +44,7 @@ export default function CatalogueScreen() {
 
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(params.categoryId || 'cat_all');
-  const [selectedDiet, setSelectedDiet] = useState('all'); // 'all' | 'veg' | 'nonveg'
+  const [selectedDiet, setSelectedDiet] = useState(isVegOnly ? 'veg' : 'all'); // 'all' | 'veg' | 'nonveg'
   const [selectedSort, setSelectedSort] = useState('default');
   const [showSortMenu, setShowSortMenu] = useState(false);
 
@@ -81,9 +81,8 @@ export default function CatalogueScreen() {
         if (!append) setLoading(true);
         setError(null);
 
-        const effectiveDiet = isVegOnly ? 'veg' : selectedDiet;
         const isVeg =
-          effectiveDiet === 'veg' ? true : effectiveDiet === 'nonveg' ? false : null;
+          selectedDiet === 'veg' ? true : selectedDiet === 'nonveg' ? false : null;
 
         const res = await catalogueRepository.getProducts({
           categoryId: selectedCategory,
@@ -112,7 +111,7 @@ export default function CatalogueScreen() {
         setRefreshing(false);
       }
     },
-    [selectedCategory, selectedDiet, selectedSort, activeKitchenId, isVegOnly]
+    [selectedCategory, selectedDiet, selectedSort, activeKitchenId]
   );
 
   useEffect(() => {
@@ -248,82 +247,56 @@ export default function CatalogueScreen() {
 
       {/* Filter & Sort Bar */}
       <View style={styles.filterBar}>
-        {/* Interactive Global VEG Toggle Switch */}
-        <Pressable
-          onPress={toggleVegOnly}
-          style={({ pressed }) => [
-            styles.vegToggleBtn,
-            isVegOnly && styles.vegToggleBtnActive,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
-          ]}
-          hitSlop={6}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: isVegOnly }}
-          accessibilityLabel={isVegOnly ? 'Pure veg mode active. Tap to show all dishes' : 'Turn on vegetarian only mode'}
-        >
-          <View style={[styles.vegBox, isVegOnly && styles.vegBoxActive]}>
-            <View style={styles.vegDot} />
-          </View>
-          <AppText
-            variant="tiny"
-            weight="heavy"
-            color={isVegOnly ? colors.forestGreen : colors.textPrimary}
-            style={{ marginLeft: 4, marginRight: 6 }}
+        {/* Dietary Segment (Moved to left where the toggle button was) */}
+        <View style={styles.dietarySegment}>
+          <Pressable
+            onPress={() => setSelectedDiet('all')}
+            style={[styles.dietBtn, selectedDiet === 'all' && styles.dietBtnActive]}
+            hitSlop={4}
           >
-            VEG
-          </AppText>
-          <View style={[styles.switchTrack, isVegOnly && styles.switchTrackActive]}>
-            <View style={[styles.switchThumb, isVegOnly && styles.switchThumbActive]} />
-          </View>
-        </Pressable>
-
-        {/* Dietary Segment (Visible when veg-only switch is off) */}
-        {!isVegOnly ? (
-          <View style={styles.dietarySegment}>
-            <Pressable
-              onPress={() => setSelectedDiet('all')}
-              style={[styles.dietBtn, selectedDiet === 'all' && styles.dietBtnActive]}
+            <AppText
+              variant="tiny"
+              weight={selectedDiet === 'all' ? 'heavy' : 'medium'}
+              color={selectedDiet === 'all' ? colors.primary : colors.textSecondary}
             >
+              All
+            </AppText>
+          </Pressable>
+          <Pressable
+            onPress={() => setSelectedDiet('veg')}
+            style={[styles.dietBtn, selectedDiet === 'veg' && styles.dietBtnActive]}
+            hitSlop={4}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={styles.vegDotSmall} />
               <AppText
                 variant="tiny"
-                weight={selectedDiet === 'all' ? 'bold' : 'normal'}
-                color={selectedDiet === 'all' ? colors.primary : colors.textSecondary}
-              >
-                All
-              </AppText>
-            </Pressable>
-            <Pressable
-              onPress={() => setSelectedDiet('veg')}
-              style={[styles.dietBtn, selectedDiet === 'veg' && styles.dietBtnActive]}
-            >
-              <AppText
-                variant="tiny"
-                weight={selectedDiet === 'veg' ? 'bold' : 'normal'}
-                color={selectedDiet === 'veg' ? colors.veg : colors.textSecondary}
+                weight={selectedDiet === 'veg' ? 'heavy' : 'medium'}
+                color={selectedDiet === 'veg' ? '#10B981' : colors.textSecondary}
+                style={{ marginLeft: 4 }}
               >
                 Veg
               </AppText>
-            </Pressable>
-            <Pressable
-              onPress={() => setSelectedDiet('nonveg')}
-              style={[styles.dietBtn, selectedDiet === 'nonveg' && styles.dietBtnActive]}
-            >
+            </View>
+          </Pressable>
+          <Pressable
+            onPress={() => setSelectedDiet('nonveg')}
+            style={[styles.dietBtn, selectedDiet === 'nonveg' && styles.dietBtnActive]}
+            hitSlop={4}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={styles.nonVegDotSmall} />
               <AppText
                 variant="tiny"
-                weight={selectedDiet === 'nonveg' ? 'bold' : 'normal'}
-                color={selectedDiet === 'nonveg' ? colors.nonVeg : colors.textSecondary}
+                weight={selectedDiet === 'nonveg' ? 'heavy' : 'medium'}
+                color={selectedDiet === 'nonveg' ? '#EF4444' : colors.textSecondary}
+                style={{ marginLeft: 4 }}
               >
                 Non-Veg
               </AppText>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.pureVegActiveIndicator}>
-            <AppText variant="tiny" weight="heavy" color={colors.forestGreen}>
-              100% Pure Veg Active
-            </AppText>
-          </View>
-        )}
+            </View>
+          </Pressable>
+        </View>
 
         {/* Sort Trigger */}
         <Pressable
@@ -517,86 +490,35 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  vegToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    ...shadows.card,
-  },
-  vegToggleBtnActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
-  },
-  vegBox: {
-    width: 14,
-    height: 14,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    borderRadius: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vegBoxActive: {
-    borderColor: colors.veg,
-  },
-  vegDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.veg,
-  },
-  switchTrack: {
-    width: 26,
-    height: 15,
-    borderRadius: 8,
-    backgroundColor: '#CBD5E1',
-    padding: 2,
-    justifyContent: 'center',
-  },
-  switchTrackActive: {
-    backgroundColor: '#10B981',
-  },
-  switchThumb: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: '#FFFFFF',
-    alignSelf: 'flex-start',
-  },
-  switchThumbActive: {
-    backgroundColor: '#FFFFFF',
-    alignSelf: 'flex-end',
-  },
-  pureVegActiveIndicator: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
   },
   dietarySegment: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.borderLight,
-    padding: 2,
+    borderColor: '#E2E8F0',
+    padding: 3,
+    ...shadows.card,
   },
   dietBtn: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
   },
   dietBtnActive: {
-    backgroundColor: colors.sageGreenLight,
+    backgroundColor: '#FFE8F2',
+  },
+  vegDotSmall: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+  },
+  nonVegDotSmall: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#EF4444',
   },
   sortTriggerBtn: {
     flexDirection: 'row',
