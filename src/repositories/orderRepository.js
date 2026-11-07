@@ -106,7 +106,7 @@ export const orderRepository = {
   },
 
   /**
-   * Submit or update review for an order (both food and rider)
+   * Submit or update review for an order (supports separate food and rider reviews)
    */
   submitOrderReview: async (orderId, reviewData) => {
     await delay(150);
@@ -115,14 +115,29 @@ export const orderRepository = {
       return { success: false, error: 'Order not found.' };
     }
 
+    const prevReview = order.review || {};
+    const foodRating = reviewData.foodRating !== undefined ? reviewData.foodRating : (prevReview.foodRating || 0);
+    const riderRating = reviewData.riderRating !== undefined ? reviewData.riderRating : (prevReview.riderRating || 0);
+    const foodSubmitted = reviewData.foodSubmitted !== undefined ? reviewData.foodSubmitted : (prevReview.foodSubmitted || (foodRating > 0));
+    const riderSubmitted = reviewData.riderSubmitted !== undefined ? reviewData.riderSubmitted : (prevReview.riderSubmitted || (riderRating > 0));
+
+    let overallRating = foodRating;
+    if (foodRating > 0 && riderRating > 0) {
+      overallRating = Math.round((foodRating + riderRating) / 2);
+    } else if (riderRating > 0) {
+      overallRating = riderRating;
+    }
+
     const review = {
-      foodRating: reviewData.foodRating || 5,
-      riderRating: reviewData.riderRating || 5,
-      overallRating: reviewData.overallRating || Math.round(((reviewData.foodRating || 5) + (reviewData.riderRating || 5)) / 2),
-      foodTags: reviewData.foodTags || [],
-      riderTags: reviewData.riderTags || [],
-      feedbackMessage: (reviewData.feedbackMessage || reviewData.message || '').trim(),
-      riderName: reviewData.riderName || 'Rohan Kumar',
+      ...prevReview,
+      foodRating,
+      riderRating,
+      overallRating,
+      foodTags: reviewData.foodTags !== undefined ? reviewData.foodTags : (prevReview.foodTags || []),
+      feedbackMessage: reviewData.feedbackMessage !== undefined ? reviewData.feedbackMessage.trim() : (prevReview.feedbackMessage || ''),
+      riderName: reviewData.riderName || prevReview.riderName || 'Rohan Kumar',
+      foodSubmitted,
+      riderSubmitted,
       reviewedAt: new Date().toISOString(),
     };
 

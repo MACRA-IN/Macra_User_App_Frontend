@@ -84,12 +84,14 @@ export default function OrdersScreen() {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
 
-  // Review Modal State (Empty stars by default: 0)
+  // Review Modal State (Empty stars by default: 0, separate submit states)
   const [ratingModalOrder, setRatingModalOrder] = useState(null);
   const [modalFoodRating, setModalFoodRating] = useState(0);
   const [modalRiderRating, setModalRiderRating] = useState(0);
   const [modalFoodTags, setModalFoodTags] = useState([]);
   const [modalComment, setModalComment] = useState('');
+  const [modalFoodSubmitted, setModalFoodSubmitted] = useState(false);
+  const [modalRiderSubmitted, setModalRiderSubmitted] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
@@ -115,11 +117,15 @@ export default function OrdersScreen() {
       setModalRiderRating(order.review.riderRating || 0);
       setModalFoodTags(order.review.foodTags || []);
       setModalComment(order.review.feedbackMessage || '');
+      setModalFoodSubmitted(Boolean(order.review.foodSubmitted || (order.review.foodRating > 0)));
+      setModalRiderSubmitted(Boolean(order.review.riderSubmitted || (order.review.riderRating > 0)));
     } else {
       setModalFoodRating(initialStar);
       setModalRiderRating(0); // Empty by default
       setModalFoodTags([]);
       setModalComment('');
+      setModalFoodSubmitted(false);
+      setModalRiderSubmitted(false);
     }
   };
 
@@ -131,7 +137,7 @@ export default function OrdersScreen() {
     }
   };
 
-  const handleSubmitModalReview = async () => {
+  const handleSubmitModalFoodReview = async () => {
     if (!ratingModalOrder) return;
     if (modalFoodRating === 0) {
       Alert.alert('Rating Required', 'Please tap on the stars to rate your food before submitting.');
@@ -141,36 +147,66 @@ export default function OrdersScreen() {
       setSubmittingReview(true);
       const reviewPayload = {
         foodRating: modalFoodRating,
-        riderRating: modalRiderRating > 0 ? modalRiderRating : 0,
         foodTags: modalFoodTags,
-        riderTags: [],
         feedbackMessage: modalComment,
-        riderName: 'Rohan Kumar',
+        foodSubmitted: true,
       };
       await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
 
-      // Update local state in real time
       setOrders((prev) =>
         prev.map((o) =>
           o.id === ratingModalOrder.id
             ? {
                 ...o,
                 review: {
+                  ...(o.review || {}),
                   ...reviewPayload,
                   reviewedAt: new Date().toISOString(),
-                  overallRating: modalRiderRating > 0 ? Math.round((modalFoodRating + modalRiderRating) / 2) : modalFoodRating,
                 },
               }
             : o
         )
       );
-      setRatingModalOrder(null);
-      Alert.alert(
-        'Review Submitted!',
-        modalRiderRating > 0
-          ? `Thank you! You rated Food ${modalFoodRating} stars and Rohan ${modalRiderRating} stars.`
-          : `Thank you! You rated Food ${modalFoodRating} stars.`
+      setModalFoodSubmitted(true);
+      Alert.alert('Food Review Submitted!', `Thank you! You rated the food ${modalFoodRating} stars.`);
+    } catch (e) {
+      Alert.alert('Error', 'Unable to submit review. Please try again.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleSubmitModalRiderReview = async () => {
+    if (!ratingModalOrder) return;
+    if (modalRiderRating === 0) {
+      Alert.alert('Rating Required', 'Please tap on the stars to rate your delivery partner before submitting.');
+      return;
+    }
+    try {
+      setSubmittingReview(true);
+      const reviewPayload = {
+        riderRating: modalRiderRating,
+        riderName: 'Rohan Kumar',
+        riderSubmitted: true,
+      };
+      await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === ratingModalOrder.id
+            ? {
+                ...o,
+                review: {
+                  ...(o.review || {}),
+                  ...reviewPayload,
+                  reviewedAt: new Date().toISOString(),
+                },
+              }
+            : o
+        )
       );
+      setModalRiderSubmitted(true);
+      Alert.alert('Rider Rating Submitted!', `Thank you! You rated Rohan Kumar ${modalRiderRating} stars.`);
     } catch (e) {
       Alert.alert('Error', 'Unable to submit review. Please try again.');
     } finally {
@@ -605,89 +641,159 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
-                {/* 5 Stars */}
-                <View style={styles.modalStarsRow}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Pressable
-                      key={star}
-                      onPress={() => setModalFoodRating(star)}
-                      style={styles.modalStarTouch}
-                      hitSlop={6}
-                    >
-                      <AppIcon
-                        name="star"
-                        size={32}
-                        color={star <= modalFoodRating ? '#F59E0B' : '#E2E8F0'}
-                        fill={star <= modalFoodRating ? '#FFB800' : 'none'}
-                      />
-                    </Pressable>
-                  ))}
-                </View>
-
-                <View style={styles.sentimentBadgeFood}>
-                  <AppIcon name="star" size={13} color="#D97706" fill="#F59E0B" />
-                  <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 6 }}>
-                    {getRatingSentiment(modalFoodRating)}
-                  </AppText>
-                </View>
-
-                {/* Food Compliments */}
-                <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
-                  WHAT MADE YOUR MEAL GREAT?
-                </AppText>
-                <View style={styles.tagsWrap}>
-                  {FOOD_COMPLIMENTS.map((tag) => {
-                    const isSelected = modalFoodTags.includes(tag);
-                    return (
-                      <Pressable
-                        key={tag}
-                        onPress={() => handleToggleModalFoodTag(tag)}
-                        style={[
-                          styles.complimentTag,
-                          isSelected && styles.complimentTagActiveFood,
-                        ]}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight={isSelected ? 'heavy' : 'medium'}
-                          color={isSelected ? '#FFFFFF' : '#334155'}
+                {!modalFoodSubmitted ? (
+                  <>
+                    {/* 5 Stars */}
+                    <View style={styles.modalStarsRow}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Pressable
+                          key={star}
+                          onPress={() => setModalFoodRating(star)}
+                          style={styles.modalStarTouch}
+                          hitSlop={6}
                         >
-                          {tag}
+                          <AppIcon
+                            name="star"
+                            size={32}
+                            color={star <= modalFoodRating ? '#F59E0B' : '#E2E8F0'}
+                            fill={star <= modalFoodRating ? '#FFB800' : 'none'}
+                          />
+                        </Pressable>
+                      ))}
+                    </View>
+
+                    <View style={styles.sentimentBadgeFood}>
+                      <AppIcon name="star" size={13} color="#D97706" fill={modalFoodRating > 0 ? '#F59E0B' : 'none'} />
+                      <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 6 }}>
+                        {getRatingSentiment(modalFoodRating)}
+                      </AppText>
+                    </View>
+
+                    {/* Food Compliments */}
+                    <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
+                      WHAT MADE YOUR MEAL GREAT?
+                    </AppText>
+                    <View style={styles.tagsWrap}>
+                      {FOOD_COMPLIMENTS.map((tag) => {
+                        const isSelected = modalFoodTags.includes(tag);
+                        return (
+                          <Pressable
+                            key={tag}
+                            onPress={() => handleToggleModalFoodTag(tag)}
+                            style={[
+                              styles.complimentTag,
+                              isSelected && styles.complimentTagActiveFood,
+                            ]}
+                          >
+                            <AppText
+                              variant="caption"
+                              weight={isSelected ? 'heavy' : 'medium'}
+                              color={isSelected ? '#FFFFFF' : '#334155'}
+                            >
+                              {tag}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    {/* Food Review Type Message Box */}
+                    <View style={{ marginTop: 14 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                        <AppIcon name="message-square" size={14} color="#475569" />
+                        <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
+                          TYPE YOUR FOOD REVIEW
+                        </AppText>
+                      </View>
+                      <TextInput
+                        value={modalComment}
+                        onChangeText={setModalComment}
+                        placeholder="Type your review for the food (taste, freshness, seasoning, macros, portions)..."
+                        placeholderTextColor="#94A3B8"
+                        multiline
+                        numberOfLines={3}
+                        maxLength={300}
+                        style={styles.modalTextInput}
+                      />
+                      <View style={{ alignItems: 'flex-end', marginTop: 4 }}>
+                        <AppText variant="tiny" color="#94A3B8">
+                          {modalComment.length}/300 characters
+                        </AppText>
+                      </View>
+                    </View>
+
+                    {/* Submit Food Review Button */}
+                    <Pressable
+                      onPress={handleSubmitModalFoodReview}
+                      disabled={submittingReview}
+                      style={({ pressed }) => [
+                        styles.submitModalBtn,
+                        pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                      ]}
+                    >
+                      <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
+                      <AppText variant="body" weight="heavy" color="#FFFFFF">
+                        {submittingReview ? 'Submitting...' : 'Submit Food Review'}
+                      </AppText>
+                    </Pressable>
+                  </>
+                ) : (
+                  <View style={styles.submittedCardSection}>
+                    <View style={styles.submittedHeaderRow}>
+                      <View style={styles.submittedMiniBadge}>
+                        <AppIcon name="check" size={14} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                      <View style={{ marginLeft: 8, flex: 1 }}>
+                        <AppText variant="bodySmall" weight="heavy" color="#10B981">
+                          Food Review Submitted
+                        </AppText>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                          <AppIcon name="star" size={14} color="#F59E0B" fill="#FFB800" />
+                          <AppText variant="caption" weight="heavy" color="#1E293B" style={{ marginLeft: 4 }}>
+                            {modalFoodRating}.0 / 5.0 Rating
+                          </AppText>
+                        </View>
+                      </View>
+
+                      <Pressable
+                        onPress={() => setModalFoodSubmitted(false)}
+                        style={styles.miniEditBtn}
+                        hitSlop={6}
+                      >
+                        <AppIcon name="edit" size={12} color={colors.primary} />
+                        <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
+                          Edit
                         </AppText>
                       </Pressable>
-                    );
-                  })}
-                </View>
+                    </View>
 
-                {/* Food Review Type Message Box */}
-                <View style={{ marginTop: 14 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                    <AppIcon name="message-square" size={14} color="#475569" />
-                    <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
-                      TYPE YOUR FOOD REVIEW
-                    </AppText>
+                    {modalFoodTags.length > 0 && (
+                      <View style={styles.reviewedTagsWrap}>
+                        {modalFoodTags.map((tag) => (
+                          <View key={tag} style={styles.reviewedTagBadgeFood}>
+                            <AppText variant="tiny" weight="bold" color="#EA580C">
+                              {tag}
+                            </AppText>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+
+                    {modalComment.trim().length > 0 && (
+                      <View style={styles.reviewedQuoteBox}>
+                        <AppIcon name="message-square" size={12} color="#64748B" style={{ marginTop: 2 }} />
+                        <AppText variant="caption" color="#334155" style={{ marginLeft: 6, flex: 1, fontStyle: 'italic' }}>
+                          "{modalComment.trim()}"
+                        </AppText>
+                      </View>
+                    )}
                   </View>
-                  <TextInput
-                    value={modalComment}
-                    onChangeText={setModalComment}
-                    placeholder="Type your review for the food (taste, freshness, seasoning, macros, portions)..."
-                    placeholderTextColor="#94A3B8"
-                    multiline
-                    numberOfLines={3}
-                    maxLength={300}
-                    style={styles.modalTextInput}
-                  />
-                  <View style={{ alignItems: 'flex-end', marginTop: 4 }}>
-                    <AppText variant="tiny" color="#94A3B8">
-                      {modalComment.length}/300 characters
-                    </AppText>
-                  </View>
-                </View>
+                )}
               </View>
 
               <View style={styles.modalDivider} />
 
-              {/* Section 2: Rider Rating (Stars only, no suggestions) */}
+              {/* Section 2: Rider Rating (Stars only, separate submit button) */}
               <View style={styles.modalSection}>
                 <View style={styles.modalSectionTitleRow}>
                   <View style={styles.riderAvatarPill}>
@@ -713,47 +819,85 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
-                {/* 5 Rider Stars (Default empty) */}
-                <View style={styles.modalStarsRow}>
-                  {[1, 2, 3, 4, 5].map((star) => (
+                {!modalRiderSubmitted ? (
+                  <>
+                    {/* 5 Rider Stars (Default empty) */}
+                    <View style={styles.modalStarsRow}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Pressable
+                          key={star}
+                          onPress={() => setModalRiderRating(star)}
+                          style={styles.modalStarTouch}
+                          hitSlop={6}
+                        >
+                          <AppIcon
+                            name="star"
+                            size={32}
+                            color={star <= modalRiderRating ? '#F59E0B' : '#E2E8F0'}
+                            fill={star <= modalRiderRating ? '#FFB800' : 'none'}
+                          />
+                        </Pressable>
+                      ))}
+                    </View>
+
+                    <View style={styles.sentimentBadgeRider}>
+                      <AppIcon name="truck" size={13} color="#059669" />
+                      <AppText variant="caption" weight="heavy" color="#047857" style={{ marginLeft: 6 }}>
+                        {getRiderSentiment(modalRiderRating)}
+                      </AppText>
+                    </View>
+
+                    {/* Submit Rider Review Button */}
                     <Pressable
-                      key={star}
-                      onPress={() => setModalRiderRating(star)}
-                      style={styles.modalStarTouch}
-                      hitSlop={6}
+                      onPress={handleSubmitModalRiderReview}
+                      disabled={submittingReview}
+                      style={({ pressed }) => [
+                        styles.submitModalBtn,
+                        pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                      ]}
                     >
-                      <AppIcon
-                        name="star"
-                        size={32}
-                        color={star <= modalRiderRating ? '#F59E0B' : '#E2E8F0'}
-                        fill={star <= modalRiderRating ? '#FFB800' : 'none'}
-                      />
+                      <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
+                      <AppText variant="body" weight="heavy" color="#FFFFFF">
+                        {submittingReview ? 'Submitting...' : 'Submit Rider Review'}
+                      </AppText>
                     </Pressable>
-                  ))}
-                </View>
+                  </>
+                ) : (
+                  <View style={styles.submittedCardSection}>
+                    <View style={styles.submittedHeaderRow}>
+                      <View style={styles.submittedMiniBadge}>
+                        <AppIcon name="check" size={14} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                      <View style={{ marginLeft: 8, flex: 1 }}>
+                        <AppText variant="bodySmall" weight="heavy" color="#10B981">
+                          Rider Rating Submitted
+                        </AppText>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                          <AppIcon name="star" size={14} color="#F59E0B" fill="#FFB800" />
+                          <AppText variant="caption" weight="heavy" color="#1E293B" style={{ marginLeft: 4 }}>
+                            {modalRiderRating}.0 / 5.0 Rating
+                          </AppText>
+                        </View>
+                      </View>
 
-                <View style={styles.sentimentBadgeRider}>
-                  <AppIcon name="truck" size={13} color="#059669" />
-                  <AppText variant="caption" weight="heavy" color="#047857" style={{ marginLeft: 6 }}>
-                    {getRiderSentiment(modalRiderRating)}
-                  </AppText>
-                </View>
+                      <Pressable
+                        onPress={() => setModalRiderSubmitted(false)}
+                        style={styles.miniEditBtn}
+                        hitSlop={6}
+                      >
+                        <AppIcon name="edit" size={12} color={colors.primary} />
+                        <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
+                          Edit
+                        </AppText>
+                      </Pressable>
+                    </View>
+
+                    <AppText variant="caption" color="#64748B" style={{ marginTop: 6 }}>
+                      Thank you for rating Rohan Kumar's delivery service.
+                    </AppText>
+                  </View>
+                )}
               </View>
-
-              {/* Submit Review Button */}
-              <Pressable
-                onPress={handleSubmitModalReview}
-                disabled={submittingReview}
-                style={({ pressed }) => [
-                  styles.submitModalBtn,
-                  pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
-                ]}
-              >
-                <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
-                <AppText variant="body" weight="heavy" color="#FFFFFF">
-                  {submittingReview ? 'Submitting...' : 'Submit Review'}
-                </AppText>
-              </Pressable>
 
               <View style={{ height: 24 }} />
             </ScrollView>
@@ -1237,5 +1381,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 14,
     ...shadows.subtle,
+  },
+  submittedCardSection: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  submittedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  submittedMiniBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
 });
