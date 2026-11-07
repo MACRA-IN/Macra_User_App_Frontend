@@ -239,6 +239,73 @@ export default function OrderDetailsScreen() {
           </AppText>
         </View>
       </View>
+
+      {/* Customer Review Summary Card */}
+      {order.status === 'DELIVERED' && (
+        <View style={styles.card}>
+          <View style={styles.reviewHeaderRow}>
+            <View>
+              <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
+                ORDER REVIEW & FEEDBACK
+              </AppText>
+              <AppText variant="body" weight="heavy" color={colors.forest}>
+                {order.review ? `Rated ${order.review.overallRating || 5}.0 Stars` : 'Meal Delivered'}
+              </AppText>
+            </View>
+
+            <Pressable
+              onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: order.id } })}
+              style={styles.reviewActionBtn}
+            >
+              <AppIcon name={order.review ? 'edit' : 'star'} size={14} color={colors.primary} />
+              <AppText variant="caption" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
+                {order.review ? 'Edit Review' : 'Rate Order'}
+              </AppText>
+            </Pressable>
+          </View>
+
+          {order.review ? (
+            <View style={styles.reviewDetailsBox}>
+              <View style={styles.reviewScoreRow}>
+                <View style={styles.reviewScoreItem}>
+                  <AppText variant="tiny" color={colors.muted}>Food</AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
+                    <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
+                      {order.review.foodRating || 5}.0
+                    </AppText>
+                  </View>
+                </View>
+
+                <View style={styles.reviewScoreDivider} />
+
+                <View style={styles.reviewScoreItem}>
+                  <AppText variant="tiny" color={colors.muted}>Delivery (Rohan)</AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
+                    <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
+                      {order.review.riderRating || 5}.0
+                    </AppText>
+                  </View>
+                </View>
+              </View>
+
+              {order.review.feedbackMessage ? (
+                <View style={styles.reviewQuoteRow}>
+                  <AppIcon name="message-square" size={12} color="#64748B" style={{ marginTop: 2 }} />
+                  <AppText variant="caption" color={colors.forest} style={{ marginLeft: 6, flex: 1, fontStyle: 'italic' }}>
+                    "{order.review.feedbackMessage}"
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <AppText variant="caption" color={colors.muted} style={{ marginTop: 4 }}>
+              Help Rohan and the culinary team by sharing your rating and feedback.
+            </AppText>
+          )}
+        </View>
+      )}
     </ScreenContainer>
   );
 }
@@ -347,6 +414,53 @@ const styles = StyleSheet.create({
   },
   trackBtn: {
     flex: 1,
+  },
+  reviewHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  reviewActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF0F5',
+    borderWidth: 1,
+    borderColor: '#FFD6E5',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: radius.pill,
+  },
+  reviewDetailsBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    marginTop: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  reviewScoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  reviewScoreItem: {
+    alignItems: 'center',
+  },
+  reviewScoreDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: colors.borderLight,
+  },
+  reviewQuoteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.sm,
+    padding: 8,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
   },
 });
 

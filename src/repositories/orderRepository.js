@@ -106,6 +106,43 @@ export const orderRepository = {
   },
 
   /**
+   * Submit or update review for an order (both food and rider)
+   */
+  submitOrderReview: async (orderId, reviewData) => {
+    await delay(150);
+    const order = runtimeOrders.find((o) => o.id === orderId);
+    if (!order) {
+      return { success: false, error: 'Order not found.' };
+    }
+
+    const review = {
+      foodRating: reviewData.foodRating || 5,
+      riderRating: reviewData.riderRating || 5,
+      overallRating: reviewData.overallRating || Math.round(((reviewData.foodRating || 5) + (reviewData.riderRating || 5)) / 2),
+      foodTags: reviewData.foodTags || [],
+      riderTags: reviewData.riderTags || [],
+      feedbackMessage: (reviewData.feedbackMessage || reviewData.message || '').trim(),
+      riderName: reviewData.riderName || 'Rohan Kumar',
+      reviewedAt: new Date().toISOString(),
+    };
+
+    order.review = review;
+    return { success: true, order, review };
+  },
+
+  /**
+   * Get review for an order
+   */
+  getOrderReview: async (orderId) => {
+    await delay(80);
+    const order = runtimeOrders.find((o) => o.id === orderId);
+    if (!order) {
+      return { success: false, error: 'Order not found.' };
+    }
+    return { success: true, review: order.review || null };
+  },
+
+  /**
    * Safe Reorder Revalidation
    * CRITICAL BUSINESS RULE: Never blindly reuse historical prices.
    * Revalidates product availability and retrieves current active catalogue pricing.

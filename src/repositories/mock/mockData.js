@@ -743,6 +743,16 @@ export const MOCK_SAMPLE_ORDERS = [
     totalAmount: 379,
     paymentMethod: 'UPI (Online)',
     deliveryAddress: 'Flat 402, Signature Towers, Madhapur, Hyderabad',
+    review: {
+      foodRating: 5,
+      riderRating: 5,
+      overallRating: 5,
+      foodTags: ['Delicious Taste', 'Perfect Macros', 'Fresh & Hot'],
+      riderTags: ['Fast Delivery', 'Polite & Courteous'],
+      feedbackMessage: 'The grilled paneer steak was exceptionally tender and the high-protein macros were spot-on! Super fast delivery too.',
+      reviewedAt: '2026-10-28T13:45:00Z',
+      riderName: 'Rohan Kumar',
+    },
   },
 ];
 

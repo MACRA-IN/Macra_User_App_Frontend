@@ -91,6 +91,7 @@ const FOOD_COMPLIMENTS = [
   'High Protein',
   'Perfect Macros',
   'Neatly Packed',
+  'Generous Portion',
 ];
 
 const RIDER_COMPLIMENTS = [
@@ -100,6 +101,40 @@ const RIDER_COMPLIMENTS = [
   'Followed Notes',
   'Safe Driving',
 ];
+
+const getRatingSentiment = (rating) => {
+  switch (rating) {
+    case 5:
+      return '5.0 / 5 · Outstanding! Loved the taste & macros';
+    case 4:
+      return '4.0 / 5 · Very Good · Clean & wholesome';
+    case 3:
+      return '3.0 / 5 · Good · Met expectations';
+    case 2:
+      return '2.0 / 5 · Fair · Could be improved';
+    case 1:
+      return '1.0 / 5 · Poor · Needs attention';
+    default:
+      return '5.0 / 5 · Outstanding!';
+  }
+};
+
+const getRiderSentiment = (rating) => {
+  switch (rating) {
+    case 5:
+      return '5.0 / 5 · Excellent! Fast, polite & on-time';
+    case 4:
+      return '4.0 / 5 · Great delivery service';
+    case 3:
+      return '3.0 / 5 · Delivery was fine';
+    case 2:
+      return '2.0 / 5 · Delayed or issues';
+    case 1:
+      return '1.0 / 5 · Poor delivery experience';
+    default:
+      return '5.0 / 5 · Excellent delivery';
+  }
+};
 
 export default function OrderTrackingScreen() {
   const router = useRouter();
@@ -214,6 +249,15 @@ export default function OrderTrackingScreen() {
           : res.orders.find((o) => o.status !== 'DELIVERED') || res.orders[0];
         setOrder(found || res.orders[0]);
 
+        if (found?.review) {
+          setFoodRating(found.review.foodRating || 5);
+          setRiderRating(found.review.riderRating || 5);
+          setSelectedFoodTags(found.review.foodTags || ['Fresh & Hot', 'Delicious Taste']);
+          setSelectedRiderTags(found.review.riderTags || ['Fast Delivery', 'Polite & Courteous']);
+          setReviewComment(found.review.feedbackMessage || '');
+          setRatingSubmitted(true);
+        }
+
         if (found?.status) {
           syncStageFromStatus(found.status);
         }
@@ -306,11 +350,34 @@ export default function OrderTrackingScreen() {
     }
   };
 
-  const handleSubmitRating = () => {
+  const handleSubmitRating = async () => {
+    if (order?.id) {
+      const reviewPayload = {
+        foodRating,
+        riderRating,
+        foodTags: selectedFoodTags,
+        riderTags: selectedRiderTags,
+        feedbackMessage: reviewComment,
+        riderName: MOCK_RIDER.name,
+      };
+      await orderRepository.submitOrderReview(order.id, reviewPayload);
+      setOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              review: {
+                ...reviewPayload,
+                reviewedAt: new Date().toISOString(),
+                overallRating: Math.round((foodRating + riderRating) / 2),
+              },
+            }
+          : prev
+      );
+    }
     setRatingSubmitted(true);
     Alert.alert(
-      'Thank you for your rating!',
-      `You gave ${foodRating} stars for the food and ${riderRating} stars for Rohan. Your review has been recorded.`
+      'Review Submitted!',
+      `Thank you! You rated Food ${foodRating} stars and Rohan ${riderRating} stars. Your feedback directly supports clean cooking and safe deliveries.`
     );
   };
 
@@ -746,18 +813,39 @@ export default function OrderTrackingScreen() {
                     {/* Section A: Food & Meal Rating */}
                     <View style={styles.ratingSection}>
                       <View style={styles.ratingSectionTitleRow}>
-                        <AppIcon name="utensils" size={16} color={colors.primary} />
-                        <AppText
-                          variant="body"
-                          weight="heavy"
-                          color="#183029"
-                          style={{ marginLeft: 8 }}
-                        >
-                          Rate your Food & Meals
-                        </AppText>
+                        <View style={styles.sectionIconBadgeFood}>
+                          <AppIcon name="utensils" size={15} color="#E07945" />
+                        </View>
+                        <View style={{ marginLeft: 10, flex: 1 }}>
+                          <AppText variant="body" weight="heavy" color="#1E293B">
+                            Rate Food & Meals
+                          </AppText>
+                          <AppText variant="tiny" color="#64748B">
+                            Taste, freshness, packaging & macro precision
+                          </AppText>
+                        </View>
                       </View>
 
-                      {/* 5 Food Stars */}
+                      {/* Ordered dishes list preview */}
+                      {order?.items && order.items.length > 0 && (
+                        <View style={styles.reviewItemsBox}>
+                          <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginBottom: 6 }}>
+                            ITEMS ORDERED:
+                          </AppText>
+                          <View style={styles.reviewItemsWrap}>
+                            {order.items.map((item, i) => (
+                              <View key={i} style={styles.reviewItemChip}>
+                                <AppIcon name="utensils" size={11} color={colors.primary} />
+                                <AppText variant="tiny" weight="heavy" color="#1E293B" style={{ marginLeft: 4 }}>
+                                  {item.name} {item.quantity > 1 ? `× ${item.quantity}` : ''}
+                                </AppText>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      )}
+
+                      {/* 5 Food Stars with Amber Gold fill */}
                       <View style={styles.starsRow}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Pressable
@@ -768,14 +856,26 @@ export default function OrderTrackingScreen() {
                           >
                             <AppIcon
                               name="star"
-                              size={28}
-                              color={star <= foodRating ? '#E07945' : '#D0D8CF'}
+                              size={32}
+                              color={star <= foodRating ? '#F59E0B' : '#E2E8F0'}
+                              fill={star <= foodRating ? '#FFB800' : 'none'}
                             />
                           </Pressable>
                         ))}
                       </View>
 
+                      {/* Dynamic Sentiment Badge */}
+                      <View style={styles.sentimentBadge}>
+                        <AppIcon name="star" size={13} color="#D97706" fill="#F59E0B" />
+                        <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 6 }}>
+                          {getRatingSentiment(foodRating)}
+                        </AppText>
+                      </View>
+
                       {/* Food Compliment Tags */}
+                      <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
+                        WHAT DID YOU LIKE ABOUT THE FOOD?
+                      </AppText>
                       <View style={styles.tagsWrap}>
                         {FOOD_COMPLIMENTS.map((tag) => {
                           const isSelected = selectedFoodTags.includes(tag);
@@ -791,7 +891,7 @@ export default function OrderTrackingScreen() {
                               <AppText
                                 variant="caption"
                                 weight={isSelected ? 'heavy' : 'medium'}
-                                color={isSelected ? '#FFFFFF' : colors.primary}
+                                color={isSelected ? '#FFFFFF' : '#334155'}
                               >
                                 {tag}
                               </AppText>
@@ -805,16 +905,28 @@ export default function OrderTrackingScreen() {
 
                     {/* Section B: Delivery Partner Rating */}
                     <View style={styles.ratingSection}>
-                      <View style={styles.ratingSectionTitleRow}>
-                        <AppIcon name="truck" size={16} color={colors.primary} />
-                        <AppText
-                          variant="body"
-                          weight="heavy"
-                          color="#183029"
-                          style={{ marginLeft: 8 }}
-                        >
-                          Rate Rohan Kumar (Delivery Partner)
-                        </AppText>
+                      <View style={styles.riderReviewHeader}>
+                        <View style={styles.riderAvatarReview}>
+                          <AppText variant="bodySmall" weight="heavy" color="#FFFFFF">
+                            RK
+                          </AppText>
+                        </View>
+                        <View style={{ marginLeft: 10, flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <AppText variant="body" weight="heavy" color="#1E293B">
+                              Rohan Kumar
+                            </AppText>
+                            <View style={styles.verifiedPartnerBadge}>
+                              <AppIcon name="check-circle" size={10} color="#FFFFFF" strokeWidth={3} />
+                              <AppText variant="tiny" weight="heavy" color="#FFFFFF" style={{ marginLeft: 3, fontSize: 10 }}>
+                                Verified
+                              </AppText>
+                            </View>
+                          </View>
+                          <AppText variant="tiny" color="#64748B">
+                            Delivery Partner · Safe bike delivery
+                          </AppText>
+                        </View>
                       </View>
 
                       {/* 5 Rider Stars */}
@@ -828,14 +940,26 @@ export default function OrderTrackingScreen() {
                           >
                             <AppIcon
                               name="star"
-                              size={28}
-                              color={star <= riderRating ? colors.primary : '#D0D8CF'}
+                              size={32}
+                              color={star <= riderRating ? '#F59E0B' : '#E2E8F0'}
+                              fill={star <= riderRating ? '#FFB800' : 'none'}
                             />
                           </Pressable>
                         ))}
                       </View>
 
+                      {/* Dynamic Rider Sentiment Badge */}
+                      <View style={styles.sentimentBadgeRider}>
+                        <AppIcon name="truck" size={13} color="#059669" />
+                        <AppText variant="caption" weight="heavy" color="#047857" style={{ marginLeft: 6 }}>
+                          {getRiderSentiment(riderRating)}
+                        </AppText>
+                      </View>
+
                       {/* Rider Compliment Tags */}
+                      <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
+                        HOW WAS THE DELIVERY SERVICE?
+                      </AppText>
                       <View style={styles.tagsWrap}>
                         {RIDER_COMPLIMENTS.map((tag) => {
                           const isSelected = selectedRiderTags.includes(tag);
@@ -851,7 +975,7 @@ export default function OrderTrackingScreen() {
                               <AppText
                                 variant="caption"
                                 weight={isSelected ? 'heavy' : 'medium'}
-                                color={isSelected ? '#FFFFFF' : colors.primary}
+                                color={isSelected ? '#FFFFFF' : '#334155'}
                               >
                                 {tag}
                               </AppText>
@@ -865,28 +989,38 @@ export default function OrderTrackingScreen() {
 
                     {/* Section C: Customer Message & Feedback Box */}
                     <View style={styles.ratingSection}>
-                      <AppText variant="caption" weight="heavy" color="#59675E" style={{ marginBottom: 6 }}>
-                        MESSAGE OR SUGGESTION (OPTIONAL)
-                      </AppText>
+                      <View style={styles.messageHeaderRow}>
+                        <AppIcon name="message-square" size={14} color="#475569" />
+                        <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
+                          MESSAGE & SUGGESTIONS (OPTIONAL)
+                        </AppText>
+                      </View>
                       <TextInput
                         value={reviewComment}
                         onChangeText={setReviewComment}
-                        placeholder="Tell the chef or delivery partner about your meal..."
-                        placeholderTextColor="#8A978E"
+                        placeholder="Write a message for the kitchen chef or delivery partner (taste, packaging, hygiene)..."
+                        placeholderTextColor="#94A3B8"
                         multiline
                         numberOfLines={3}
+                        maxLength={300}
                         style={styles.reviewCommentInput}
                       />
+                      <View style={styles.charCountRow}>
+                        <AppText variant="tiny" color="#94A3B8">
+                          {reviewComment.length}/300 characters
+                        </AppText>
+                      </View>
 
                       <Pressable
                         onPress={handleSubmitRating}
                         style={({ pressed }) => [
                           styles.submitReviewBtn,
-                          pressed && { opacity: 0.88 },
+                          pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
                         ]}
                       >
+                        <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
                         <AppText variant="body" weight="heavy" color="#FFFFFF">
-                          Submit Rating & Review
+                          Submit Review
                         </AppText>
                       </Pressable>
                     </View>
@@ -894,26 +1028,94 @@ export default function OrderTrackingScreen() {
                 ) : (
                   <View style={styles.thankYouBox}>
                     <View style={styles.thankYouCircle}>
-                      <AppIcon name="check" size={24} color="#FFFFFF" />
+                      <AppIcon name="check" size={24} color="#FFFFFF" strokeWidth={3} />
                     </View>
-                    <AppText variant="h3" weight="heavy" color={colors.primary} style={{ marginTop: 12 }}>
-                      Thank you for your feedback!
+                    <AppText variant="h3" weight="heavy" color="#0F172A" style={{ marginTop: 12 }}>
+                      Review Submitted!
                     </AppText>
                     <AppText
                       variant="bodySmall"
-                      color="#59675E"
-                      style={{ textAlign: 'center', marginTop: 4, paddingHorizontal: 16 }}
+                      color="#64748B"
+                      style={{ textAlign: 'center', marginTop: 4, paddingHorizontal: 12 }}
                     >
-                      Your rating helps Chef and Rohan maintain clean, reliable service.
+                      Thank you for your rating! Your review has been saved to your account and recorded for the kitchen team.
                     </AppText>
-                    <Pressable
-                      onPress={() => router.push('/home')}
-                      style={styles.returnHomeBtn}
-                    >
-                      <AppText variant="bodySmall" weight="heavy" color={colors.primary}>
-                        Return to Menu
-                      </AppText>
-                    </Pressable>
+
+                    {/* Review Details Summary Card */}
+                    <View style={styles.submittedReviewCard}>
+                      <View style={styles.submittedScoreRow}>
+                        <View style={styles.submittedScoreItem}>
+                          <AppText variant="tiny" weight="bold" color="#64748B">FOOD RATING</AppText>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                            <AppIcon name="star" size={16} color="#F59E0B" fill="#FFB800" />
+                            <AppText variant="bodySmall" weight="heavy" color="#1E293B" style={{ marginLeft: 5 }}>
+                              {foodRating}.0 / 5.0
+                            </AppText>
+                          </View>
+                        </View>
+
+                        <View style={styles.submittedScoreDivider} />
+
+                        <View style={styles.submittedScoreItem}>
+                          <AppText variant="tiny" weight="bold" color="#64748B">DELIVERY RATING</AppText>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                            <AppIcon name="star" size={16} color="#F59E0B" fill="#FFB800" />
+                            <AppText variant="bodySmall" weight="heavy" color="#1E293B" style={{ marginLeft: 5 }}>
+                              {riderRating}.0 / 5.0
+                            </AppText>
+                          </View>
+                        </View>
+                      </View>
+
+                      {(selectedFoodTags.length > 0 || selectedRiderTags.length > 0) && (
+                        <View style={styles.submittedTagsWrap}>
+                          {selectedFoodTags.map((tag) => (
+                            <View key={tag} style={styles.submittedTagBadgeFood}>
+                              <AppText variant="tiny" weight="bold" color="#E07945">
+                                {tag}
+                              </AppText>
+                            </View>
+                          ))}
+                          {selectedRiderTags.map((tag) => (
+                            <View key={tag} style={styles.submittedTagBadgeRider}>
+                              <AppText variant="tiny" weight="bold" color={colors.primary}>
+                                {tag}
+                              </AppText>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+
+                      {reviewComment.trim().length > 0 && (
+                        <View style={styles.submittedCommentBox}>
+                          <AppIcon name="message-square" size={13} color="#64748B" style={{ marginTop: 2 }} />
+                          <AppText variant="caption" color="#334155" style={{ marginLeft: 6, flex: 1, fontStyle: 'italic' }}>
+                            "{reviewComment.trim()}"
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+
+                    <View style={styles.thankYouActionsRow}>
+                      <Pressable
+                        onPress={() => setRatingSubmitted(false)}
+                        style={styles.editReviewBtn}
+                      >
+                        <AppIcon name="edit" size={14} color={colors.primary} />
+                        <AppText variant="bodySmall" weight="heavy" color={colors.primary} style={{ marginLeft: 6 }}>
+                          Edit Review
+                        </AppText>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => router.push('/orders')}
+                        style={styles.viewOrdersBtn}
+                      >
+                        <AppText variant="bodySmall" weight="heavy" color="#FFFFFF">
+                          View Orders
+                        </AppText>
+                      </Pressable>
+                    </View>
                   </View>
                 )}
               </View>
@@ -1406,10 +1608,10 @@ const styles = StyleSheet.create({
   // Rating Card Styles
   ratingCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#EAEAEA',
-    padding: 18,
+    borderColor: '#E2E8F0',
+    padding: 20,
     marginBottom: 20,
     ...shadows.subtle,
   },
@@ -1418,17 +1620,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   deliveredCheckBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#10B981',
     justifyContent: 'center',
     alignItems: 'center',
   },
   ratingDivider: {
     height: 1,
-    backgroundColor: '#F0F0F0',
-    marginVertical: 14,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 16,
   },
   ratingSection: {
     width: '100%',
@@ -1436,15 +1638,105 @@ const styles = StyleSheet.create({
   ratingSectionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
+  },
+  sectionIconBadgeFood: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FFEDD5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reviewItemsBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  reviewItemsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  reviewItemChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  riderReviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  riderAvatarReview: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  verifiedPartnerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#10B981',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginLeft: 6,
   },
   starsRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    marginVertical: 8,
+    backgroundColor: '#FFFBEB',
+    borderRadius: 16,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#FEF3C7',
   },
   starTouch: {
-    padding: 2,
+    padding: 4,
+  },
+  sentimentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FEF3C7',
+    borderRadius: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    alignSelf: 'center',
+    marginTop: 4,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  sentimentBadgeRider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ECFDF5',
+    borderRadius: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    alignSelf: 'center',
+    marginTop: 4,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
   },
   tagsWrap: {
     flexDirection: 'row',
@@ -1452,60 +1744,144 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   complimentTag: {
-    backgroundColor: '#F8F9FA',
-    borderRadius: 10,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 20,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#CBD5E1',
   },
   complimentTagActive: {
-    backgroundColor: '#E07945',
-    borderColor: '#E07945',
+    backgroundColor: '#EA580C',
+    borderColor: '#EA580C',
   },
   complimentTagActiveRider: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
+  messageHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   reviewCommentInput: {
-    backgroundColor: '#F9FAFB',
-    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#CBD5E1',
     padding: 12,
     fontSize: 14,
-    color: '#111827',
-    minHeight: 70,
+    color: '#0F172A',
+    minHeight: 76,
     textAlignVertical: 'top',
   },
+  charCountRow: {
+    alignItems: 'flex-end',
+    marginTop: 4,
+  },
   submitReviewBtn: {
+    flexDirection: 'row',
     backgroundColor: colors.primary,
-    height: 48,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 14,
+    ...shadows.subtle,
   },
   thankYouBox: {
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 12,
   },
   thankYouCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primary,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#10B981',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  returnHomeBtn: {
-    backgroundColor: '#FFF5F8',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#F2D6E3',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+  submittedReviewCard: {
+    width: '100%',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    padding: 14,
     marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  submittedScoreRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  submittedScoreItem: {
+    alignItems: 'center',
+  },
+  submittedScoreDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#CBD5E1',
+  },
+  submittedTagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  submittedTagBadgeFood: {
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FFEDD5',
+    borderRadius: 12,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+  },
+  submittedTagBadgeRider: {
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#DCFCE7',
+    borderRadius: 12,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+  },
+  submittedCommentBox: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  thankYouActionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+    width: '100%',
+  },
+  editReviewBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: 14,
+    height: 44,
+  },
+  viewOrdersBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    height: 44,
   },
   bottomActions: {
     alignItems: 'center',
