@@ -301,11 +301,11 @@ export default function PaymentSuccessScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
   },
   viewportContainer: {
     flex: 1,
-    backgroundColor: '#F7F5EF',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: '#E3E6DD',
+    borderColor: '#EAEAEA',
   },
   contentCenter: {
     width: '100%',
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     width: 104,
     height: 104,
     borderRadius: 52,
-    backgroundColor: '#EAF0E6',
+    backgroundColor: 'rgba(255, 43, 133, 0.12)',
   },
   checkCircle: {
     width: 80,
@@ -365,6 +365,7 @@ const styles = StyleSheet.create({
   subHeading: {
     fontSize: 14,
     lineHeight: 20,
+    color: '#64748B',
     marginBottom: 24,
     paddingHorizontal: 12,
   },
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#E3E6DD',
+    borderColor: '#EAEAEA',
     ...shadows.subtle,
   },
   ticketTopRow: {
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
   badgeLive: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EAF0E6',
+    backgroundColor: '#FFF0F5',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -412,20 +413,20 @@ const styles = StyleSheet.create({
   },
   ticketDivider: {
     height: 1,
-    backgroundColor: '#E3E6DD',
+    backgroundColor: '#F0F0F0',
     marginVertical: 10,
   },
   transitionHintRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F5F8F3',
+    backgroundColor: '#FFF5F8',
     borderRadius: 10,
     paddingVertical: 8,
     paddingHorizontal: 12,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#E3EADB',
+    borderColor: '#FFD6E5',
   },
   pulseDot: {
     width: 6,

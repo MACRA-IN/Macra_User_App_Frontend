@@ -46,7 +46,7 @@ export default function OrderConfirmationScreen() {
 
   if (loading) {
     return (
-      <ScreenContainer safeArea contentContainerStyle={styles.centerContainer}>
+      <ScreenContainer safeArea style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={styles.centerContainer}>
         <LoadingIndicator />
       </ScreenContainer>
     );
@@ -55,6 +55,7 @@ export default function OrderConfirmationScreen() {
   return (
     <ScreenContainer
       safeArea
+      style={{ backgroundColor: '#FFFFFF' }}
       contentContainerStyle={styles.container}
       footer={
         <View style={styles.footerBar}>
@@ -152,6 +153,7 @@ export default function OrderConfirmationScreen() {
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: '#FFFFFF',
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.screenPadding,
     alignItems: 'center',
@@ -159,6 +161,7 @@ const styles = StyleSheet.create({
   },
   centerContainer: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
@@ -186,12 +189,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   orderCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.xl,
     padding: spacing.lg,
     width: '100%',
     borderWidth: 1,
-    borderColor: colors.borderLight,
+    borderColor: '#EAEAEA',
     ...shadows.card,
     marginBottom: spacing.lg,
   },
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
   badgeLive: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.mintLight,
+    backgroundColor: '#FFF0F5',
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.pill,
@@ -213,7 +216,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     marginRight: 6,
   },
   infoRow: {
@@ -224,13 +227,13 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: colors.borderLight,
+    backgroundColor: '#F0F0F0',
     marginVertical: spacing.sm,
   },
   assuranceBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     gap: spacing.sm,
     padding: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFFFF',
     alignSelf: 'center',
   },
   primaryBtn: {

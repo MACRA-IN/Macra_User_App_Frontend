@@ -76,7 +76,7 @@ export default function OrderDetailsScreen() {
 
   if (loading) {
     return (
-      <ScreenContainer safeArea contentContainerStyle={styles.centerContainer}>
+      <ScreenContainer safeArea style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={styles.centerContainer}>
         <LoadingIndicator />
       </ScreenContainer>
     );
@@ -84,7 +84,7 @@ export default function OrderDetailsScreen() {
 
   if (!order) {
     return (
-      <ScreenContainer safeArea contentContainerStyle={styles.centerContainer}>
+      <ScreenContainer safeArea style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={styles.centerContainer}>
         <EmptyState
           title="Order Not Found"
           description="We couldn't locate the requested order receipt."
@@ -99,6 +99,7 @@ export default function OrderDetailsScreen() {
     <ScreenContainer
       scrollable
       safeArea
+      style={{ backgroundColor: '#FFFFFF' }}
       contentContainerStyle={styles.container}
       header={
         <View style={styles.header}>
@@ -312,11 +313,13 @@ export default function OrderDetailsScreen() {
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: '#FFFFFF',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.screenPadding,
   },
   centerContainer: {
     flex: 1,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,

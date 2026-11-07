@@ -1124,7 +1124,7 @@ export default function OrderTrackingScreen() {
                       </AppText>
                     </View>
                   )}
-                </View>}
+                </View>
               </View>
             )}
 
