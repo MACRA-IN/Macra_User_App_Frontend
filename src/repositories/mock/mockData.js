@@ -748,7 +748,6 @@ export const MOCK_SAMPLE_ORDERS = [
       riderRating: 5,
       overallRating: 5,
       foodTags: ['Delicious Taste', 'Perfect Macros', 'Fresh & Hot'],
-      riderTags: ['Fast Delivery', 'Polite & Courteous'],
       feedbackMessage: 'The grilled paneer steak was exceptionally tender and the high-protein macros were spot-on! Super fast delivery too.',
       reviewedAt: '2026-10-28T13:45:00Z',
       riderName: 'Rohan Kumar',

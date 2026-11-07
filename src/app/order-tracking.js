@@ -94,15 +94,8 @@ const FOOD_COMPLIMENTS = [
   'Generous Portion',
 ];
 
-const RIDER_COMPLIMENTS = [
-  'Fast Delivery',
-  'Polite & Courteous',
-  'Contactless Drop',
-  'Followed Notes',
-  'Safe Driving',
-];
-
 const getRatingSentiment = (rating) => {
+  if (!rating || rating === 0) return 'Tap a star to rate your food (1-5)';
   switch (rating) {
     case 5:
       return '5.0 / 5 · Outstanding! Loved the taste & macros';
@@ -115,11 +108,12 @@ const getRatingSentiment = (rating) => {
     case 1:
       return '1.0 / 5 · Poor · Needs attention';
     default:
-      return '5.0 / 5 · Outstanding!';
+      return '';
   }
 };
 
 const getRiderSentiment = (rating) => {
+  if (!rating || rating === 0) return 'Tap a star to rate delivery partner (1-5)';
   switch (rating) {
     case 5:
       return '5.0 / 5 · Excellent! Fast, polite & on-time';
@@ -132,7 +126,7 @@ const getRiderSentiment = (rating) => {
     case 1:
       return '1.0 / 5 · Poor delivery experience';
     default:
-      return '5.0 / 5 · Excellent delivery';
+      return '';
   }
 };
 
@@ -152,10 +146,10 @@ export default function OrderTrackingScreen() {
   const [sentMessageToast, setSentMessageToast] = useState('');
 
   // Rating & Feedback State (Active upon stageIndex === 4 / Delivered)
-  const [foodRating, setFoodRating] = useState(5);
-  const [riderRating, setRiderRating] = useState(5);
-  const [selectedFoodTags, setSelectedFoodTags] = useState(['Fresh & Hot', 'Neatly Packed']);
-  const [selectedRiderTags, setSelectedRiderTags] = useState(['Fast Delivery', 'Polite & Courteous']);
+  // By default empty stars (0) for both Food and Delivery partner
+  const [foodRating, setFoodRating] = useState(0);
+  const [riderRating, setRiderRating] = useState(0);
+  const [selectedFoodTags, setSelectedFoodTags] = useState([]);
   const [reviewComment, setReviewComment] = useState('');
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
@@ -250,12 +244,17 @@ export default function OrderTrackingScreen() {
         setOrder(found || res.orders[0]);
 
         if (found?.review) {
-          setFoodRating(found.review.foodRating || 5);
-          setRiderRating(found.review.riderRating || 5);
-          setSelectedFoodTags(found.review.foodTags || ['Fresh & Hot', 'Delicious Taste']);
-          setSelectedRiderTags(found.review.riderTags || ['Fast Delivery', 'Polite & Courteous']);
+          setFoodRating(found.review.foodRating || 0);
+          setRiderRating(found.review.riderRating || 0);
+          setSelectedFoodTags(found.review.foodTags || []);
           setReviewComment(found.review.feedbackMessage || '');
           setRatingSubmitted(true);
+        } else {
+          setFoodRating(0);
+          setRiderRating(0);
+          setSelectedFoodTags([]);
+          setReviewComment('');
+          setRatingSubmitted(false);
         }
 
         if (found?.status) {
@@ -351,12 +350,17 @@ export default function OrderTrackingScreen() {
   };
 
   const handleSubmitRating = async () => {
+    if (foodRating === 0) {
+      Alert.alert('Rating Required', 'Please tap on the stars to rate your food before submitting.');
+      return;
+    }
+
     if (order?.id) {
       const reviewPayload = {
         foodRating,
-        riderRating,
+        riderRating: riderRating > 0 ? riderRating : 0,
         foodTags: selectedFoodTags,
-        riderTags: selectedRiderTags,
+        riderTags: [],
         feedbackMessage: reviewComment,
         riderName: MOCK_RIDER.name,
       };
@@ -368,7 +372,7 @@ export default function OrderTrackingScreen() {
               review: {
                 ...reviewPayload,
                 reviewedAt: new Date().toISOString(),
-                overallRating: Math.round((foodRating + riderRating) / 2),
+                overallRating: riderRating > 0 ? Math.round((foodRating + riderRating) / 2) : foodRating,
               },
             }
           : prev
@@ -377,7 +381,9 @@ export default function OrderTrackingScreen() {
     setRatingSubmitted(true);
     Alert.alert(
       'Review Submitted!',
-      `Thank you! You rated Food ${foodRating} stars and Rohan ${riderRating} stars. Your feedback directly supports clean cooking and safe deliveries.`
+      riderRating > 0
+        ? `Thank you! You rated Food ${foodRating} stars and Rohan ${riderRating} stars.`
+        : `Thank you! You rated Food ${foodRating} stars.`
     );
   };
 
@@ -899,11 +905,36 @@ export default function OrderTrackingScreen() {
                           );
                         })}
                       </View>
+
+                      {/* Food Review Type Message Box */}
+                      <View style={{ marginTop: 14 }}>
+                        <View style={styles.messageHeaderRow}>
+                          <AppIcon name="message-square" size={14} color="#475569" />
+                          <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
+                            TYPE YOUR FOOD REVIEW
+                          </AppText>
+                        </View>
+                        <TextInput
+                          value={reviewComment}
+                          onChangeText={setReviewComment}
+                          placeholder="Type your review for the food (taste, freshness, seasoning, macros, portions)..."
+                          placeholderTextColor="#94A3B8"
+                          multiline
+                          numberOfLines={3}
+                          maxLength={300}
+                          style={styles.reviewCommentInput}
+                        />
+                        <View style={styles.charCountRow}>
+                          <AppText variant="tiny" color="#94A3B8">
+                            {reviewComment.length}/300 characters
+                          </AppText>
+                        </View>
+                      </View>
                     </View>
 
                     <View style={styles.ratingDivider} />
 
-                    {/* Section B: Delivery Partner Rating */}
+                    {/* Section B: Delivery Partner Rating (Stars only, no suggestions) */}
                     <View style={styles.ratingSection}>
                       <View style={styles.riderReviewHeader}>
                         <View style={styles.riderAvatarReview}>
@@ -929,7 +960,7 @@ export default function OrderTrackingScreen() {
                         </View>
                       </View>
 
-                      {/* 5 Rider Stars */}
+                      {/* 5 Rider Stars (Default empty) */}
                       <View style={styles.starsRow}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Pressable
@@ -955,75 +986,21 @@ export default function OrderTrackingScreen() {
                           {getRiderSentiment(riderRating)}
                         </AppText>
                       </View>
+                    </View>
 
-                      {/* Rider Compliment Tags */}
-                      <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
-                        HOW WAS THE DELIVERY SERVICE?
+                    {/* Submit Review Button */}
+                    <Pressable
+                      onPress={handleSubmitRating}
+                      style={({ pressed }) => [
+                        styles.submitReviewBtn,
+                        pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                      ]}
+                    >
+                      <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
+                      <AppText variant="body" weight="heavy" color="#FFFFFF">
+                        Submit Review
                       </AppText>
-                      <View style={styles.tagsWrap}>
-                        {RIDER_COMPLIMENTS.map((tag) => {
-                          const isSelected = selectedRiderTags.includes(tag);
-                          return (
-                            <Pressable
-                              key={tag}
-                              onPress={() => handleToggleRiderTag(tag)}
-                              style={[
-                                styles.complimentTag,
-                                isSelected && styles.complimentTagActiveRider,
-                              ]}
-                            >
-                              <AppText
-                                variant="caption"
-                                weight={isSelected ? 'heavy' : 'medium'}
-                                color={isSelected ? '#FFFFFF' : '#334155'}
-                              >
-                                {tag}
-                              </AppText>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-
-                    <View style={styles.ratingDivider} />
-
-                    {/* Section C: Customer Message & Feedback Box */}
-                    <View style={styles.ratingSection}>
-                      <View style={styles.messageHeaderRow}>
-                        <AppIcon name="message-square" size={14} color="#475569" />
-                        <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
-                          MESSAGE & SUGGESTIONS (OPTIONAL)
-                        </AppText>
-                      </View>
-                      <TextInput
-                        value={reviewComment}
-                        onChangeText={setReviewComment}
-                        placeholder="Write a message for the kitchen chef or delivery partner (taste, packaging, hygiene)..."
-                        placeholderTextColor="#94A3B8"
-                        multiline
-                        numberOfLines={3}
-                        maxLength={300}
-                        style={styles.reviewCommentInput}
-                      />
-                      <View style={styles.charCountRow}>
-                        <AppText variant="tiny" color="#94A3B8">
-                          {reviewComment.length}/300 characters
-                        </AppText>
-                      </View>
-
-                      <Pressable
-                        onPress={handleSubmitRating}
-                        style={({ pressed }) => [
-                          styles.submitReviewBtn,
-                          pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
-                        ]}
-                      >
-                        <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
-                        <AppText variant="body" weight="heavy" color="#FFFFFF">
-                          Submit Review
-                        </AppText>
-                      </Pressable>
-                    </View>
+                    </Pressable>
                   </>
                 ) : (
                   <View style={styles.thankYouBox}>
@@ -1067,18 +1044,11 @@ export default function OrderTrackingScreen() {
                         </View>
                       </View>
 
-                      {(selectedFoodTags.length > 0 || selectedRiderTags.length > 0) && (
+                      {selectedFoodTags.length > 0 && (
                         <View style={styles.submittedTagsWrap}>
                           {selectedFoodTags.map((tag) => (
                             <View key={tag} style={styles.submittedTagBadgeFood}>
                               <AppText variant="tiny" weight="bold" color="#E07945">
-                                {tag}
-                              </AppText>
-                            </View>
-                          ))}
-                          {selectedRiderTags.map((tag) => (
-                            <View key={tag} style={styles.submittedTagBadgeRider}>
-                              <AppText variant="tiny" weight="bold" color={colors.primary}>
                                 {tag}
                               </AppText>
                             </View>
