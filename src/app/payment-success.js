@@ -20,6 +20,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors, typography, shadows } from '../theme';
+import { animeEasings, easings } from '../theme/motion';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
@@ -58,42 +59,40 @@ export default function PaymentSuccessScreen() {
   const amount = params.amount || '0';
 
   useEffect(() => {
-    // Elegant, smooth entrance timing (700ms)
+    // Elegant, smooth entrance timing powered by Anime.js physics
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: 1,
-        friction: 6,
-        tension: 30,
-        useNativeDriver: true,
+        ...easings.bouncySpringConfig,
       }),
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 700,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
+        duration: 550,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
-        duration: 700,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        duration: 550,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
 
-    // Gentle pulsing halo
+    // Gentle pulsing halo with Anime.js inOutSine curve
     const pulseLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseRingAnim, {
           toValue: 1.22,
           duration: 1300,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          easing: animeEasings.inOutSine,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulseRingAnim, {
           toValue: 1,
           duration: 1300,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          easing: animeEasings.inOutSine,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );

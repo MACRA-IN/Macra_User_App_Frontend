@@ -31,6 +31,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors, spacing, radius, shadows, typography } from '../theme';
+import { animeEasings, animePulse } from '../theme/motion';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
 import DesktopHeader from '../components/layout/DesktopHeader';
 import orderRepository from '../repositories/orderRepository';
@@ -167,33 +168,35 @@ export default function OrderTrackingScreen() {
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 350,
-        useNativeDriver: true,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
         duration: 350,
-        useNativeDriver: true,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
   }, []);
 
-  // Continuous movement loop for the rider in the map
+  // Continuous movement loop for the rider in the map powered by Anime.js inOutCubic easing
   useEffect(() => {
     let loopAnimation;
     if (stageIndex === 3) {
-      // Loop rider moving between kitchen and customer home
+      // Loop rider moving between kitchen and customer home with physical vehicle acceleration/deceleration
       loopAnimation = Animated.loop(
         Animated.sequence([
           Animated.timing(mapMoveAnim, {
             toValue: 1,
             duration: 6500,
-            easing: Easing.inOut(Easing.ease),
+            easing: animeEasings.inOutCubic,
             useNativeDriver: false,
           }),
           Animated.timing(mapMoveAnim, {
             toValue: 0,
             duration: 6500,
-            easing: Easing.inOut(Easing.ease),
+            easing: animeEasings.inOutCubic,
             useNativeDriver: false,
           }),
         ])
@@ -210,24 +213,12 @@ export default function OrderTrackingScreen() {
     };
   }, [stageIndex]);
 
-  // Pulse animation for the vehicle radar
+  // Pulse animation for the vehicle radar powered by Anime.js inOutSine breathing
   useEffect(() => {
-    const pulseLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.4,
-          duration: 900,
-          useNativeDriver: false,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 900,
-          useNativeDriver: false,
-        }),
-      ])
-    );
-    pulseLoop.start();
-    return () => pulseLoop.stop();
+    const pulseLoop = animePulse(pulseAnim, { min: 1.0, max: 1.38, duration: 1600 });
+    return () => {
+      if (pulseLoop) pulseLoop.stop();
+    };
   }, []);
 
   useEffect(() => {

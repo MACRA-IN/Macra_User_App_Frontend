@@ -24,7 +24,7 @@ export default function AnimatedPressable({
     if (disabled || isReducedMotion()) return;
     Animated.spring(scale, {
       toValue: scaleDown,
-      ...easings.tightSpringConfig,
+      ...easings.snappySpringConfig,
     }).start();
   };
 
@@ -32,7 +32,7 @@ export default function AnimatedPressable({
     if (disabled || isReducedMotion()) return;
     Animated.spring(scale, {
       toValue: 1,
-      ...easings.springConfig,
+      ...easings.bouncySpringConfig,
     }).start();
   };
 

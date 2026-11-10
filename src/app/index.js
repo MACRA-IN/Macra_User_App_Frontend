@@ -29,7 +29,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppText, AppIcon } from '../components';
 import { typography } from '../theme';
-import { isReducedMotion } from '../theme/motion';
+import { isReducedMotion, animeEasings } from '../theme/motion';
 import useCustomerStore from '../store/useCustomerStore';
 
 const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
@@ -65,6 +65,7 @@ export default function SplashScreen() {
     Animated.timing(exitOpacityAnim, {
       toValue: 0,
       duration: 350,
+      easing: animeEasings.outExpo,
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
       try {
@@ -86,10 +87,11 @@ export default function SplashScreen() {
     let isMounted = true;
     let animInstance = null;
 
-    // Graceful fallback fade-in
+    // Graceful fallback fade-in with Anime.js outExpo
     Animated.timing(fallbackFadeAnim, {
       toValue: 1,
-      duration: 600,
+      duration: 500,
+      easing: animeEasings.outExpo,
       useNativeDriver: Platform.OS !== 'web',
     }).start();
 

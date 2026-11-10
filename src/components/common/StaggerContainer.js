@@ -1,17 +1,20 @@
 /**
  * StaggerContainer & StaggerItem Components
- * Smooth staggered entrance for product lists and grids.
+ * Smooth staggered entrance for product lists and grids
+ * Powered by Anime.js Staggering & outExpo Easing Curves.
  */
 
 import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, View } from 'react-native';
-import { durations, easings, isReducedMotion } from '../../theme/motion';
+import { animeEasings, animeStagger, isReducedMotion } from '../../theme/motion';
+
+const defaultStaggerCalc = animeStagger(28, { max: 220 });
 
 export function StaggerItem({
   children,
   index = 0,
   staggerMs = 28,
-  duration = 200,
+  duration = 220,
   style,
   ...props
 }) {
@@ -21,21 +24,21 @@ export function StaggerItem({
   useEffect(() => {
     if (isReducedMotion()) return;
 
-    const delay = Math.min(index * staggerMs, 220); // crisp responsive stagger
+    const delay = staggerMs === 28 ? defaultStaggerCalc(index) : Math.min(index * staggerMs, 240);
 
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
         duration,
         delay,
-        easing: easings.decelerate,
+        easing: animeEasings.outExpo,
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateY, {
         toValue: 0,
         duration,
         delay,
-        easing: easings.decelerate,
+        easing: animeEasings.outExpo,
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
@@ -64,4 +67,3 @@ export default function StaggerContainer({ children, style, ...props }) {
     </View>
   );
 }
-

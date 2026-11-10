@@ -3,10 +3,11 @@
  * Multi-step animated verification analyzing Hyderabad serviceability and kitchen allocation.
  */
 
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Animated, Easing } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import { View, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
+import { animeEasings } from '../theme/motion';
 import { ScreenContainer, AppText, AppLogo, AppIcon } from '../components';
 import kitchenRepository from '../repositories/kitchenRepository';
 import useCustomerStore from '../store/useCustomerStore';
@@ -23,23 +24,23 @@ export default function CheckingNeighbourhoodScreen() {
   const { setAssignedKitchen, selectedLocation } = useCustomerStore();
 
   const [activeStep, setActiveStep] = useState(0);
-  const pulseAnim = new Animated.Value(1);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Pulse animation
+    // Pulse animation powered by Anime.js inOutSine
     const pulseLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
           toValue: 1.15,
           duration: 900,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          easing: animeEasings.inOutSine,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
           duration: 900,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          easing: animeEasings.inOutSine,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );

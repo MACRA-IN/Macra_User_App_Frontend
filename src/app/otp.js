@@ -30,6 +30,7 @@ import spacing from '../theme/spacing';
 import radius from '../theme/radius';
 import shadows from '../theme/shadows';
 import typography from '../theme/typography';
+import { animeEasings } from '../theme/motion';
 import { AppText, AppIcon } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
@@ -58,18 +59,20 @@ export default function OtpScreen() {
   const inputRefs = useRef([]);
   const setCustomer = useCustomerStore((state) => state.setCustomer);
 
-  // Smooth entrance animation for footer sheet
+  // Smooth entrance animation for footer sheet powered by Anime.js outExpo
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 350,
-        useNativeDriver: true,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
         duration: 350,
-        useNativeDriver: true,
+        easing: animeEasings.outExpo,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
   }, []);
