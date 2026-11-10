@@ -13,7 +13,6 @@ import spacing from '../../theme/spacing';
 import shadows from '../../theme/shadows';
 import AppText from './AppText';
 import AppIcon from './AppIcon';
-import KokonutAddToCartButton from './KokonutAddToCartButton';
 import { scalePop } from '../../theme/motion';
 
 export default function ProductCard({
@@ -281,20 +280,73 @@ export default function ProductCard({
         </View>
 
         <View style={styles.actionCol}>
-          <KokonutAddToCartButton
-            quantity={quantityInCart}
-            onAdd={handleAddPress}
-            onIncrement={() => onIncrement && onIncrement(product)}
-            onDecrement={() => onDecrement && onDecrement(id)}
-            disabled={!isAvailable}
-          />
-        </View>
+          {!isAvailable ? (
+            <View style={styles.unavailableBtn}>
+              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ fontSize: 9 }}>
+                N/A
+              </AppText>
+            </View>
+          ) : quantityInCart > 0 ? (
+            <View style={styles.stepperContainer}>
+              <Pressable
+                onPress={() => onDecrement && onDecrement(id)}
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  { opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] },
+                ]}
+                hitSlop={8}
+                accessibilityLabel="Decrease quantity"
+              >
+                <AppIcon name="minus" size={11} color={colors.forest} />
+              </Pressable>
 
-        {isCustomizable && isAvailable && (
-          <AppText variant="tiny" color={colors.textMuted} align="center" style={styles.customizableNotice}>
-            Customisable
-          </AppText>
-        )}
+              <AppText
+                variant="bodySmall"
+                weight="heavy"
+                color={colors.forest}
+                style={styles.quantityText}
+              >
+                {quantityInCart}
+              </AppText>
+
+              <Pressable
+                onPress={() => onIncrement && onIncrement(product)}
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  { opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] },
+                ]}
+                hitSlop={8}
+                accessibilityLabel="Increase quantity"
+              >
+                <AppIcon name="plus" size={11} color={colors.forest} />
+              </Pressable>
+            </View>
+          ) : (
+            <Animated.View style={{ transform: [{ scale: btnScale }] }}>
+              <Pressable
+                onPress={handleAddPress}
+                style={({ pressed }) => [
+                  styles.addButton,
+                  {
+                    opacity: pressed ? 0.88 : 1,
+                    transform: [{ scale: pressed ? 0.96 : 1 }],
+                  },
+                ]}
+                accessibilityLabel="Add to cart"
+              >
+                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.addBtnText}>
+                  Add +
+                </AppText>
+              </Pressable>
+            </Animated.View>
+          )}
+
+          {isCustomizable && isAvailable && (
+            <AppText variant="tiny" color={colors.textMuted} align="center" style={styles.customizableNotice}>
+              Customisable
+            </AppText>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -323,8 +375,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   cardHover: {
-    borderColor: '#FFCAE4', // Kokonut pastel petal luminous edge
-    transform: [{ translateY: -2 }],
+    borderColor: 'rgba(217, 119, 6, 0.35)',
+    transform: [{ translateY: -3 }],
     ...shadows.elevated,
   },
   cardUnavailable: {
