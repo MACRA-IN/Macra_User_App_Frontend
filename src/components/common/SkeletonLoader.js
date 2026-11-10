@@ -1,6 +1,7 @@
 /**
  * SkeletonLoader Component
- * Pulsing placeholder skeleton for data-loading states.
+ * Powered by motion.dev shimmer wave principles matched to Macra's palette:
+ * Smooth opacity/luminosity pulse on slate-50/100 surfaces with pastel petal hints.
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -15,21 +16,23 @@ export default function SkeletonLoader({
   borderRadius = radius.md,
   style,
 }) {
-  const opacity = useRef(new Animated.Value(0.4)).current;
+  const shimmerOpacity = useRef(new Animated.Value(0.42)).current;
 
   useEffect(() => {
     if (isReducedMotion()) return;
 
     const pulse = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.85,
-          duration: durations.shimmer / 2,
+        Animated.timing(shimmerOpacity, {
+          toValue: 0.88,
+          duration: 650,
+          easing: (t) => t * t * (3 - 2 * t), // Smooth smoothstep easing
           useNativeDriver: Platform.OS !== 'web',
         }),
-        Animated.timing(opacity, {
-          toValue: 0.4,
-          duration: durations.shimmer / 2,
+        Animated.timing(shimmerOpacity, {
+          toValue: 0.42,
+          duration: 650,
+          easing: (t) => t * t * (3 - 2 * t),
           useNativeDriver: Platform.OS !== 'web',
         }),
       ])
@@ -47,7 +50,7 @@ export default function SkeletonLoader({
           width,
           height,
           borderRadius,
-          opacity,
+          opacity: shimmerOpacity,
         },
         style,
       ]}
@@ -57,7 +60,7 @@ export default function SkeletonLoader({
 
 const styles = StyleSheet.create({
   skeleton: {
-    backgroundColor: colors.border,
+    backgroundColor: '#E2E8F0', // Neutral calm slate placeholder
+    overflow: 'hidden',
   },
 });
-

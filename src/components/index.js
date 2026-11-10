@@ -15,6 +15,7 @@ export { default as EmptyState } from './common/EmptyState';
 export { default as FadeInView } from './common/FadeInView';
 export { default as AnimatedPressable } from './common/AnimatedPressable';
 export { default as SkeletonLoader } from './common/SkeletonLoader';
+export { default as MotionProgressBar } from './common/MotionProgressBar';
 export { default as StaggerContainer, StaggerItem } from './common/StaggerContainer';
 export { default as AuthSheet } from './common/AuthSheet';
 export { default as LottieBanner } from './common/LottieBanner';
