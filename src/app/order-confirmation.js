@@ -81,7 +81,7 @@ export default function OrderConfirmationScreen() {
         </View>
 
         <AppText variant="hero" weight="heavy" color={colors.primary} style={styles.title}>
-          Order Confirmed!
+          Order confirmed
         </AppText>
         <AppText variant="body" color={colors.textSecondary} align="center" style={styles.subtitle}>
           Your order #{order?.id || 'ORD_CONFIRMED'} has been received and sent to our chefs.
@@ -91,8 +91,8 @@ export default function OrderConfirmationScreen() {
           <View style={styles.orderTopRow}>
             <View style={styles.badgeLive}>
               <View style={styles.greenDot} />
-              <AppText variant="tiny" weight="heavy" color={colors.success}>
-                KITCHEN PREPARING
+              <AppText variant="tiny" weight="bold" color={colors.success}>
+                Kitchen preparing
               </AppText>
             </View>
             <AppText variant="caption" weight="heavy" color={colors.primary}>

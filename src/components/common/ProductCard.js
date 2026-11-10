@@ -108,7 +108,7 @@ export default function ProductCard({
                 />
               </View>
               <AppText variant="tiny" weight="bold" color={isVeg ? colors.veg : colors.nonVeg} style={styles.dietaryLabel}>
-                {isVeg ? 'VEG' : 'NON-VEG'}
+                {isVeg ? 'Veg' : 'Non-Veg'}
               </AppText>
             </View>
 
@@ -134,7 +134,7 @@ export default function ProductCard({
               {tag && (
                 <View style={styles.imageTagBadge}>
                   <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
-                    {tag.toUpperCase()}
+                    {tag}
                   </AppText>
                 </View>
               )}
@@ -159,7 +159,7 @@ export default function ProductCard({
               />
             </View>
             <AppText variant="tiny" weight="semibold" color={colors.textSecondary} style={styles.dietaryLabel}>
-              {isVeg ? 'VEG' : 'NON-VEG'}
+              {isVeg ? 'Veg' : 'Non-Veg'}
             </AppText>
           </View>
 
@@ -185,7 +185,7 @@ export default function ProductCard({
             {tag && (
               <View style={styles.tagBadge}>
                 <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
-                  {tag.toUpperCase()}
+                  {tag}
                 </AppText>
               </View>
             )}
@@ -202,7 +202,7 @@ export default function ProductCard({
           {!isAvailable && (
             <View style={styles.soldOutBadge}>
               <AppText variant="tiny" weight="bold" color={colors.error}>
-                SOLD OUT
+                Sold out
               </AppText>
             </View>
           )}
@@ -225,7 +225,7 @@ export default function ProductCard({
         <View style={styles.macroContainer}>
           <View style={styles.macroItem}>
             <AppText variant="tiny" weight="medium" color={colors.textMuted} style={styles.macroLabel}>
-              CAL
+              Cal
             </AppText>
             <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {calories}
@@ -236,7 +236,7 @@ export default function ProductCard({
 
           <View style={styles.macroItem}>
             <AppText variant="tiny" weight="medium" color={colors.accent} style={styles.macroLabel}>
-              PRO
+              Pro
             </AppText>
             <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {protein}g
@@ -247,7 +247,7 @@ export default function ProductCard({
 
           <View style={styles.macroItem}>
             <AppText variant="tiny" weight="medium" color={colors.secondary} style={styles.macroLabel}>
-              CARB
+              Carb
             </AppText>
             <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {carbs}g
@@ -258,7 +258,7 @@ export default function ProductCard({
 
           <View style={styles.macroItem}>
             <AppText variant="tiny" weight="medium" color={colors.textSecondary} style={styles.macroLabel}>
-              FAT
+              Fat
             </AppText>
             <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>
               {fats}g
@@ -355,18 +355,18 @@ export default function ProductCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 8,
+    borderRadius: 16,
+    padding: 10,
     marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
     flex: 1,
     justifyContent: 'space-between',
     width: '100%',
     ...shadows.card,
     ...Platform.select({
       web: {
-        transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease',
+        transition: 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease',
       },
     }),
   },
@@ -522,100 +522,100 @@ const styles = StyleSheet.create({
     backgroundColor: '#E5E7EB',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: radius.pill,
+    borderRadius: 8,
   },
   customizableNotice: {
     marginTop: 2,
-    fontSize: 8.5,
-    lineHeight: 10,
+    fontSize: 9,
+    lineHeight: 11,
   },
   description: {
     marginTop: 2,
-    fontSize: 9.5,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 14,
   },
   macroContainer: {
     flexDirection: 'row',
-    backgroundColor: colors.background,
-    borderRadius: 6,
-    paddingVertical: 2.5,
-    paddingHorizontal: 3,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
     marginVertical: 4,
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: colors.borderLight,
+    borderColor: '#E2E8F0',
   },
   macroItem: {
     alignItems: 'center',
     flex: 1,
   },
   macroLabel: {
-    fontSize: 7.5,
-    lineHeight: 9,
-    letterSpacing: 0.2,
+    fontSize: 9,
+    lineHeight: 11,
+    letterSpacing: 0.1,
   },
   macroVal: {
-    fontSize: 9.5,
-    lineHeight: 11,
+    fontSize: 11,
+    lineHeight: 13,
   },
   macroDivider: {
     width: 1,
     height: '70%',
-    backgroundColor: colors.borderLight,
+    backgroundColor: '#E2E8F0',
     alignSelf: 'center',
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 3,
+    marginTop: 4,
   },
   priceCol: {
     justifyContent: 'center',
   },
   priceLabel: {
-    fontSize: 8.5,
-    lineHeight: 10,
+    fontSize: 9,
+    lineHeight: 11,
   },
   priceText: {
-    fontSize: 15,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 20,
   },
   addButton: {
     backgroundColor: colors.forest,
-    borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    height: 28,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.subtle,
   },
   addBtnText: {
     letterSpacing: 0,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
   },
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.softGreen,
-    borderRadius: radius.pill,
-    width: 68,
-    height: 28,
-    paddingHorizontal: 3,
+    backgroundColor: '#FFE8F2',
+    borderRadius: 10,
+    width: 72,
+    height: 32,
+    paddingHorizontal: 4,
   },
   stepperButton: {
-    paddingHorizontal: 2,
-    height: 26,
+    paddingHorizontal: 3,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quantityText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.forest,
-    minWidth: 14,
+    minWidth: 16,
     textAlign: 'center',
   },
 });

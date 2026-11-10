@@ -50,9 +50,9 @@ export const typography = {
   weights: {
     regular: '400',
     medium: '500',
-    semibold: '600',   // Figma standard for buttons & headings: 600
-    bold: '700',
-    heavy: '800',
+    semibold: '600',   // Clean standard for buttons & headings
+    bold: '600',       // Balanced emphasis
+    heavy: '700',      // Refined from 800 to eliminate blunt AI-shouting typography
   },
 
   lineHeights: {
@@ -72,18 +72,18 @@ export const typography = {
   },
 
   letterSpacings: {
-    hero: -0.8,        // Figma heading tracking: -0.8
-    title1: -0.5,
-    title2: -0.3,
-    title3: -0.2,
-    h1: -0.8,
+    hero: -0.6,
+    title1: -0.4,
+    title2: -0.2,
+    title3: -0.1,
+    h1: -0.6,
     h2: -0.2,
-    h3: -0.1,
-    bodyLarge: -0.1,
+    h3: 0,
+    bodyLarge: 0,
     body: 0,
     bodySmall: 0,
     caption: 0,
-    tiny: 0.4,
+    tiny: 0.2,
     button: 0,
   },
 };

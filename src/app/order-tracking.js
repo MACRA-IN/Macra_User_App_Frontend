@@ -559,8 +559,8 @@ export default function OrderTrackingScreen() {
                   {!isDelivered && (
                     <View style={styles.liveTagBadge}>
                       <View style={styles.liveTagDot} />
-                      <AppText variant="tiny" weight="heavy" color={colors.primary}>
-                        LIVE GPS
+                      <AppText variant="tiny" weight="bold" color={colors.primary}>
+                        Live GPS
                       </AppText>
                     </View>
                   )}
@@ -823,7 +823,7 @@ export default function OrderTrackingScreen() {
                   </View>
                   <View style={{ marginLeft: 10, flex: 1 }}>
                     <AppText variant="h3" weight="heavy" color={colors.primary}>
-                      Meal Delivered!
+                      Meal delivered
                     </AppText>
                     <AppText variant="caption" color="#59675E">
                       Rate your food & delivery partner experience
@@ -855,7 +855,7 @@ export default function OrderTrackingScreen() {
                       {order?.items && order.items.length > 0 && (
                         <View style={styles.reviewItemsBox}>
                           <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginBottom: 6 }}>
-                            ITEMS ORDERED:
+                            Items ordered:
                           </AppText>
                           <View style={styles.reviewItemsWrap}>
                             {order.items.map((item, i) => (
@@ -899,7 +899,7 @@ export default function OrderTrackingScreen() {
 
                       {/* Food Compliment Tags */}
                       <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
-                        WHAT DID YOU LIKE ABOUT THE FOOD?
+                        What did you like about the food?
                       </AppText>
                       <View style={styles.tagsWrap}>
                         {FOOD_COMPLIMENTS.map((tag) => {
@@ -930,7 +930,7 @@ export default function OrderTrackingScreen() {
                         <View style={styles.messageHeaderRow}>
                           <AppIcon name="message-square" size={14} color="#475569" />
                           <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
-                            TYPE YOUR FOOD REVIEW
+                            Your food review
                           </AppText>
                         </View>
                         <TextInput
@@ -1789,8 +1789,8 @@ const styles = StyleSheet.create({
   submitReviewBtn: {
     flexDirection: 'row',
     backgroundColor: colors.primary,
-    height: 52,
-    borderRadius: 16,
+    height: 48,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 14,

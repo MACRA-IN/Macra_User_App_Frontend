@@ -152,7 +152,7 @@ export default function OrderDetailsScreen() {
       {/* Itemized Order List */}
       <View style={styles.card}>
         <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
-          ITEMS ORDERED ({order.items?.length || 0})
+          Items ordered ({order.items?.length || 0})
         </AppText>
 
         {order.items?.map((item, idx) => (

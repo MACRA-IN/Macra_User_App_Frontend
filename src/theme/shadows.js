@@ -1,11 +1,14 @@
 /**
- * Macra Food — Elevation & Shadows (Figma Style Guide Measured)
- * Recipe: box-shadow: 0 2px 10px 0 rgba(22, 62, 50, 0.04)
+ * Macra Food — Enterprise Elevation & Shadows (Unslop Design Framework Aligned)
+ * Replaces AI-looking colored glows with calm, neutral elevation tokens.
+ * Light ramp: 0 1px 3px rgba(15, 23, 42, 0.04) for subtle items,
+ * 0 2px 8px rgba(15, 23, 42, 0.05) for cards,
+ * 0 8px 24px rgba(15, 23, 42, 0.07) for elevated floating sheets.
  */
 
 import { Platform } from 'react-native';
 
-const FOREST_SHADOW = '#FF2B85';
+const NEUTRAL_SHADOW = '#0F172A';
 
 export const shadows = {
   none: {
@@ -17,70 +20,70 @@ export const shadows = {
   },
   subtle: Platform.select({
     ios: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
-      shadowRadius: 4,
+      shadowRadius: 3,
     },
     android: {
       elevation: 1,
     },
     default: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
-      shadowRadius: 4,
+      shadowRadius: 3,
     },
   }),
-  // Measured Figma card recipe: box-shadow: 0 2px 10px 0 rgba(22, 62, 50, 0.04)
+  // Clean neutral card shadow
   card: Platform.select({
     ios: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.04,
-      shadowRadius: 10,
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
     },
     android: {
       elevation: 2,
     },
     default: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.04,
-      shadowRadius: 10,
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
     },
   }),
   elevated: Platform.select({
     ios: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.08,
-      shadowRadius: 16,
+      shadowOpacity: 0.07,
+      shadowRadius: 14,
     },
     android: {
       elevation: 4,
     },
     default: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.08,
-      shadowRadius: 16,
+      shadowOpacity: 0.07,
+      shadowRadius: 14,
     },
   }),
   sheet: Platform.select({
     ios: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.06,
+      shadowOpacity: 0.08,
       shadowRadius: 20,
     },
     android: {
       elevation: 8,
     },
     default: {
-      shadowColor: FOREST_SHADOW,
+      shadowColor: NEUTRAL_SHADOW,
       shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.06,
+      shadowOpacity: 0.08,
       shadowRadius: 20,
     },
   }),

@@ -610,7 +610,7 @@ export default function OrdersScreen() {
               {ratingModalOrder?.items && (
                 <View style={styles.modalItemsBox}>
                   <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginBottom: 6 }}>
-                    ITEMS ORDERED:
+                    Items ordered:
                   </AppText>
                   <View style={styles.modalItemsWrap}>
                     {ratingModalOrder.items.map((item, idx) => (
@@ -671,7 +671,7 @@ export default function OrdersScreen() {
 
                     {/* Food Compliments */}
                     <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginTop: 12, marginBottom: 8 }}>
-                      WHAT MADE YOUR MEAL GREAT?
+                      What made your meal great?
                     </AppText>
                     <View style={styles.tagsWrap}>
                       {FOOD_COMPLIMENTS.map((tag) => {
@@ -702,7 +702,7 @@ export default function OrdersScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
                         <AppIcon name="message-square" size={14} color="#475569" />
                         <AppText variant="caption" weight="heavy" color="#475569" style={{ marginLeft: 6 }}>
-                          TYPE YOUR FOOD REVIEW
+                          Your food review
                         </AppText>
                       </View>
                       <TextInput
@@ -1375,8 +1375,8 @@ const styles = StyleSheet.create({
   submitModalBtn: {
     flexDirection: 'row',
     backgroundColor: colors.primary,
-    height: 52,
-    borderRadius: 16,
+    height: 48,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 14,

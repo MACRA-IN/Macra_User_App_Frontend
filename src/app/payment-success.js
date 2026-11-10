@@ -211,7 +211,7 @@ export default function PaymentSuccessScreen() {
               color={colors.primary}
               style={styles.mainHeading}
             >
-              Order Confirmed!
+              Order confirmed
             </AppText>
             <AppText
               variant="body"
@@ -229,8 +229,8 @@ export default function PaymentSuccessScreen() {
                 <View style={styles.ticketTopRow}>
                   <View style={styles.badgeLive}>
                     <View style={styles.greenDot} />
-                    <AppText variant="tiny" weight="heavy" color={colors.primary}>
-                      KITCHEN PREPARING TICKET
+                    <AppText variant="tiny" weight="bold" color={colors.primary}>
+                      Kitchen preparing ticket
                     </AppText>
                   </View>
                   <AppText variant="caption" weight="heavy" color={colors.primary}>
