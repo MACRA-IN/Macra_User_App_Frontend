@@ -136,6 +136,11 @@ export default function LoginScreen() {
               </Pressable>
 
               <View style={styles.brandRow}>
+                <Image
+                  source={require('../../assets/macra-app-icon.png')}
+                  style={{ width: 26, height: 26, borderRadius: 6, marginRight: 8 }}
+                  resizeMode="contain"
+                />
                 <View style={styles.brandLogoWrap}>
                   <AppText variant="title1" weight="heavy" color="#FFFFFF" style={styles.brandName}>
                     macra

@@ -5,13 +5,17 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, Image } from 'react-native';
 import colors from '../../theme/colors';
 import AppText from './AppText';
+
+const APP_LOGO_ICON = require('../../../assets/macra-app-icon.png');
 
 export default function AppLogo({
   size = 'medium', // 'small' | 'medium' | 'large' | 'hero'
   variant = 'dark', // 'dark' (on light backgrounds) | 'light' (on dark backgrounds) | 'gold'
+  showIcon = true,
+  iconOnly = false,
   showTagline = false,
   style,
   onPress,
@@ -21,18 +25,56 @@ export default function AppLogo({
   const accentColor = colors.accent;
 
   const sizeScales = {
-    small: { titleSize: 18, dotSize: 5, tagSize: 8, gap: 4 },
-    medium: { titleSize: 22, dotSize: 6, tagSize: 9, gap: 5 },
-    large: { titleSize: 28, dotSize: 7, tagSize: 10, gap: 6 },
-    hero: { titleSize: 38, dotSize: 10, tagSize: 12, gap: 8 },
+    small: { titleSize: 18, dotSize: 5, tagSize: 8, gap: 4, iconSize: 22 },
+    medium: { titleSize: 22, dotSize: 6, tagSize: 9, gap: 5, iconSize: 28 },
+    large: { titleSize: 28, dotSize: 7, tagSize: 10, gap: 6, iconSize: 36 },
+    hero: { titleSize: 38, dotSize: 10, tagSize: 12, gap: 8, iconSize: 48 },
   };
 
   const scale = sizeScales[size] || sizeScales.medium;
+
+  if (iconOnly) {
+    const iconElement = (
+      <Image
+        source={APP_LOGO_ICON}
+        style={[
+          {
+            width: scale.iconSize,
+            height: scale.iconSize,
+            borderRadius: scale.iconSize * 0.22,
+          },
+          style,
+        ]}
+        resizeMode="contain"
+      />
+    );
+
+    if (onPress) {
+      return (
+        <Pressable onPress={onPress} hitSlop={8}>
+          {iconElement}
+        </Pressable>
+      );
+    }
+    return iconElement;
+  }
 
   const content = (
     <View style={[styles.container, style]}>
       {/* Brand Wordmark Row */}
       <View style={styles.wordmarkRow}>
+        {showIcon && (
+          <Image
+            source={APP_LOGO_ICON}
+            style={{
+              width: scale.iconSize,
+              height: scale.iconSize,
+              borderRadius: scale.iconSize * 0.22,
+              marginRight: scale.gap + 4,
+            }}
+            resizeMode="contain"
+          />
+        )}
         <AppText
           style={[
             styles.brandTitle,
