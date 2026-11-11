@@ -84,3 +84,4 @@ export class RealNotificationService extends NotificationServiceInterface {
 }
 
 export default new RealNotificationService();
+

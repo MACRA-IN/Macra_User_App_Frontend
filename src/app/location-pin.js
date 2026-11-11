@@ -1,22 +1,43 @@
 /**
- * Macra Food — Pin Delivery Spot (Screen 2)
- * Interactive vector map representation allowing customers to fine-tune their delivery pin.
+ * Macra Food — Pin Delivery Spot (Screen 2 - Zepto-Style Precision)
+ *
+ * Features:
+ * - Fixed central pin with animated spring lift on drag and drop on release
+ * - Opens at high precision zoom (18.5) showing building footprints and gates
+ * - Real Google Maps roadmap tiles with building footprints
+ * - Tooltip over the pin: "Order will be delivered here. Place the pin at your exact location"
+ * - Blue dot with GPS accuracy circle + floating re-center button
+ * - Google Places autocomplete search bar (India only, 300ms debounce) that moves the map
+ * - Reverse-geocoding only on map idle (500ms debounce) directly driving the address
+ * - Delivery zone point-in-polygon verification; disables Confirm button if outside coverage
+ * - Standardized output: { latitude, longitude, formattedAddress, area, city, pincode, placeId, accuracyMeters }
  */
 
-import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Pressable, Dimensions } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  View,
+  StyleSheet,
+  Pressable,
+  Dimensions,
+  TextInput,
+  ScrollView,
+  Keyboard,
+  Animated,
+  Platform,
+} from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { colors, spacing, radius } from '../theme';
+import { colors, spacing, radius, shadows, typography } from '../theme';
 import {
   ScreenContainer,
   AppText,
   AppIcon,
   PrimaryButton,
-  SecondaryButton,
   LoadingIndicator,
   RealMapView,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
+import zoneService from '../services/zone';
+import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -32,38 +53,111 @@ export default function PinDeliverySpotScreen() {
   const [longitude, setLongitude] = useState(
     params.lng ? parseFloat(params.lng) : 78.3915
   );
+
   const [resolvedAddress, setResolvedAddress] = useState({
     area: params.area || 'Madhapur',
-    street: params.addressLine || 'Image Gardens Road, VIP Hills',
+    street: params.addressLine || 'Loading doorstep address...',
     city: 'Hyderabad',
     pincode: '500081',
-    fullFormattedAddress: `${params.addressLine || 'Image Gardens Road'}, ${params.area || 'Madhapur'}, Hyderabad`,
+    fullFormattedAddress: params.addressLine || 'Hyderabad, Telangana',
+    placeId: params.placeId || `loc_${Date.now()}`,
   });
-  const [isResolving, setIsResolving] = useState(false);
-  const debounceTimerRef = useRef(null);
 
-  // Clear debounce timer on unmount
+  const [isResolving, setIsResolving] = useState(false);
+  const [isMapDragging, setIsMapDragging] = useState(false);
+
+  // Active service zones & coverage verification
+  const [activeZones, setActiveZones] = useState([]);
+  const [zoneStatus, setZoneStatus] = useState({
+    isServiceable: true,
+    zone: null,
+    kitchenName: 'Macra Cloud Kitchen',
+    deliveryFee: 35,
+    etaMinutes: 25,
+    message: '',
+  });
+
+  // User's actual device hardware GPS for blue dot and accuracy circle
+  const [userGps, setUserGps] = useState(null);
+
+  // Google Places Search Bar state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
+  const debounceTimerRef = useRef(null);
+  const searchDebounceRef = useRef(null);
+
+  // 1. Fetch initial device GPS coordinates for blue accuracy circle
+  useEffect(() => {
+    (async () => {
+      try {
+        const gpsRes = await realTimeLocationService.getCurrentPosition();
+        if (gpsRes.success && gpsRes.coords) {
+          setUserGps({
+            latitude: gpsRes.coords.latitude,
+            longitude: gpsRes.coords.longitude,
+            accuracyMeters: gpsRes.coords.accuracy || 20,
+          });
+        }
+      } catch (_) {}
+    })();
+  }, []);
+
+  // 2. Load active delivery zone polygons from ZoneService
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await zoneService.getActiveZones();
+        if (res.success && res.zones) {
+          setActiveZones(res.zones);
+        }
+      } catch (_) {}
+    })();
+  }, []);
+
+  // 3. Clear timers on unmount
   useEffect(() => {
     return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     };
   }, []);
 
-  const reverseGeocode = async (lat, lng) => {
+  // 4. Reverse Geocode & Zone Validation on Idle
+  const reverseGeocodeAndValidateZone = useCallback(async (lat, lng) => {
     try {
       setIsResolving(true);
+
+      // A) Reverse Geocode coordinates to address
       const res = await locationRepository.reverseGeocodePin(lat, lng);
       if (res.success && res.address) {
         setResolvedAddress(res.address);
       }
+
+      // B) Point-in-polygon delivery zone verification
+      const zoneCheck = await zoneService.validateLocationInZone(lat, lng);
+      setZoneStatus({
+        isServiceable: zoneCheck.isServiceable,
+        zone: zoneCheck.zone || null,
+        kitchenName: zoneCheck.kitchenName || 'Macra Cloud Kitchen',
+        deliveryFee: zoneCheck.deliveryFee || 35,
+        etaMinutes: zoneCheck.etaMinutes || 25,
+        message: zoneCheck.message || '',
+      });
+    } catch (_) {
     } finally {
       setIsResolving(false);
     }
-  };
+  }, []);
 
-  // Debounced map drag handler to prevent UI buffering during active pan
+  // Run initial reverse geocode on screen entry
+  useEffect(() => {
+    reverseGeocodeAndValidateZone(latitude, longitude);
+  }, []);
+
+  // 5. Map Drag Handlers (Zepto style: 500ms debounce on drag end)
   const handleLocationChange = (newLat, newLng) => {
     setLatitude(newLat);
     setLongitude(newLng);
@@ -72,22 +166,54 @@ export default function PinDeliverySpotScreen() {
       clearTimeout(debounceTimerRef.current);
     }
     debounceTimerRef.current = setTimeout(() => {
-      reverseGeocode(newLat, newLng);
-    }, 350);
+      reverseGeocodeAndValidateZone(newLat, newLng);
+    }, 500);
   };
 
-  // Offset coordinates when panning via nudge buttons
-  const handleNudgePin = (deltaLat, deltaLng) => {
-    const newLat = Number((latitude + deltaLat).toFixed(4));
-    const newLng = Number((longitude + deltaLng).toFixed(4));
+  // 6. Google Places Search Query Handler (300ms debounce)
+  const handleSearchChange = (text) => {
+    setSearchQuery(text);
+
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+    }
+
+    if (!text || text.trim().length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    searchDebounceRef.current = setTimeout(async () => {
+      try {
+        const res = await locationRepository.searchLocations(text);
+        if (res.success && res.locations) {
+          setSearchResults(res.locations);
+        }
+      } catch (_) {
+        setSearchResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+  };
+
+  const handleSelectSearchResult = (loc) => {
+    Keyboard.dismiss();
+    setSearchQuery('');
+    setSearchResults([]);
+    setIsSearchFocused(false);
+
+    const newLat = loc.latitude || 17.4483;
+    const newLng = loc.longitude || 78.3915;
+
     setLatitude(newLat);
     setLongitude(newLng);
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    reverseGeocode(newLat, newLng);
+    reverseGeocodeAndValidateZone(newLat, newLng);
   };
 
+  // 7. Re-center to fresh hardware GPS fix
   const handleRecenterCurrentGps = async () => {
     try {
       setIsResolving(true);
@@ -97,7 +223,12 @@ export default function PinDeliverySpotScreen() {
         const newLng = res.location.longitude;
         setLatitude(newLat);
         setLongitude(newLng);
-        reverseGeocode(newLat, newLng);
+        setUserGps({
+          latitude: newLat,
+          longitude: newLng,
+          accuracyMeters: 15,
+        });
+        reverseGeocodeAndValidateZone(newLat, newLng);
       }
     } catch (_) {}
     finally {
@@ -105,27 +236,28 @@ export default function PinDeliverySpotScreen() {
     }
   };
 
+  // 8. Confirm Pin and Proceed
   const handleConfirmPin = () => {
-    // Preserve scenario flags if passed from area list
-    const isKitchenBusy = params.isKitchenBusy === 'true';
-    const isServiceable = params.isServiceable !== 'false';
+    if (!zoneStatus.isServiceable || isResolving) return;
 
     const confirmedLocation = {
       id: params.id || `pin_${Date.now()}`,
-      label: resolvedAddress.street,
-      addressLine: resolvedAddress.fullFormattedAddress,
-      area: resolvedAddress.area,
-      city: 'Hyderabad',
-      pincode: resolvedAddress.pincode,
       latitude,
       longitude,
-      isKitchenBusy,
-      isServiceable,
+      formattedAddress: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
+      area: resolvedAddress.area || 'Hyderabad',
+      city: resolvedAddress.city || 'Hyderabad',
+      pincode: resolvedAddress.pincode || '500081',
+      placeId: resolvedAddress.placeId || `loc_${Date.now()}`,
+      accuracyMeters: userGps?.accuracyMeters || 15,
+      isKitchenBusy: params.isKitchenBusy === 'true',
+      isServiceable: zoneStatus.isServiceable,
+      kitchenName: zoneStatus.kitchenName,
     };
 
     setSelectedLocation(confirmedLocation);
 
-    // Proceed to Complete Address
+    // Proceed to Complete Address Details
     router.push({
       pathname: '/location-complete',
       params: {
@@ -134,11 +266,16 @@ export default function PinDeliverySpotScreen() {
         area: resolvedAddress.area,
         street: resolvedAddress.street,
         pincode: resolvedAddress.pincode,
-        isKitchenBusy: isKitchenBusy ? 'true' : 'false',
-        isServiceable: isServiceable ? 'true' : 'false',
+        formattedAddress: resolvedAddress.fullFormattedAddress,
+        placeId: resolvedAddress.placeId,
+        accuracyMeters: (userGps?.accuracyMeters || 15).toString(),
+        isKitchenBusy: params.isKitchenBusy === 'true' ? 'true' : 'false',
+        isServiceable: zoneStatus.isServiceable ? 'true' : 'false',
       },
     });
   };
+
+  const isConfirmDisabled = isResolving || !zoneStatus.isServiceable || !resolvedAddress?.street;
 
   return (
     <ScreenContainer
@@ -149,6 +286,8 @@ export default function PinDeliverySpotScreen() {
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/location'))}
             style={styles.backButton}
+            hitSlop={8}
+            accessibilityLabel="Back"
           >
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
@@ -163,31 +302,117 @@ export default function PinDeliverySpotScreen() {
         </View>
       }
     >
-      {/* Real Interactive Location Map */}
+      {/* Search Bar with Google Places Autocomplete */}
+      <View style={styles.searchBarWrapper}>
+        <View style={styles.searchBarPill}>
+          <AppIcon name="search" size={16} color={colors.textSecondary} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={handleSearchChange}
+            onFocus={() => setIsSearchFocused(true)}
+            placeholder="Search society, building, or area in Hyderabad..."
+            placeholderTextColor="#8C9389"
+            style={styles.searchInput}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => handleSearchChange('')} hitSlop={8}>
+              <AppIcon name="x" size={16} color={colors.textSecondary} />
+            </Pressable>
+          )}
+        </View>
+
+        {/* Autocomplete Dropdown Suggestions */}
+        {isSearchFocused && searchResults.length > 0 && (
+          <View style={styles.searchResultsDropdown}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              style={{ maxHeight: 210 }}
+            >
+              {searchResults.map((item, idx) => (
+                <Pressable
+                  key={item.id || idx}
+                  onPress={() => handleSelectSearchResult(item)}
+                  style={({ pressed }) => [
+                    styles.searchResultRow,
+                    pressed && { backgroundColor: '#F3F5EE' },
+                  ]}
+                >
+                  <View style={styles.searchPinIcon}>
+                    <AppIcon name="map-pin" size={14} color={colors.primary} />
+                  </View>
+                  <View style={styles.searchResultTextWrap}>
+                    <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+                      {item.label}
+                    </AppText>
+                    <AppText variant="tiny" color={colors.textSecondary} numberOfLines={1}>
+                      {item.addressLine || item.area}
+                    </AppText>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+
+      {/* Real High-Precision Interactive Map */}
       <View style={styles.mapCanvas}>
         <RealMapView
           latitude={latitude}
           longitude={longitude}
+          zoom={18.5}
+          userGps={userGps}
+          zones={activeZones}
           onLocationChange={handleLocationChange}
+          onDragStateChange={setIsMapDragging}
           onRecenterGps={handleRecenterCurrentGps}
           isResolving={isResolving}
+          tooltipTitle="Order will be delivered here"
+          tooltipSubtitle="Place the pin at your exact location"
         />
       </View>
+
+      {/* Unserviceable Warning Banner if Outside Coverage */}
+      {!zoneStatus.isServiceable && (
+        <View style={styles.uncoveredBanner}>
+          <AppIcon name="alert" size={16} color="#DC2626" />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <AppText variant="caption" weight="bold" color="#DC2626">
+              We don't deliver here yet
+            </AppText>
+            <AppText variant="tiny" color="#991B1B">
+              Please adjust your pin to an active Hyderabad cloud kitchen delivery zone.
+            </AppText>
+          </View>
+        </View>
+      )}
 
       {/* Pinned Location Bottom Card */}
       <View style={styles.bottomCard}>
         <View style={styles.dragPill} />
 
         <View style={styles.addressInfoRow}>
-          <View style={styles.spotIconCircle}>
-            <AppIcon name="map-pin" size={20} color={colors.accent} />
+          <View
+            style={[
+              styles.spotIconCircle,
+              !zoneStatus.isServiceable && styles.spotIconCircleUncovered,
+            ]}
+          >
+            <AppIcon
+              name={zoneStatus.isServiceable ? 'map-pin' : 'alert'}
+              size={20}
+              color={zoneStatus.isServiceable ? colors.primary : '#DC2626'}
+            />
           </View>
           <View style={styles.addressTextContent}>
             <View style={styles.areaTitleRow}>
               <AppText variant="body" weight="heavy" color={colors.forestGreen}>
-                {resolvedAddress.area}
+                {resolvedAddress.area || 'Hyderabad'}
               </AppText>
-              {isResolving && <LoadingIndicator size="small" color={colors.forestGreen} />}
+              {isResolving && <LoadingIndicator size="small" color={colors.primary} />}
             </View>
             <AppText variant="caption" color={colors.textPrimary} numberOfLines={2}>
               {resolvedAddress.street}
@@ -198,12 +423,29 @@ export default function PinDeliverySpotScreen() {
           </View>
         </View>
 
+        {/* Assigned Kitchen Pill */}
+        {zoneStatus.isServiceable && zoneStatus.kitchenName && (
+          <View style={styles.kitchenBadgeRow}>
+            <AppIcon name="check" size={12} color="#16A34A" />
+            <AppText variant="tiny" color="#15803D" style={{ marginLeft: 5 }}>
+              Fulfilled by <AppText variant="tiny" weight="bold" color="#15803D">{zoneStatus.kitchenName}</AppText> • ~{zoneStatus.etaMinutes} mins
+            </AppText>
+          </View>
+        )}
+
         <View style={styles.ctaRow}>
           <PrimaryButton
-            title="Confirm Delivery Spot"
+            title={
+              isResolving
+                ? 'Locating Doorstep...'
+                : !zoneStatus.isServiceable
+                ? "Can't Deliver Outside Zone"
+                : 'Confirm Delivery Spot'
+            }
             onPress={handleConfirmPin}
+            disabled={isConfirmDisabled}
             size="large"
-            style={styles.confirmBtn}
+            style={[styles.confirmBtn, isConfirmDisabled && styles.confirmBtnDisabled]}
           />
         </View>
       </View>
@@ -236,221 +478,133 @@ const styles = StyleSheet.create({
   headerTitles: {
     flex: 1,
   },
-  mapCanvas: {
-    flex: 1,
-    backgroundColor: '#EAEFE9', // Subtle earthy map canvas
-    position: 'relative',
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  mapParkBlock: {
-    position: 'absolute',
-    top: 20,
-    left: 20,
-    width: 140,
-    height: 120,
-    backgroundColor: '#D1E7DD',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: '#B8DACD',
-  },
-  mapWaterBody: {
+  searchBarWrapper: {
     position: 'absolute',
     top: 60,
-    right: -20,
-    width: 130,
-    height: 140,
-    backgroundColor: '#DBEAFE',
-    borderRadius: 65,
+    left: 16,
+    right: 16,
+    zIndex: 25,
+  },
+  searchBarPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: 'rgba(0,0,0,0.08)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+    elevation: 6,
   },
-  mapRoadHorizontal1: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 150,
-    height: 16,
+  searchInput: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 13,
+    color: colors.textPrimary,
+    fontFamily: typography.fontFamily,
+  },
+  searchResultsDropdown: {
     backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#D1D5DB',
+    borderRadius: 14,
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: '#E8ECEF',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 8,
+    overflow: 'hidden',
   },
-  mapRoadHorizontal2: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 90,
-    height: 14,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#D1D5DB',
+  searchResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#EEF2F6',
   },
-  mapRoadVertical1: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 170,
-    width: 18,
-    backgroundColor: '#FFFFFF',
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  mapRoadVertical2: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: 70,
-    width: 12,
-    backgroundColor: '#FFFFFF',
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  landmarkTag: {
-    position: 'absolute',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.sm,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  deliveryRadiusRing: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 2,
-    borderColor: 'rgba(27, 67, 50, 0.25)',
-    backgroundColor: 'rgba(216, 243, 220, 0.25)',
-  },
-  pinCenterContainer: {
+  searchPinIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFEBF3',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 28, // Offset center to pin tip
+    marginRight: 10,
   },
-  pinPulseRing: {
+  searchResultTextWrap: {
+    flex: 1,
+  },
+  mapCanvas: {
+    flex: 1,
+    backgroundColor: '#E8ECEF',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  uncoveredBanner: {
     position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(27, 67, 50, 0.15)',
-  },
-  pinHead: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.forestGreen,
-    justifyContent: 'center',
+    bottom: 185,
+    left: 16,
+    right: 16,
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    shadowColor: '#000',
+    zIndex: 20,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.12,
     shadowRadius: 4,
     elevation: 4,
   },
-  pinInnerWhite: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#FFFFFF',
-  },
-  pinStem: {
-    width: 3,
-    height: 14,
-    backgroundColor: colors.forestGreen,
-  },
-  pinShadow: {
-    width: 14,
-    height: 5,
-    borderRadius: 7,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    marginTop: 2,
-  },
-  coordsBadge: {
-    position: 'absolute',
-    top: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.sageGreenMedium,
-  },
-  nudgeContainer: {
-    position: 'absolute',
-    right: 16,
-    bottom: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    padding: spacing.xs,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  nudgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 2,
-  },
-  nudgeButton: {
-    width: 34,
-    height: 34,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-    borderRadius: radius.sm,
-    margin: 2,
-  },
-  nudgeCenter: {
-    backgroundColor: colors.sageGreenLight,
-  },
   bottomCard: {
-    backgroundColor: colors.cardBackground,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 8,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+    borderTopWidth: 1,
+    borderTopColor: '#EBEFEB',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 20,
   },
   dragPill: {
-    width: 40,
+    width: 36,
     height: 4,
+    backgroundColor: '#D1D5DB',
     borderRadius: 2,
-    backgroundColor: colors.borderLight,
     alignSelf: 'center',
-    marginBottom: spacing.md,
+    marginBottom: 12,
   },
   addressInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: 10,
   },
   spotIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.sageGreenLight,
+    backgroundColor: '#FFEBF3',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.md,
+    marginRight: 12,
+  },
+  spotIconCircleUncovered: {
+    backgroundColor: '#FEE2E2',
   },
   addressTextContent: {
     flex: 1,
@@ -458,14 +612,27 @@ const styles = StyleSheet.create({
   areaTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 2,
   },
+  kitchenBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#DCFCE7',
+  },
   ctaRow: {
-    marginTop: spacing.xs,
+    marginTop: 4,
   },
   confirmBtn: {
-    marginBottom: spacing.xs,
+    width: '100%',
+  },
+  confirmBtnDisabled: {
+    opacity: 0.55,
   },
 });
-

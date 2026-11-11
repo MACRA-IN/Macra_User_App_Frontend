@@ -12,3 +12,4 @@ export const authService = ENV.useMocks ? mockAuthService : realAuthService;
 export * from './authServiceInterface';
 export { mockAuthService, realAuthService };
 export default authService;
+

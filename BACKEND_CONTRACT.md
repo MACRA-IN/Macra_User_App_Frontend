@@ -380,3 +380,4 @@ Backend must dispatch FCM messages using this schema to ensure proper routing in
 | `KITCHEN_BUSY` | 503 | Cloud kitchen has temporarily halted new orders due to peak load. |
 | `PRICE_MISMATCH` | 409 | Menu item prices changed between cart view and checkout. |
 | `PAYMENT_FAILED` | 402 | Gateway payment intent authorization declined. |
+

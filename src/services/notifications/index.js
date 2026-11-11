@@ -20,3 +20,4 @@ if (legacyNotificationService) {
 export * from './notificationServiceInterface';
 export { mockNotificationService, realNotificationService };
 export default notificationService;
+

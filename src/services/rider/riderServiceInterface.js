@@ -41,3 +41,4 @@ export class RiderServiceInterface {
     throw new Error('Method not implemented.');
   }
 }
+

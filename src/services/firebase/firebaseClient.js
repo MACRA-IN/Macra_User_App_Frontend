@@ -28,3 +28,4 @@ try {
 
 export { firebaseApp, firestoreDb, firebaseAuth };
 export default firebaseApp;
+

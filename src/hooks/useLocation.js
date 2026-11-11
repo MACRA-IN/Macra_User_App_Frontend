@@ -80,3 +80,4 @@ export function useLocation(autoFetch = false) {
 }
 
 export default useLocation;
+

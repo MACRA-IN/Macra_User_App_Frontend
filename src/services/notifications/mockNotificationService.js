@@ -91,3 +91,4 @@ export class MockNotificationService extends NotificationServiceInterface {
 }
 
 export default new MockNotificationService();
+

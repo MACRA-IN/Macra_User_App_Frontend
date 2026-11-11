@@ -1,12 +1,18 @@
 /**
- * RealMapView Component
- * Real-time interactive map with live Google Maps tiles for iOS, Android, and Web.
- * Renders authentic Google Maps street layouts, landmarks, buildings, and roads.
- * Ultra-fast CDN loading, zero buffering, and smooth touch gestures.
+ * RealMapView Component (Zepto-style High Precision Google Maps View)
+ *
+ * Features:
+ * 1. Fixed central pin with animated spring lift & drop on map drag
+ * 2. High-precision zoom (default 18.5, range 18-20) for building footprints and gates
+ * 3. Authentic Google Maps roadmap tiles with building layouts
+ * 4. Zepto-style floating delivery tooltip over the pin
+ * 5. Device GPS blue dot with live accuracy radius circle
+ * 6. Semi-transparent delivery zone polygons overlay
+ * 7. 60fps gesture handling with zero infinite re-render feedback loops
  */
 
 import React, { useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, Platform, Pressable, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Platform, Pressable, ActivityIndicator, Animated } from 'react-native';
 import colors from '../../theme/colors';
 import AppIcon from './AppIcon';
 import AppText from './AppText';
@@ -24,18 +30,51 @@ if (Platform.OS !== 'web') {
 export default function RealMapView({
   latitude = 17.4483,
   longitude = 78.3915,
-  zoom = 16,
+  zoom = 18.5,
+  userGps = null,
+  zones = [],
   onLocationChange,
+  onDragStateChange,
   style,
   interactive = true,
   onRecenterGps,
   isResolving = false,
+  tooltipTitle = 'Order will be delivered here',
+  tooltipSubtitle = 'Place the pin at your exact location',
 }) {
   const webViewRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const isInternalMoveRef = useRef(false);
 
-  // Generate Google Maps HTML embedded with Leaflet engine and official Google tile services
+  // Pin Lift & Drop Spring Animation
+  const pinLiftAnim = useRef(new Animated.Value(0)).current; // 0 = dropped, 1 = lifted
+
+  const handleDragStart = () => {
+    onDragStateChange?.(true);
+    Animated.spring(pinLiftAnim, {
+      toValue: 1,
+      friction: 6,
+      tension: 90,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handleDragEnd = (newLat, newLng) => {
+    onDragStateChange?.(false);
+    Animated.spring(pinLiftAnim, {
+      toValue: 0,
+      friction: 5,
+      tension: 80,
+      useNativeDriver: true,
+    }).start();
+
+    if (onLocationChange) {
+      isInternalMoveRef.current = true;
+      onLocationChange(newLat, newLng);
+    }
+  };
+
+  // Google Maps Leaflet Embed Template
   const googleMapHtml = `
 <!DOCTYPE html>
 <html>
@@ -49,6 +88,38 @@ export default function RealMapView({
     .leaflet-control-attribution { display: none !important; }
     .leaflet-control-zoom { display: none !important; }
 
+    /* GPS Blue Dot Pulse Animation */
+    .gps-marker-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+    }
+    .gps-pulse {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      background: rgba(66, 133, 244, 0.35);
+      animation: pulse 2s infinite ease-out;
+    }
+    .gps-dot {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      background: #4285F4;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
     /* Google Branding Watermark */
     .g-brand-badge {
       position: absolute;
@@ -56,12 +127,12 @@ export default function RealMapView({
       bottom: 8px;
       z-index: 1000;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.4px;
       pointer-events: none;
       user-select: none;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       padding: 3px 8px;
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0,0,0,0.18);
@@ -73,7 +144,6 @@ export default function RealMapView({
     .g-yellow { color: #FBBC05; }
     .g-green { color: #34A853; }
 
-    /* Google Legal Notice */
     .g-legal-badge {
       position: absolute;
       right: 8px;
@@ -94,7 +164,6 @@ export default function RealMapView({
 <body>
   <div id="map"></div>
 
-  <!-- Google Maps Watermark & Legal Info -->
   <div class="g-brand-badge">
     <span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span>
     <span style="font-size: 10px; font-weight: 500; color: #5F6368; margin-left: 5px;">Maps</span>
@@ -108,6 +177,8 @@ export default function RealMapView({
     var map = L.map('map', {
       center: [${latitude}, ${longitude}],
       zoom: ${zoom},
+      minZoom: 14,
+      maxZoom: 20,
       zoomControl: false,
       attributionControl: false,
       dragging: ${interactive},
@@ -116,8 +187,7 @@ export default function RealMapView({
       doubleClickZoom: ${interactive}
     });
 
-    // High performance Google Maps roadmap tiles
-    // Served across globally distributed Google CDN edge servers (mt0-mt3)
+    // High resolution Google Maps roadmap tiles
     L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
       maxZoom: 20,
       subdomains: ['0', '1', '2', '3'],
@@ -126,33 +196,87 @@ export default function RealMapView({
       updateWhenZooming: false
     }).addTo(map);
 
-    // Notify React Native on pan/drag end
+    // Draw active delivery zone polygons
+    var activeZones = ${JSON.stringify(zones || [])};
+    activeZones.forEach(function(zone) {
+      if (zone.polygonCoordinates && zone.polygonCoordinates.length >= 3) {
+        // Leaflet expects [lat, lng] pairs (GeoJSON has [lng, lat])
+        var latLngs = zone.polygonCoordinates.map(function(c) {
+          return [c[1], c[0]];
+        });
+        L.polygon(latLngs, {
+          color: '#B8004A',
+          weight: 2,
+          fillColor: '#FF2B85',
+          fillOpacity: 0.08,
+          dashArray: '5, 5'
+        }).addTo(map);
+      }
+    });
+
+    // GPS blue dot marker and accuracy circle
+    var gpsMarker = null;
+    var gpsCircle = null;
+
+    function renderGps(lat, lng, acc) {
+      if (gpsMarker) map.removeLayer(gpsMarker);
+      if (gpsCircle) map.removeLayer(gpsCircle);
+
+      gpsCircle = L.circle([lat, lng], {
+        radius: acc || 25,
+        color: '#4285F4',
+        fillColor: '#4285F4',
+        fillOpacity: 0.12,
+        weight: 1.5
+      }).addTo(map);
+
+      var dotIcon = L.divIcon({
+        className: 'custom-gps-icon',
+        html: '<div class="gps-marker-wrap"><div class="gps-pulse"></div><div class="gps-dot"></div></div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+      gpsMarker = L.marker([lat, lng], { icon: dotIcon }).addTo(map);
+    }
+
+    ${userGps ? `renderGps(${userGps.latitude}, ${userGps.longitude}, ${userGps.accuracyMeters || 20});` : ''}
+
+    // Drag / Pan Detection for Zepto-style pin lift & drop
+    map.on('movestart', function() {
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'dragStart' }));
+      }
+    });
+
     map.on('moveend', function() {
       var center = map.getCenter();
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
-          type: 'centerChange',
+          type: 'dragEnd',
           latitude: center.lat,
           longitude: center.lng
         }));
       }
     });
 
-    // Tap to center map
+    // Tap to center
     map.on('click', function(e) {
-      map.panTo(e.latlng, { animate: true, duration: 0.6 });
+      map.panTo(e.latlng, { animate: true, duration: 0.5 });
     });
 
-    window.updateCenter = function(lat, lng) {
-      map.panTo([lat, lng], { animate: true, duration: 0.8 });
+    window.updateCenter = function(lat, lng, newZoom) {
+      map.setView([lat, lng], newZoom || ${zoom}, { animate: true, duration: 0.8 });
+    };
+
+    window.updateGps = function(lat, lng, acc) {
+      renderGps(lat, lng, acc);
     };
   </script>
 </body>
 </html>
   `;
 
-  // Update map center ONLY when coordinate changes originate from outside (e.g. GPS re-center button)
-  // This prevents the infinite feedback loop and jitter when the user is dragging the map.
+  // External coordinate updates (e.g. search select or GPS recenter)
   useEffect(() => {
     if (isInternalMoveRef.current) {
       isInternalMoveRef.current = false;
@@ -161,22 +285,51 @@ export default function RealMapView({
     if (webViewRef.current && NativeWebView) {
       webViewRef.current.injectJavaScript(`
         if (window.updateCenter) {
-          window.updateCenter(${latitude}, ${longitude});
+          window.updateCenter(${latitude}, ${longitude}, ${zoom});
         }
         true;
       `);
     }
-  }, [latitude, longitude]);
+  }, [latitude, longitude, zoom]);
+
+  // External GPS location updates
+  useEffect(() => {
+    if (userGps && webViewRef.current && NativeWebView) {
+      webViewRef.current.injectJavaScript(`
+        if (window.updateGps) {
+          window.updateGps(${userGps.latitude}, ${userGps.longitude}, ${userGps.accuracyMeters || 20});
+        }
+        true;
+      `);
+    }
+  }, [userGps]);
 
   const handleMessage = (event) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'centerChange' && onLocationChange) {
-        isInternalMoveRef.current = true;
-        onLocationChange(data.latitude, data.longitude);
+      if (data.type === 'dragStart') {
+        handleDragStart();
+      } else if (data.type === 'dragEnd') {
+        handleDragEnd(data.latitude, data.longitude);
       }
     } catch (_) {}
   };
+
+  // Animated interpolations for pin lift & drop
+  const pinTranslateY = pinLiftAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -18],
+  });
+
+  const pinShadowScale = pinLiftAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0.65],
+  });
+
+  const pinShadowOpacity = pinLiftAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.35, 0.15],
+  });
 
   return (
     <View style={[styles.container, style]}>
@@ -208,14 +361,51 @@ export default function RealMapView({
         <View style={styles.fallbackTile} />
       )}
 
-      {/* Floating Center Pin & Pulse Ripple (Stationary at screen center while map moves below) */}
+      {/* Zepto-Style Fixed Central Pin & Floating Tooltip */}
       <View style={styles.centerPinAnchor} pointerEvents="none">
-        <View style={styles.pulseRing} />
-        <View style={styles.pinShadow} />
-        <View style={styles.pinBody}>
-          <View style={styles.pinInnerDot} />
-        </View>
-        <View style={styles.pinPoint} />
+        {/* Floating Tooltip Bubble */}
+        <Animated.View
+          style={[
+            styles.pinTooltip,
+            {
+              transform: [{ translateY: pinTranslateY }],
+            },
+          ]}
+        >
+          <AppText variant="tiny" weight="heavy" color="#FFFFFF" style={styles.tooltipTitleText}>
+            {tooltipTitle}
+          </AppText>
+          <AppText variant="tiny" color="rgba(255,255,255,0.88)" style={styles.tooltipSubText}>
+            {tooltipSubtitle}
+          </AppText>
+          <View style={styles.tooltipArrow} />
+        </Animated.View>
+
+        {/* Animated Pin Shadow (shrinks when pin lifts) */}
+        <Animated.View
+          style={[
+            styles.pinShadow,
+            {
+              transform: [{ scale: pinShadowScale }],
+              opacity: pinShadowOpacity,
+            },
+          ]}
+        />
+
+        {/* Animated Pin Marker Body (lifts up on drag, bounces down on release) */}
+        <Animated.View
+          style={[
+            styles.pinAnimatedWrap,
+            {
+              transform: [{ translateY: pinTranslateY }],
+            },
+          ]}
+        >
+          <View style={styles.pinBody}>
+            <View style={styles.pinInnerDot} />
+          </View>
+          <View style={styles.pinPoint} />
+        </Animated.View>
       </View>
 
       {/* Current Coordinates Badge */}
@@ -246,7 +436,7 @@ export default function RealMapView({
         <View style={styles.resolvingBadge}>
           <ActivityIndicator size="small" color={colors.primary} />
           <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={{ marginLeft: 6 }}>
-            Updating address...
+            Locating doorstep...
           </AppText>
         </View>
       )}
@@ -274,34 +464,65 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: '50%',
     left: '50%',
-    marginLeft: -16,
-    marginTop: -36,
+    marginLeft: -100,
+    marginTop: -80,
+    width: 200,
+    height: 90,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     zIndex: 10,
   },
-  pulseRing: {
+  pinTooltip: {
+    backgroundColor: 'rgba(20, 20, 24, 0.92)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 8,
+    position: 'relative',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 6,
+  },
+  tooltipTitleText: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  tooltipSubText: {
+    fontSize: 9,
+    lineHeight: 12,
+    marginTop: 1,
+  },
+  tooltipArrow: {
     position: 'absolute',
-    bottom: -6,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(184, 0, 74, 0.15)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(184, 0, 74, 0.35)',
+    bottom: -5,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderTopWidth: 5,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: 'rgba(20, 20, 24, 0.92)',
+  },
+  pinAnimatedWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pinShadow: {
     position: 'absolute',
-    bottom: 0,
+    bottom: 2,
     width: 14,
     height: 6,
     borderRadius: 3,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
   pinBody: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -320,21 +541,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   pinPoint: {
-    width: 3,
-    height: 8,
+    width: 3.5,
+    height: 9,
     backgroundColor: colors.primary,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
+    marginTop: -1,
   },
   coordPill: {
     position: 'absolute',
-    top: 14,
+    top: 64, // Positioned cleanly below the search bar
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(20, 20, 24, 0.85)',
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
@@ -349,9 +571,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 20,
     right: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -372,7 +594,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
