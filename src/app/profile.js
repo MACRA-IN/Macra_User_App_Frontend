@@ -46,19 +46,33 @@ export default function ProfileScreen() {
 
   const initialLetter = customer?.name ? customer.name[0].toUpperCase() : 'A';
 
+  const formatMaskedPhone = (phone) => {
+    if (!phone) return '+91 98****3210';
+    const clean = String(phone).replace(/\s+/g, '');
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length >= 10) {
+      const last10 = digits.slice(-10);
+      return `+91 ${last10.slice(0, 2)}****${last10.slice(-4)}`;
+    }
+    return phone;
+  };
+
   return (
     <ScreenContainer scrollable safeArea showBottomNav={false} contentContainerStyle={styles.container}>
       {/* Header Bar */}
       <View style={styles.topHeader}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={12} accessibilityLabel="Go back">
-          <AppIcon name="arrow-left" size={18} color={colors.primary} />
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <AppIcon name="arrow-left" size={20} color={colors.primary} />
         </Pressable>
         <AppText variant="h3" weight="bold" color={colors.primary}>
           My Account
         </AppText>
-        <Pressable onPress={() => router.push('/settings')} hitSlop={12} accessibilityLabel="Settings">
-          <AppIcon name="settings" size={20} color={colors.primary} />
-        </Pressable>
+        <View style={styles.headerSpacer} />
       </View>
 
       {/* Profile Header Section: Authenticated Member Card vs. Swiggy/Zomato Guest Card */}
@@ -80,7 +94,7 @@ export default function ProfileScreen() {
                   <AppIcon name="phone" size={13} color={colors.textSecondary} />
                 </View>
                 <AppText variant="bodySmall" color={colors.textSecondary}>
-                  {customer.phone || '+91 98765 43210'}
+                  {formatMaskedPhone(customer.phone)}
                 </AppText>
               </View>
               {customer.email ? (
@@ -107,10 +121,11 @@ export default function ProfileScreen() {
             <Pressable
               onPress={() => router.push('/profile-edit')}
               style={styles.editProfileBtn}
-              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Edit Profile"
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <AppIcon name="edit" size={11} color={colors.accent} />
+                <AppIcon name="edit" size={13} color={colors.accent} />
                 <AppText variant="caption" weight="bold" color={colors.accent}>
                   Edit Profile
                 </AppText>
@@ -130,7 +145,7 @@ export default function ProfileScreen() {
                 Your Profile
               </AppText>
               <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                Log in or sign up to view orders, saved addresses, and faster checkout
+                Log in or sign up to view orders and manage profile
               </AppText>
             </View>
           </View>
@@ -141,6 +156,8 @@ export default function ProfileScreen() {
               styles.guestLoginCtaBtn,
               pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
             ]}
+            accessibilityRole="button"
+            accessibilityLabel="Log In or Sign Up"
           >
             <AppText variant="bodySmall" weight="heavy" color="#FFFFFF">
               Log In / Sign Up
@@ -173,159 +190,158 @@ export default function ProfileScreen() {
         </AppText>
       </View>
 
-      {/* Group 1: Core Navigation */}
-      <View style={styles.menuGroup}>
-        <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.groupLabel}>
-          ACCOUNT SHORTCUTS
-        </AppText>
+      {/* Group 1: Core Navigation (Shown only for authenticated members) */}
+      {isLoggedIn && (
+        <View style={styles.menuGroup}>
+          <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.groupLabel}>
+            ACCOUNT SHORTCUTS
+          </AppText>
 
-        {/* Live Active Order Tracking Banner */}
-        {activeOrder && (
-          <Pressable
-            onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: activeOrder.id } })}
-            style={styles.activeOrderBanner}
-            accessibilityLabel="Track active delivery"
-          >
-            <View style={styles.activeOrderLeft}>
-              <View style={styles.livePulseDot} />
-              <View style={{ flex: 1 }}>
-                <View style={styles.liveTagRow}>
-                  <AppText variant="tiny" weight="heavy" color={colors.primary}>
-                    ORDER IN PROGRESS · {activeOrder.id}
+          {/* Live Active Order Tracking Banner */}
+          {activeOrder && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: activeOrder.id } })}
+              style={styles.activeOrderBanner}
+              accessibilityRole="button"
+              accessibilityLabel="Track active delivery"
+            >
+              <View style={styles.activeOrderLeft}>
+                <View style={styles.livePulseDot} />
+                <View style={{ flex: 1 }}>
+                  <View style={styles.liveTagRow}>
+                    <AppText variant="tiny" weight="heavy" color={colors.primary}>
+                      ORDER IN PROGRESS • {activeOrder.id}
+                    </AppText>
+                  </View>
+                  <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} style={{ marginTop: 2 }}>
+                    Rider picked up & en route (12 mins)
                   </AppText>
                 </View>
-                <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} style={{ marginTop: 2 }}>
-                  Rider picked up & en route (12 mins)
+              </View>
+              <View style={styles.trackLivePill}>
+                <AppText variant="tiny" weight="bold" color="#FFFFFF">
+                  Track Live
                 </AppText>
               </View>
-            </View>
-            <View style={styles.trackLivePill}>
-              <AppText variant="tiny" weight="bold" color="#FFFFFF">
-                Track Live →
-              </AppText>
-            </View>
-          </Pressable>
-        )}
+            </Pressable>
+          )}
 
-        <View style={styles.menuCard}>
-          <Pressable
-            onPress={() => (isLoggedIn ? router.push(activeOrder ? { pathname: '/order-tracking', params: { orderId: activeOrder.id } } : '/orders') : setShowAuthSheet(true))}
-            style={styles.menuRow}
-          >
-            <View style={styles.rowLeft}>
-              <View style={styles.menuIconBox}>
-                <AppIcon name="package" size={18} color={colors.accent} />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
-                  My Orders
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  {activeOrder
-                    ? '1 order currently on the way • Tap to track'
-                    : isLoggedIn
-                    ? 'Track live delivery & past orders'
-                    : 'Log in to view past orders'}
-                </AppText>
-              </View>
-            </View>
-            {activeOrder ? (
-              <View style={styles.trackingBadgePill}>
-                <AppText variant="tiny" weight="bold" color={colors.primary}>
-                  Live
-                </AppText>
-              </View>
-            ) : (
-              <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-            )}
-          </Pressable>
-
-          <View style={styles.divider} />
-
-          <Pressable
-            onPress={() => (isLoggedIn ? router.push('/addresses') : setShowAuthSheet(true))}
-            style={styles.menuRow}
-          >
-            <View style={styles.rowLeft}>
-              <View style={styles.menuIconBox}>
-                <AppIcon name="map-pin" size={18} color={colors.secondary} />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
-                  Saved Addresses
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  {isLoggedIn ? 'Home, Work, and delivery instructions' : 'Log in to manage delivery addresses'}
-                </AppText>
-              </View>
-            </View>
-            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-          </Pressable>
-
-          <View style={styles.divider} />
-
-          <Pressable onPress={() => router.push('/favourites')} style={styles.menuRow}>
-            <View style={styles.rowLeft}>
-              <View style={styles.menuIconBox}>
-                <AppIcon name="heart" size={18} color={colors.coral} />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
-                  Saved Favourites
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  Quick re-order your favorite dishes
-                </AppText>
-              </View>
-            </View>
-            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-          </Pressable>
-
-          <View style={styles.divider} />
-
-          <Pressable onPress={() => router.push('/notifications')} style={styles.menuRow}>
-            <View style={styles.rowLeft}>
-              <View style={styles.menuIconBox}>
-                <AppIcon name="bell" size={18} color={colors.primary} />
-              </View>
-              <View style={styles.menuTextContainer}>
-                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
-                  Notifications Centre
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  Order alerts, offers & status updates
-                </AppText>
-              </View>
-            </View>
-            <View style={styles.rowRight}>
-              {unreadCount > 0 && (
-                <View style={styles.unreadBadge}>
-                  <AppText variant="caption" weight="bold" color="#FFFFFF">
-                    {unreadCount}
+          <View style={styles.menuCard}>
+            <Pressable
+              onPress={() => router.push(activeOrder ? { pathname: '/order-tracking', params: { orderId: activeOrder.id } } : '/orders')}
+              style={styles.menuRow}
+              accessibilityRole="button"
+              accessibilityLabel="My Orders"
+            >
+              <View style={styles.rowLeft}>
+                <View style={styles.menuIconBox}>
+                  <AppIcon name="package" size={18} color={colors.accent} />
+                </View>
+                <View style={styles.menuTextContainer}>
+                  <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                    My Orders
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                    {activeOrder
+                      ? '1 order currently on the way • Tap to track'
+                      : 'Track live delivery & past orders'}
                   </AppText>
                 </View>
+              </View>
+              {activeOrder ? (
+                <View style={styles.trackingBadgePill}>
+                  <AppText variant="tiny" weight="bold" color={colors.primary}>
+                    Live
+                  </AppText>
+                </View>
+              ) : (
+                <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
               )}
-              <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-            </View>
-          </Pressable>
-        </View>
-      </View>
+            </Pressable>
 
-      {/* Group 2: Preferences & Help */}
+            <View style={styles.divider} />
+
+            <Pressable
+              onPress={() => router.push('/favourites')}
+              style={styles.menuRow}
+              accessibilityRole="button"
+              accessibilityLabel="Saved Favourites"
+            >
+              <View style={styles.rowLeft}>
+                <View style={styles.menuIconBox}>
+                  <AppIcon name="heart" size={18} color={colors.coral} />
+                </View>
+                <View style={styles.menuTextContainer}>
+                  <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                    Saved Favourites
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                    Quick re-order your favorite dishes
+                  </AppText>
+                </View>
+              </View>
+              <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+            </Pressable>
+
+            <View style={styles.divider} />
+
+            <Pressable
+              onPress={() => router.push('/notifications')}
+              style={styles.menuRow}
+              accessibilityRole="button"
+              accessibilityLabel="Notifications Centre"
+            >
+              <View style={styles.rowLeft}>
+                <View style={styles.menuIconBox}>
+                  <AppIcon name="bell" size={18} color={colors.primary} />
+                </View>
+                <View style={styles.menuTextContainer}>
+                  <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                    Notifications Centre
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                    Order alerts, offers & status updates
+                  </AppText>
+                </View>
+              </View>
+              <View style={styles.rowRight}>
+                {unreadCount > 0 && (
+                  <View style={styles.unreadBadge}>
+                    <AppText variant="caption" weight="bold" color="#FFFFFF">
+                      {unreadCount}
+                    </AppText>
+                  </View>
+                )}
+                <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {/* Group 2: Preferences & Support */}
       <View style={styles.menuGroup}>
         <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.groupLabel}>
           PREFERENCES & SUPPORT
         </AppText>
 
         <View style={styles.menuCard}>
-          <Pressable onPress={() => router.push('/notification-preferences')} style={styles.menuRow}>
+          <Pressable
+            onPress={() => router.push('/notification-preferences')}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Notification Preferences"
+          >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
-                <AppIcon name="settings" size={18} color={colors.secondary} />
+                <AppIcon name="sliders" size={18} color={colors.secondary} />
               </View>
               <View style={styles.menuTextContainer}>
                 <AppText variant="body" weight="semibold" color={colors.textPrimary}>
                   Notification Preferences
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                  Meal tracking, order SMS, and promo alerts
                 </AppText>
               </View>
             </View>
@@ -334,7 +350,35 @@ export default function ProfileScreen() {
 
           <View style={styles.divider} />
 
-          <Pressable onPress={() => router.push('/support')} style={styles.menuRow}>
+          <View style={styles.menuRow} accessibilityLabel="App Language: English (India)">
+            <View style={styles.rowLeft}>
+              <View style={styles.menuIconBox}>
+                <AppIcon name="globe" size={18} color={colors.secondary} />
+              </View>
+              <View style={styles.menuTextContainer}>
+                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                  App Language
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                  English (India)
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.langBadgePill}>
+              <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
+                DEFAULT
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <Pressable
+            onPress={() => router.push('/support')}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Help & Support Center"
+          >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
                 <AppIcon name="help-circle" size={18} color={colors.accent} />
@@ -360,7 +404,12 @@ export default function ProfileScreen() {
         </AppText>
 
         <View style={styles.menuCard}>
-          <Pressable onPress={() => router.push('/privacy')} style={styles.menuRow}>
+          <Pressable
+            onPress={() => router.push('/privacy')}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Privacy Policy"
+          >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
                 <AppIcon name="shield" size={18} color={colors.primary} />
@@ -376,7 +425,12 @@ export default function ProfileScreen() {
 
           <View style={styles.divider} />
 
-          <Pressable onPress={() => router.push('/terms')} style={styles.menuRow}>
+          <Pressable
+            onPress={() => router.push('/terms')}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Terms & Conditions"
+          >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
                 <AppIcon name="file-text" size={18} color={colors.secondary} />
@@ -399,6 +453,8 @@ export default function ProfileScreen() {
           onPress={() => setShowLogoutModal(true)}
           variant="outline"
           style={styles.logoutBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Log out of account"
         />
       )}
 
@@ -464,11 +520,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerSpacer: {
+    width: 48,
+    height: 48,
   },
   authPromptContainer: {
     flex: 1,
@@ -547,8 +607,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   editProfileBtn: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
   },
   kitchenBanner: {
     backgroundColor: colors.forestGreenSurface,
@@ -636,8 +698,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 52,
     paddingVertical: 14,
     paddingHorizontal: spacing.md,
+  },
+  langBadgePill: {
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
   },
   rowLeft: {
     flexDirection: 'row',
@@ -753,7 +824,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary,
-    paddingVertical: spacing.sm + 4,
+    minHeight: 48,
+    paddingVertical: 14,
     borderRadius: radius.lg,
     marginBottom: spacing.sm,
   },
