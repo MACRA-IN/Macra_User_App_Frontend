@@ -14,6 +14,7 @@ import {
   PrimaryButton,
   SecondaryButton,
   LoadingIndicator,
+  RealMapView,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
 import useCustomerStore from '../store/useCustomerStore';
@@ -57,6 +58,23 @@ export default function PinDeliverySpotScreen() {
         setResolvedAddress(res.address);
       }
     } finally {
+      setIsResolving(false);
+    }
+  };
+
+  const handleRecenterCurrentGps = async () => {
+    try {
+      setIsResolving(true);
+      const res = await locationRepository.detectCurrentLocation(true);
+      if (res.success && res.location) {
+        const newLat = res.location.latitude;
+        const newLng = res.location.longitude;
+        setLatitude(newLat);
+        setLongitude(newLng);
+        reverseGeocode(newLat, newLng);
+      }
+    } catch (_) {}
+    finally {
       setIsResolving(false);
     }
   };
@@ -119,103 +137,19 @@ export default function PinDeliverySpotScreen() {
         </View>
       }
     >
-      {/* Interactive Vector Map Canvas */}
+      {/* Real Interactive Location Map */}
       <View style={styles.mapCanvas}>
-        {/* Background Grid & Landmarks */}
-        <View style={styles.mapParkBlock} />
-        <View style={styles.mapWaterBody} />
-        <View style={styles.mapRoadHorizontal1} />
-        <View style={styles.mapRoadHorizontal2} />
-        <View style={styles.mapRoadVertical1} />
-        <View style={styles.mapRoadVertical2} />
-
-        {/* Map Landmark Labels */}
-        <View style={[styles.landmarkTag, { top: 30, left: 24 }]}>
-          <AppText variant="tiny" weight="bold" color={colors.primary}>
-            Mindspace IT Park
-          </AppText>
-        </View>
-        <View style={[styles.landmarkTag, { top: 75, right: 20 }]}>
-          <AppText variant="tiny" weight="bold" color="#1E3A8A">
-            Durgam Cheruvu Lake
-          </AppText>
-        </View>
-        <View style={[styles.landmarkTag, { bottom: 80, left: 30 }]}>
-          <AppText variant="tiny" weight="bold" color={colors.primary}>
-            Inorbit Mall
-          </AppText>
-        </View>
-
-        {/* Delivery Radius Ring */}
-        <View style={styles.deliveryRadiusRing} />
-
-        {/* Center Animated Delivery Pin Marker */}
-        <View style={styles.pinCenterContainer} pointerEvents="none">
-          <View style={styles.pinPulseRing} />
-          <View style={styles.pinHead}>
-            <View style={styles.pinInnerWhite} />
-          </View>
-          <View style={styles.pinStem} />
-          <View style={styles.pinShadow} />
-        </View>
-
-        {/* Coordinate Badge Overlay */}
-        <View style={styles.coordsBadge}>
-          <AppIcon name="navigation" size={10} color={colors.primary} />
-          <AppText variant="tiny" weight="medium" color={colors.primary} style={{ marginLeft: 4 }}>
-            {latitude.toFixed(4)}° N, {longitude.toFixed(4)}° E
-          </AppText>
-        </View>
-
-        {/* Pan Directional Controls (Mock Nudge Buttons) */}
-        <View style={styles.nudgeContainer}>
-          <Pressable
-            onPress={() => handleNudgePin(0.002, 0)}
-            style={styles.nudgeButton}
-          >
-            <AppText variant="caption" weight="bold">
-              ▲
-            </AppText>
-          </Pressable>
-          <View style={styles.nudgeRow}>
-            <Pressable
-              onPress={() => handleNudgePin(0, -0.002)}
-              style={styles.nudgeButton}
-            >
-              <AppText variant="caption" weight="bold">
-                ◀
-              </AppText>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setLatitude(17.4483);
-                setLongitude(78.3915);
-                reverseGeocode(17.4483, 78.3915);
-              }}
-              style={[styles.nudgeButton, styles.nudgeCenter]}
-            >
-              <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-                RESET
-              </AppText>
-            </Pressable>
-            <Pressable
-              onPress={() => handleNudgePin(0, 0.002)}
-              style={styles.nudgeButton}
-            >
-              <AppText variant="caption" weight="bold">
-                ▶
-              </AppText>
-            </Pressable>
-          </View>
-          <Pressable
-            onPress={() => handleNudgePin(-0.002, 0)}
-            style={styles.nudgeButton}
-          >
-            <AppText variant="caption" weight="bold">
-              ▼
-            </AppText>
-          </Pressable>
-        </View>
+        <RealMapView
+          latitude={latitude}
+          longitude={longitude}
+          onLocationChange={(newLat, newLng) => {
+            setLatitude(newLat);
+            setLongitude(newLng);
+            reverseGeocode(newLat, newLng);
+          }}
+          onRecenterGps={handleRecenterCurrentGps}
+          isResolving={isResolving}
+        />
       </View>
 
       {/* Pinned Location Bottom Card */}

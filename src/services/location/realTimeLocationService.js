@@ -165,3 +165,4 @@ export const realTimeLocationService = {
 };
 
 export default realTimeLocationService;
+

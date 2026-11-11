@@ -143,6 +143,25 @@ Module._load = function (request, parent, isMain) {
       modelName: 'Phone',
     };
   }
+  if (request === 'react-native-maps') {
+    const MockComp = (props) => props.children || null;
+    MockComp.Marker = (props) => props.children || null;
+    MockComp.Circle = () => null;
+    return {
+      default: MockComp,
+      MapView: MockComp,
+      Marker: MockComp,
+      Circle: () => null,
+      PROVIDER_GOOGLE: 'google',
+    };
+  }
+  if (request === 'react-native-webview') {
+    const MockWebView = (props) => null;
+    return {
+      default: MockWebView,
+      WebView: MockWebView,
+    };
+  }
   return originalLoad.apply(this, arguments);
 };
 

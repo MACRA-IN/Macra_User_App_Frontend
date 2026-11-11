@@ -20,6 +20,7 @@ export { default as StaggerContainer, StaggerItem } from './common/StaggerContai
 export { default as AuthSheet } from './common/AuthSheet';
 export { default as LottieBanner } from './common/LottieBanner';
 export { default as LottieBannerCarousel } from './common/LottieBannerCarousel';
+export { default as RealMapView } from './common/RealMapView';
 
 // Layout Components
 export { default as DesktopHeader } from './layout/DesktopHeader';
