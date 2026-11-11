@@ -34,6 +34,8 @@ import { animeEasings } from '../theme/motion';
 import { AppText, AppIcon } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import realTimeLocationService from '../services/location/realTimeLocationService';
+import kitchenRepository from '../repositories/kitchenRepository';
 
 const OTP_LENGTH = 4;
 const RESEND_TIMEOUT_SECONDS = 30;
@@ -58,6 +60,8 @@ export default function OtpScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const inputRefs = useRef([]);
   const setCustomer = useCustomerStore((state) => state.setCustomer);
+  const setSelectedLocation = useCustomerStore((state) => state.setSelectedLocation);
+  const setAssignedKitchen = useCustomerStore((state) => state.setAssignedKitchen);
 
   // Smooth entrance animation for footer sheet powered by Anime.js outExpo
   useEffect(() => {
@@ -145,13 +149,47 @@ export default function OtpScreen() {
           gender: params.gender || null,
         };
         setCustomer(enrichedCustomer);
+
         if (params.redirect) {
           router.replace(params.redirect);
-        } else if (params.isNewUser === 'true') {
-          router.replace('/location');
-        } else {
-          router.replace('/home');
+          return;
         }
+
+        // Location Check & Acquisition Flow:
+        // 1. If device has location service/permission already enabled, acquire live GPS location
+        try {
+          const perm = await realTimeLocationService.checkPermissions();
+          if (perm.granted) {
+            const gpsRes = await realTimeLocationService.getCurrentPosition();
+            if (gpsRes.success && gpsRes.coords) {
+              const { latitude, longitude } = gpsRes.coords;
+              const addr = gpsRes.address || {};
+              const locObj = {
+                id: 'loc_current_gps',
+                label: addr.street ? `${addr.street}, ${addr.area || addr.city}` : 'Current Location (GPS)',
+                addressLine: gpsRes.formattedAddress || 'Current GPS Location',
+                area: addr.area || 'Madhapur',
+                city: addr.city || 'Hyderabad',
+                pincode: addr.pincode || '500081',
+                latitude,
+                longitude,
+              };
+              setSelectedLocation(locObj);
+              try {
+                const kRes = await kitchenRepository.assignKitchen(locObj);
+                if (kRes?.assignedKitchen) {
+                  setAssignedKitchen(kRes.assignedKitchen);
+                }
+              } catch (_) {}
+
+              router.replace('/home');
+              return;
+            }
+          }
+        } catch (_) {}
+
+        // 2. If location is not yet enabled or not granted, ask user to turn on location
+        router.replace('/location');
       } else {
         setError(res.error || 'Invalid code entered. Use 1234 for test mode.');
       }
