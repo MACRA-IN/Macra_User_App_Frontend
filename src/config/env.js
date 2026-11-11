@@ -8,17 +8,28 @@
  * - Payment intents and kitchen allocations are securely resolved server-side.
  */
 
+const useMocksEnv = process.env.EXPO_PUBLIC_USE_MOCKS;
+const enableMocksEnv = process.env.EXPO_PUBLIC_ENABLE_MOCKS;
+
 const ENV = {
   apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://api.macrafood.com/v1',
   appEnv: process.env.EXPO_PUBLIC_APP_ENV || 'development',
   isDev: (process.env.EXPO_PUBLIC_APP_ENV || 'development') === 'development',
   isProd: process.env.EXPO_PUBLIC_APP_ENV === 'production',
-  useMocks: process.env.EXPO_PUBLIC_ENABLE_MOCKS !== 'false', // Default true for Phase 2
+  // Switched by EXPO_PUBLIC_USE_MOCKS (defaults to true in frontend development)
+  useMocks: useMocksEnv !== undefined ? useMocksEnv === 'true' : (enableMocksEnv !== 'false'),
   appName: process.env.EXPO_PUBLIC_APP_NAME || 'Macra Food',
   currencySymbol: process.env.EXPO_PUBLIC_CURRENCY_SYMBOL || '₹',
   defaultCity: process.env.EXPO_PUBLIC_DEFAULT_CITY || 'Hyderabad',
   timeoutMs: 15000,
+  firebase: {
+    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyDemoMacraKeyMock',
+    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'macra-food.firebaseapp.com',
+    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'macra-food',
+    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'macra-food.appspot.com',
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '123456789012',
+    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:123456789012:web:demo',
+  },
 };
 
 export default ENV;
-

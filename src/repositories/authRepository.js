@@ -21,7 +21,8 @@ export const authRepository = {
     return {
       success: true,
       message: 'OTP sent successfully to ' + phone,
-      testOtp: '1234', // For easy testing in development
+      testOtp: '1234',
+      testOtp6: '123456',
     };
   },
 
@@ -30,8 +31,10 @@ export const authRepository = {
       return authService.verifyOtp(phone, otp);
     }
     await delay(400);
-    if (otp !== '1234' && otp.length !== 4) {
-      throw new Error('Invalid OTP. Use test OTP: 1234');
+    const cleanOtp = String(otp).trim();
+    const isValid = cleanOtp === '123456' || cleanOtp === '1234';
+    if (!isValid) {
+      throw new Error('Invalid OTP. Use test OTP: 123456');
     }
     return {
       success: true,

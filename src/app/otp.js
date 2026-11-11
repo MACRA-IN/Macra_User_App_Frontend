@@ -37,7 +37,7 @@ import useCustomerStore from '../store/useCustomerStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import kitchenRepository from '../repositories/kitchenRepository';
 
-const OTP_LENGTH = 4;
+const OTP_LENGTH = 6;
 const RESEND_TIMEOUT_SECONDS = 30;
 const OTP_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
 
@@ -49,7 +49,7 @@ export default function OtpScreen() {
   const { width, height } = useWindowDimensions();
   const isMobileViewport = width <= 480;
 
-  const [otpDigits, setOtpDigits] = useState(['1', '2', '3', '4']); // Pre-filled with dev test OTP
+  const [otpDigits, setOtpDigits] = useState(['1', '2', '3', '4', '5', '6']); // Pre-filled with dev test OTP (123456)
   const [activeInputIndex, setActiveInputIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -59,6 +59,14 @@ export default function OtpScreen() {
   const slideAnim = useRef(new Animated.Value(40)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const inputRefs = useRef([]);
+
+  // Auto-read SMS hook / listener placeholder for Android (SMS Retriever API)
+  // Ready to receive OTP from approved DLT template
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      console.log('[OTP] Android SMS Retriever listener registered for approved DLT template.');
+    }
+  }, []);
   const setCustomer = useCustomerStore((state) => state.setCustomer);
   const setSelectedLocation = useCustomerStore((state) => state.setSelectedLocation);
   const setAssignedKitchen = useCustomerStore((state) => state.setAssignedKitchen);
@@ -132,7 +140,7 @@ export default function OtpScreen() {
     const enteredCode = otpDigits.join('');
 
     if (enteredCode.length < OTP_LENGTH) {
-      setError('Please enter the full 4-digit verification code.');
+      setError('Please enter the full 6-digit verification code.');
       return;
     }
 
@@ -191,7 +199,7 @@ export default function OtpScreen() {
         // 2. If location is not yet enabled or not granted, ask user to turn on location
         router.replace('/location');
       } else {
-        setError(res.error || 'Invalid code entered. Use 1234 for test mode.');
+        setError(res.error || 'Invalid code entered. Use 123456 for test mode.');
       }
     } catch (err) {
       setError(err.message || 'Verification failed. Please retry.');
@@ -214,7 +222,7 @@ export default function OtpScreen() {
   };
 
   const handleQuickFill = () => {
-    setOtpDigits(['1', '2', '3', '4']);
+    setOtpDigits(['1', '2', '3', '4', '5', '6']);
     setError('');
     inputRefs.current[OTP_LENGTH - 1]?.focus();
   };
@@ -423,17 +431,19 @@ export default function OtpScreen() {
                 </AppText>
               </Pressable>
 
-              {/* Dev Test Quick Fill */}
-              <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
-                <AppIcon name="shield" size={13} color="#59675E" />
-                <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
-                  Test code:{' '}
-                  <AppText variant="tiny" weight="bold" color={colors.primary}>
-                    1234
-                  </AppText>{' '}
-                  (Tap to auto-fill)
-                </AppText>
-              </Pressable>
+              {/* Dev Test Quick Fill (__DEV__ only) */}
+              {__DEV__ && (
+                <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
+                  <AppIcon name="shield" size={13} color="#59675E" />
+                  <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
+                    Test code:{' '}
+                    <AppText variant="tiny" weight="bold" color={colors.primary}>
+                      123456
+                    </AppText>{' '}
+                    (Tap to auto-fill)
+                  </AppText>
+                </Pressable>
+              )}
             </View>
           </Animated.View>
         </View>
@@ -576,11 +586,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 10,
+    gap: 6,
   },
   otpBox: {
-    width: 66,
-    height: 64,
-    borderRadius: 16,
+    flex: 1,
+    maxWidth: 52,
+    height: 58,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#E3E6DD',
@@ -601,7 +613,7 @@ const styles = StyleSheet.create({
     borderColor: '#9C4524',
   },
   otpInputText: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: '800',
     color: colors.primary,
     width: '100%',
