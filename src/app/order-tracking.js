@@ -42,31 +42,36 @@ export const LIVE_TRACKING_STAGES = [
   {
     key: 'CONFIRMED',
     label: 'Order Confirmed',
-    subtext: 'Kitchen accepted your order ticket',
+    subtext: 'Kitchen accepted your order ticket • ETA 25 mins',
+    badge: 'Confirmed',
     etaMinutes: 25,
   },
   {
     key: 'COOKING',
-    label: 'Cooking Your Meal',
-    subtext: 'Chef is freshly preparing clean ingredients',
+    label: 'Assembling Healthy Bowl',
+    subtext: 'Chef is portioning fresh clean ingredients & protein',
+    badge: 'Cooking Live',
     etaMinutes: 20,
   },
   {
     key: 'PICKUP',
-    label: 'Preparing for Pickup',
-    subtext: 'Packing securely in sealed thermal bag',
+    label: 'Quality Checked & Packed',
+    subtext: 'Hygiene seal verified • Packed in thermal insulated bag',
+    badge: 'Hygiene Verified',
     etaMinutes: 15,
   },
   {
     key: 'OUT_FOR_DELIVERY',
-    label: 'Out for Delivery',
-    subtext: 'On the way to your door',
-    etaMinutes: 12,
+    label: 'Rider En Route',
+    subtext: 'Rohan Kumar is en route with your fresh meal',
+    badge: 'On The Way',
+    etaMinutes: 11,
   },
   {
     key: 'DELIVERED',
-    label: 'Delivered',
-    subtext: 'Handed over safely at your doorstep',
+    label: 'Delivered Fresh',
+    subtext: 'Safely handed over at your doorstep',
+    badge: 'Delivered',
     etaMinutes: 0,
   },
 ];
@@ -76,6 +81,8 @@ const MOCK_RIDER = {
   role: 'Delivery partner · Bike',
   initials: 'RK',
   phone: '+91 98765 12345',
+  rating: 4.9,
+  deliveries: '1,240+',
 };
 
 const QUICK_MESSAGES = [
@@ -155,7 +162,39 @@ export default function OrderTrackingScreen() {
   const [foodSubmitted, setFoodSubmitted] = useState(false);
   const [riderSubmitted, setRiderSubmitted] = useState(false);
 
-  // Entrance Animations
+  // Drawer & Dev Simulator State
+  const [showOrderDrawer, setShowOrderDrawer] = useState(false);
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [countdown, setCountdown] = useState(10);
+
+  // Auto-advance Demo Timer (10 seconds per stage)
+  useEffect(() => {
+    if (!autoAdvance) return;
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          setStageIndex((curr) => {
+            const next = (curr + 1) % LIVE_TRACKING_STAGES.length;
+            if (order?.id) {
+              const stageKeys = ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+              orderRepository.updateOrderStatus(order.id, stageKeys[next]);
+            }
+            return next;
+          });
+          return 10;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [autoAdvance, order?.id]);
+
+  const handleRecenterMap = () => {
+    Animated.sequence([
+      Animated.timing(pulseAnim, { toValue: 1.5, duration: 200, useNativeDriver: false }),
+      Animated.timing(pulseAnim, { toValue: 1.0, duration: 250, useNativeDriver: false }),
+    ]).start();
+  };
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
 
@@ -423,8 +462,39 @@ export default function OrderTrackingScreen() {
   const totalAmount = order?.totalAmount != null ? Math.round(order.totalAmount) : 498;
   const paymentMethod = order?.paymentMethod || 'UPI';
   const deliveryAddress =
-    order?.deliveryAddress || 'Home · 24, 2nd Cross, Indiranagar · 560038';
+    order?.deliveryAddress || 'Home · 24, 2nd Cross, Madhapur, Hyderabad · 500081';
   const etaMinutes = currentStage.etaMinutes;
+
+  const deliveryOtp =
+    order?.deliveryOtp ||
+    (orderId
+      ? String(
+          Math.abs(
+            orderId.split('').reduce((acc, c) => acc * 31 + c.charCodeAt(0), 7)
+          ) % 9000 + 1000
+        )
+      : '4829');
+
+  const totalProtein =
+    order?.items?.reduce(
+      (sum, it) => sum + (it.protein || it.macros?.protein || 24) * (it.quantity || 1),
+      0
+    ) || 48;
+  const totalCarbs =
+    order?.items?.reduce(
+      (sum, it) => sum + (it.carbs || it.macros?.carbs || 26) * (it.quantity || 1),
+      0
+    ) || 52;
+  const totalCalories =
+    order?.items?.reduce(
+      (sum, it) => sum + (it.calories || it.macros?.calories || 245) * (it.quantity || 1),
+      0
+    ) || 490;
+  const totalFats =
+    order?.items?.reduce(
+      (sum, it) => sum + (it.fats || it.macros?.fats || 7) * (it.quantity || 1),
+      0
+    ) || 14;
 
   // Interpolated animated coordinates for moving vehicle along route
   // Path segment: Kitchen at (left: 246, top: 24) -> turn at (left: 195, top: 24) -> vertical to (left: 195, top: 90) -> Home at (left: 70, top: 90)
@@ -556,9 +626,22 @@ export default function OrderTrackingScreen() {
                     </View>
                   )}
                 </View>
-                <AppText variant="body" weight="heavy" color="#183029">
-                  {etaMinutes > 0 ? `ETA ${etaMinutes} min` : 'Delivered'}
-                </AppText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={styles.etaPillBadge}>
+                    <AppIcon name="clock" size={11} color="#FFFFFF" />
+                    <AppText variant="tiny" weight="bold" color="#FFFFFF" style={{ marginLeft: 3 }}>
+                      {etaMinutes > 0 ? `ETA ${etaMinutes} min` : 'Delivered'}
+                    </AppText>
+                  </View>
+                  <Pressable
+                    onPress={handleRecenterMap}
+                    style={styles.recenterMiniBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Recenter map"
+                  >
+                    <AppIcon name="navigation" size={12} color={colors.primary} />
+                  </Pressable>
+                </View>
               </View>
 
               {/* Stylized Street Grid Canvas with Animated Moving Bike */}
@@ -647,76 +730,106 @@ export default function OrderTrackingScreen() {
             </View>
 
             {/* Card 2: Rider Details with First Row Name & Second Row Actions */}
-            <View style={[styles.cardContainer, styles.riderCard]}>
-              {/* First Row: Delivery Person Avatar & Name Details */}
-              <View style={styles.riderFirstRow}>
-                <View style={styles.riderAvatar}>
-                  <AppText variant="body" weight="heavy" color={colors.primary}>
-                    {MOCK_RIDER.initials}
-                  </AppText>
-                </View>
-
-                <View style={styles.riderTextGroup}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <AppText variant="body" weight="heavy" color="#183029">
-                      {MOCK_RIDER.name}
+            {stageIndex >= 3 && (
+              <View style={[styles.cardContainer, styles.riderCard]}>
+                {/* First Row: Delivery Person Avatar & Name Details */}
+                <View style={styles.riderFirstRow}>
+                  <View style={styles.riderAvatar}>
+                    <AppText variant="body" weight="heavy" color={colors.primary}>
+                      {MOCK_RIDER.initials}
                     </AppText>
-                    <View style={styles.riderVerifiedPill}>
-                      <AppIcon name="check" size={10} color="#FFFFFF" />
-                      <AppText variant="tiny" weight="bold" color="#FFFFFF" style={{ marginLeft: 3 }}>
-                        Verified
+                  </View>
+
+                  <View style={styles.riderTextGroup}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <AppText variant="body" weight="heavy" color="#183029">
+                        {MOCK_RIDER.name}
+                      </AppText>
+                      <View style={styles.riderVerifiedPill}>
+                        <AppIcon name="check" size={10} color="#FFFFFF" />
+                        <AppText variant="tiny" weight="bold" color="#FFFFFF" style={{ marginLeft: 3 }}>
+                          Verified
+                        </AppText>
+                      </View>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                      <AppIcon name="star" size={12} color="#F59E0B" fill="#FFB800" />
+                      <AppText variant="caption" weight="heavy" color="#183029" style={{ marginLeft: 4 }}>
+                        {MOCK_RIDER.rating}
+                      </AppText>
+                      <AppText variant="tiny" color="#59675E" style={{ marginLeft: 4 }}>
+                        · {MOCK_RIDER.deliveries} deliveries · {MOCK_RIDER.role}
                       </AppText>
                     </View>
                   </View>
-                  <AppText variant="caption" color="#59675E" style={{ marginTop: 2 }}>
-                    {MOCK_RIDER.role}
-                  </AppText>
+                </View>
+
+                {/* Delivery OTP Box for Doorstep Handover */}
+                {!isDelivered && (
+                  <View style={styles.deliveryOtpContainer}>
+                    <View style={styles.otpHeaderRow}>
+                      <AppIcon name="lock" size={12} color={colors.primary} />
+                      <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 5, letterSpacing: 0.5 }}>
+                        DELIVERY OTP
+                      </AppText>
+                    </View>
+                    <View style={styles.otpValueRow}>
+                      <AppText variant="h1" weight="heavy" color="#183029" style={styles.otpNumberText}>
+                        {deliveryOtp}
+                      </AppText>
+                      <AppText variant="caption" color="#59675E" style={styles.otpExplainerText}>
+                        Share this 4-digit code with Rohan Kumar at your door to verify delivery.
+                      </AppText>
+                    </View>
+                  </View>
+                )}
+
+                {/* Second Row: Message and Call Options side by side */}
+                <View style={styles.riderSecondRow}>
+                  <Pressable
+                    onPress={() => setShowMessageModal(true)}
+                    style={({ pressed }) => [
+                      styles.riderActionBtnHalf,
+                      pressed && { opacity: 0.75 },
+                    ]}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Message delivery partner"
+                  >
+                    <AppIcon name="message-square" size={15} color={colors.primary} />
+                    <AppText
+                      variant="bodySmall"
+                      weight="heavy"
+                      color={colors.primary}
+                      style={{ marginLeft: 6 }}
+                    >
+                      Message
+                    </AppText>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleCallRider}
+                    style={({ pressed }) => [
+                      styles.riderActionBtnHalf,
+                      pressed && { opacity: 0.75 },
+                    ]}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Call delivery partner"
+                  >
+                    <AppIcon name="phone" size={15} color={colors.primary} />
+                    <AppText
+                      variant="bodySmall"
+                      weight="heavy"
+                      color={colors.primary}
+                      style={{ marginLeft: 6 }}
+                    >
+                      Call
+                    </AppText>
+                  </Pressable>
                 </View>
               </View>
-
-              {/* Second Row: Message and Call Options side by side */}
-              <View style={styles.riderSecondRow}>
-                <Pressable
-                  onPress={() => setShowMessageModal(true)}
-                  style={({ pressed }) => [
-                    styles.riderActionBtnHalf,
-                    pressed && { opacity: 0.75 },
-                  ]}
-                  hitSlop={8}
-                  accessibilityLabel="Message delivery partner"
-                >
-                  <AppIcon name="message-square" size={15} color={colors.primary} />
-                  <AppText
-                    variant="bodySmall"
-                    weight="heavy"
-                    color={colors.primary}
-                    style={{ marginLeft: 6 }}
-                  >
-                    Message
-                  </AppText>
-                </Pressable>
-
-                <Pressable
-                  onPress={handleCallRider}
-                  style={({ pressed }) => [
-                    styles.riderActionBtnHalf,
-                    pressed && { opacity: 0.75 },
-                  ]}
-                  hitSlop={8}
-                  accessibilityLabel="Call delivery partner"
-                >
-                  <AppIcon name="phone" size={15} color={colors.primary} />
-                  <AppText
-                    variant="bodySmall"
-                    weight="heavy"
-                    color={colors.primary}
-                    style={{ marginLeft: 6 }}
-                  >
-                    Call
-                  </AppText>
-                </Pressable>
-              </View>
-            </View>
+            )}
 
             {/* Card 3: Soft Green Order Progress Card */}
             <View style={styles.progressCard}>
@@ -762,22 +875,64 @@ export default function OrderTrackingScreen() {
                       </View>
 
                       <View style={styles.timelineTextWrap}>
-                        <AppText
-                          variant="body"
-                          weight={isActive || isCompleted ? 'heavy' : 'medium'}
-                          color={isActive || isCompleted ? '#183029' : '#8A978E'}
-                          style={styles.stageLabel}
-                        >
-                          {stg.label}
-                        </AppText>
-                        {isActive && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                           <AppText
-                            variant="caption"
-                            color="#59675E"
-                            style={styles.activeSubtext}
+                            variant="body"
+                            weight={isActive || isCompleted ? 'heavy' : 'medium'}
+                            color={isActive || isCompleted ? '#183029' : '#8A978E'}
+                            style={styles.stageLabel}
                           >
-                            {stg.subtext}
+                            {stg.label}
                           </AppText>
+                          {isActive && (
+                            <View style={styles.stageActiveTag}>
+                              <AppText variant="tiny" weight="bold" color={colors.primary}>
+                                {stg.badge || 'Current'}
+                              </AppText>
+                            </View>
+                          )}
+                        </View>
+                        {isActive && (
+                          <View style={{ marginTop: 4 }}>
+                            <AppText
+                              variant="caption"
+                              color="#59675E"
+                              style={styles.activeSubtext}
+                            >
+                              {stg.subtext}
+                            </AppText>
+
+                            {/* Stage 1: Assembling Bowl — Macro Breakdown Summary */}
+                            {idx === 1 && (
+                              <View style={styles.stageMacroBadgeRow}>
+                                <View style={styles.stageMacroChip}>
+                                  <AppText variant="tiny" weight="bold" color={colors.primary}>
+                                    Protein: {totalProtein}g
+                                  </AppText>
+                                </View>
+                                <View style={[styles.stageMacroChip, { backgroundColor: '#F0FDF4' }]}>
+                                  <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
+                                    Carbs: {totalCarbs}g
+                                  </AppText>
+                                </View>
+                                <View style={[styles.stageMacroChip, { backgroundColor: '#FFFBEB' }]}>
+                                  <AppText variant="tiny" weight="bold" color="#B45309">
+                                    {totalCalories} kcal
+                                  </AppText>
+                                </View>
+                              </View>
+                            )}
+
+                            {/* Stage 2: Quality Checked & Packed — Hygiene Seal */}
+                            {idx === 2 && (
+                              <View style={styles.stageHygieneRow}>
+                                <AppIcon name="shield" size={13} color={colors.forestGreen} />
+                                <AppText variant="tiny" weight="bold" color={colors.forestGreen} style={{ marginLeft: 5 }}>
+                                  Tamper-proof safety seal verified • Kitchen Grade A+
+                                </AppText>
+                              </View>
+                            )}
+                          </View>
                         )}
                       </View>
                     </View>
@@ -785,24 +940,196 @@ export default function OrderTrackingScreen() {
                 })}
               </View>
 
-              {/* Dev Simulation Button to cycle through all 5 steps */}
+              {/* Dev Simulation Stepper */}
+              {__DEV__ && (
+                <View style={styles.devSimulatorCard}>
+                  <View style={styles.devHeaderRow}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <AppIcon name="settings" size={12} color={colors.primary} />
+                      <AppText variant="tiny" weight="heavy" color={colors.primary}>
+                        [DEV SIMULATOR] STAGE {stageIndex + 1}/5
+                      </AppText>
+                    </View>
+                    {autoAdvance && (
+                      <View style={styles.autoAdvanceBadge}>
+                        <AppText variant="tiny" weight="bold" color="#B45309">
+                          Auto: {countdown}s
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.devButtonsRow}>
+                    <Pressable
+                      onPress={() => setStageIndex((p) => Math.max(0, p - 1))}
+                      style={styles.devMiniBtn}
+                      disabled={stageIndex === 0}
+                      accessibilityLabel="Previous stage"
+                    >
+                      <AppText variant="tiny" weight="bold" color={stageIndex === 0 ? '#94A3B8' : colors.primary}>
+                        Prev
+                      </AppText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={handleSimulateNextStage}
+                      style={[styles.devMiniBtn, styles.devPrimaryBtn]}
+                      accessibilityLabel="Next stage"
+                    >
+                      <AppText variant="tiny" weight="bold" color="#FFFFFF">
+                        Next Stage
+                      </AppText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setAutoAdvance(!autoAdvance)}
+                      style={[styles.devMiniBtn, autoAdvance && styles.devActiveToggle]}
+                      accessibilityLabel="Toggle auto advance demo"
+                    >
+                      <AppText variant="tiny" weight="bold" color={autoAdvance ? '#B45309' : '#475569'}>
+                        {autoAdvance ? 'Pause Auto' : 'Auto 10s'}
+                      </AppText>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => {
+                        setStageIndex(0);
+                        setAutoAdvance(false);
+                        setCountdown(10);
+                      }}
+                      style={styles.devMiniBtn}
+                      accessibilityLabel="Reset stages"
+                    >
+                      <AppText variant="tiny" weight="bold" color="#EF4444">
+                        Reset
+                      </AppText>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* Expandable Order Summary & Macro Breakdown Drawer */}
+            <View style={styles.summaryCard}>
               <Pressable
-                onPress={handleSimulateNextStage}
-                style={({ pressed }) => [
-                  styles.simulateBtn,
-                  pressed && { opacity: 0.8 },
-                ]}
+                onPress={() => setShowOrderDrawer(!showOrderDrawer)}
+                style={styles.summaryHeaderRow}
+                accessibilityRole="button"
+                accessibilityLabel="Toggle order summary and macros"
               >
-                <AppIcon name="clock" size={13} color={colors.primary} />
-                <AppText
-                  variant="caption"
-                  weight="bold"
-                  color={colors.primary}
-                  style={{ marginLeft: 6 }}
-                >
-                  Simulate Next Stage ({stageIndex + 1}/5)
-                </AppText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <View style={styles.summaryIconBox}>
+                    <AppIcon name="shopping-bag" size={16} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="body" weight="heavy" color="#183029">
+                      Order Summary & Macros
+                    </AppText>
+                    <AppText variant="caption" color="#59675E">
+                      {order?.items?.length || 1} item{order?.items?.length === 1 ? '' : 's'} • ₹{totalAmount} • {totalCalories} kcal
+                    </AppText>
+                  </View>
+                </View>
+                <AppIcon name={showOrderDrawer ? 'chevron-up' : 'chevron-down'} size={18} color="#59675E" />
               </Pressable>
+
+              {showOrderDrawer && (
+                <View style={styles.summaryContentBody}>
+                  {/* Macro Grid Cards */}
+                  <View style={styles.macroGridRow}>
+                    <View style={styles.macroGridCard}>
+                      <AppText variant="tiny" weight="bold" color="#64748B">PROTEIN</AppText>
+                      <AppText variant="body" weight="heavy" color={colors.primary}>{totalProtein}g</AppText>
+                    </View>
+                    <View style={styles.macroGridCard}>
+                      <AppText variant="tiny" weight="bold" color="#64748B">CARBS</AppText>
+                      <AppText variant="body" weight="heavy" color={colors.forestGreen}>{totalCarbs}g</AppText>
+                    </View>
+                    <View style={styles.macroGridCard}>
+                      <AppText variant="tiny" weight="bold" color="#64748B">CALORIES</AppText>
+                      <AppText variant="body" weight="heavy" color="#B45309">{totalCalories} kcal</AppText>
+                    </View>
+                    <View style={styles.macroGridCard}>
+                      <AppText variant="tiny" weight="bold" color="#64748B">FATS</AppText>
+                      <AppText variant="body" weight="heavy" color="#6B7280">{totalFats}g</AppText>
+                    </View>
+                  </View>
+
+                  {/* Items List */}
+                  <View style={styles.itemsListWrap}>
+                    {(order?.items || [
+                      { name: 'Grilled Herb Tofu & Quinoa Bowl', quantity: 1, price: 349 },
+                    ]).map((it, idx) => (
+                      <View key={idx} style={styles.summaryItemRow}>
+                        <View style={{ flex: 1 }}>
+                          <AppText variant="bodySmall" weight="bold" color="#183029">
+                            {it.quantity || 1} × {it.name}
+                          </AppText>
+                          <AppText variant="tiny" color="#64748B">
+                            Clean nutrition • High protein
+                          </AppText>
+                        </View>
+                        <AppText variant="bodySmall" weight="heavy" color="#183029">
+                          ₹{(it.price || 349) * (it.quantity || 1)}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+
+                  {/* Bill Details */}
+                  <View style={styles.billDivider} />
+                  <View style={styles.billLineRow}>
+                    <AppText variant="caption" color="#59675E">Item Subtotal</AppText>
+                    <AppText variant="caption" weight="bold" color="#183029">₹{order?.subtotal || totalAmount - 53}</AppText>
+                  </View>
+                  <View style={styles.billLineRow}>
+                    <AppText variant="caption" color="#59675E">Delivery Partner Fee</AppText>
+                    <AppText variant="caption" weight="bold" color="#183029">₹{order?.deliveryFee ?? 29}</AppText>
+                  </View>
+                  <View style={styles.billLineRow}>
+                    <AppText variant="caption" color="#59675E">Packaging & Hygiene Seal</AppText>
+                    <AppText variant="caption" weight="bold" color="#183029">₹{order?.packagingFee ?? 15}</AppText>
+                  </View>
+                  <View style={styles.billLineRow}>
+                    <AppText variant="caption" color="#59675E">Taxes & GST (5%)</AppText>
+                    <AppText variant="caption" weight="bold" color="#183029">₹{order?.taxes ?? 9}</AppText>
+                  </View>
+                  <View style={[styles.billLineRow, styles.billGrandTotalRow]}>
+                    <AppText variant="bodySmall" weight="heavy" color="#183029">Total Paid</AppText>
+                    <AppText variant="bodySmall" weight="heavy" color={colors.primary}>₹{totalAmount}</AppText>
+                  </View>
+
+                  {/* Delivery Spot */}
+                  <View style={styles.addressBox}>
+                    <AppIcon name="map-pin" size={14} color={colors.primary} />
+                    <View style={{ marginLeft: 8, flex: 1 }}>
+                      <AppText variant="tiny" weight="heavy" color="#183029">DELIVERY SPOT</AppText>
+                      <AppText variant="caption" color="#59675E" numberOfLines={2}>{deliveryAddress}</AppText>
+                    </View>
+                  </View>
+
+                  {/* Payment Method */}
+                  <View style={styles.paymentMethodRow}>
+                    <AppIcon name="check-circle" size={13} color={colors.forestGreen} />
+                    <AppText variant="tiny" weight="bold" color={colors.forestGreen} style={{ marginLeft: 6 }}>
+                      Payment Method: Prepaid Online ({paymentMethod}) • Captured
+                    </AppText>
+                  </View>
+
+                  {/* Support CTA */}
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/support-ticket', params: { orderId } })}
+                    style={styles.drawerSupportBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Need help with this order"
+                  >
+                    <AppIcon name="help-circle" size={14} color={colors.primary} />
+                    <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 6 }}>
+                      Need help with this order?
+                    </AppText>
+                  </Pressable>
+                </View>
+              )}
             </View>
 
             {/* Card 4: Delivered State — Comprehensive Rating of Food & Driver with Message Box */}
@@ -821,6 +1148,22 @@ export default function OrderTrackingScreen() {
                     </AppText>
                   </View>
                 </View>
+
+                {/* Re-order shortcut */}
+                <Pressable
+                  onPress={() => router.push('/catalogue')}
+                  style={({ pressed }) => [
+                    styles.reorderCtaBtn,
+                    pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Order Again"
+                >
+                  <AppIcon name="refresh" size={16} color="#FFFFFF" />
+                  <AppText variant="body" weight="heavy" color="#FFFFFF" style={{ marginLeft: 8 }}>
+                    Order Again • Repeat Healthy Meal
+                  </AppText>
+                </Pressable>
 
                 <View style={styles.ratingDivider} />
 
@@ -2000,5 +2343,214 @@ const styles = StyleSheet.create({
   },
   sendMessageBtnDisabled: {
     backgroundColor: '#B4BFB8',
+  },
+  etaPillBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  recenterMiniBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FCE7F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deliveryOtpContainer: {
+    backgroundColor: '#FFF0F6',
+    borderWidth: 1.5,
+    borderColor: '#FBCFE8',
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  otpHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  otpValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  otpNumberText: {
+    fontSize: 26,
+    letterSpacing: 4,
+    color: colors.primary,
+  },
+  otpExplainerText: {
+    fontSize: 12,
+    marginLeft: 10,
+    flex: 1,
+    lineHeight: 16,
+  },
+  stageActiveTag: {
+    backgroundColor: 'rgba(255, 43, 133, 0.1)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  stageMacroBadgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  stageMacroChip: {
+    backgroundColor: '#FFF0F6',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  stageHygieneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  devSimulatorCard: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: spacing.sm,
+    marginTop: spacing.md,
+  },
+  devHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  autoAdvanceBadge: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  devButtonsRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  devMiniBtn: {
+    flex: 1,
+    minHeight: 36,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+  },
+  devPrimaryBtn: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  devActiveToggle: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#F59E0B',
+  },
+  summaryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginTop: spacing.md,
+    overflow: 'hidden',
+  },
+  summaryHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    minHeight: 52,
+  },
+  summaryIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFF0F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryContentBody: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  macroGridRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: spacing.md,
+  },
+  macroGridCard: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    padding: 8,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+  },
+  itemsListWrap: {
+    marginBottom: spacing.sm,
+  },
+  summaryItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  billDivider: {
+    height: 1,
+    backgroundColor: '#E2E8F0',
+    marginVertical: spacing.xs,
+  },
+  billLineRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  billGrandTotalRow: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    marginTop: 4,
+  },
+  addressBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    marginTop: spacing.sm,
+  },
+  paymentMethodRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing.xs,
+  },
+  drawerSupportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.md,
+    marginTop: spacing.md,
+  },
+  reorderCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    minHeight: 48,
+    paddingVertical: 12,
+    borderRadius: radius.lg,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
 });
