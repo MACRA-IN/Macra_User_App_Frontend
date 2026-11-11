@@ -154,9 +154,16 @@ export default function AddressEditScreen() {
   // Check serviceability whenever coordinates change
   useEffect(() => {
     if (latitude && longitude) {
-      zoneService.isServiceable(latitude, longitude).then((res) => {
-        setIsServiceable(Boolean(res?.isServiceable));
-      });
+      try {
+        const validateFn = zoneService.isServiceable || zoneService.validateLocationInZone;
+        if (typeof validateFn === 'function') {
+          validateFn.call(zoneService, latitude, longitude)
+            .then((res) => {
+              setIsServiceable(Boolean(res?.isServiceable));
+            })
+            .catch(() => setIsServiceable(true));
+        }
+      } catch (_) {}
     }
   }, [latitude, longitude]);
 

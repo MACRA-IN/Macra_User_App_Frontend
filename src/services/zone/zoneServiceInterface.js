@@ -22,5 +22,12 @@ export class ZoneServiceInterface {
   async validateLocationInZone(latitude, longitude) {
     throw new Error('Method not implemented.');
   }
+
+  /**
+   * Convenience alias for validateLocationInZone
+   */
+  async isServiceable(latitude, longitude) {
+    return this.validateLocationInZone(latitude, longitude);
+  }
 }
 

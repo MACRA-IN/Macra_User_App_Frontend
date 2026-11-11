@@ -84,14 +84,28 @@ export default function HomeScreen() {
   // Keep serviceability & kitchen assignment in sync with deliveryLocation
   useEffect(() => {
     if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
-      zoneService.isServiceable(deliveryLocation.latitude, deliveryLocation.longitude).then((res) => {
-        setIsServiceable(Boolean(res?.isServiceable));
-      });
-      kitchenRepository.assignKitchen(deliveryLocation).then((kRes) => {
-        if (kRes?.assignedKitchen) {
-          useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+      try {
+        const validateFn = zoneService.isServiceable || zoneService.validateLocationInZone;
+        if (typeof validateFn === 'function') {
+          validateFn.call(zoneService, deliveryLocation.latitude, deliveryLocation.longitude)
+            .then((res) => {
+              setIsServiceable(Boolean(res?.isServiceable));
+            })
+            .catch(() => setIsServiceable(true));
         }
-      });
+      } catch (_) {}
+
+      try {
+        if (kitchenRepository?.assignKitchen) {
+          kitchenRepository.assignKitchen(deliveryLocation)
+            .then((kRes) => {
+              if (kRes?.assignedKitchen) {
+                useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+              }
+            })
+            .catch(() => {});
+        }
+      } catch (_) {}
     }
   }, [deliveryLocation?.latitude, deliveryLocation?.longitude]);
 

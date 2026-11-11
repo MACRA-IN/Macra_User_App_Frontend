@@ -162,6 +162,10 @@ export class MockZoneService extends ZoneServiceInterface {
       message: 'We do not deliver here yet. Macra is expanding to new zones soon!',
     };
   }
+
+  async isServiceable(latitude, longitude) {
+    return this.validateLocationInZone(latitude, longitude);
+  }
 }
 
 export default new MockZoneService();
