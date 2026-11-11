@@ -51,6 +51,16 @@ export class RealAddressService extends AddressServiceInterface {
     }
 
     try {
+      // Enforce max 10 addresses limit
+      const existingSnap = await getDocs(collection(firestoreDb, 'users', uid, 'addresses'));
+      if (existingSnap.size >= 10) {
+        return {
+          success: false,
+          error: 'MAX_LIMIT_REACHED',
+          message: 'Maximum limit of 10 saved addresses reached. Please delete an older address.',
+        };
+      }
+
       const addressId = `addr_${Date.now()}`;
       const addressRef = doc(firestoreDb, 'users', uid, 'addresses', addressId);
 
@@ -68,6 +78,7 @@ export class RealAddressService extends AddressServiceInterface {
         pincode: addressData.pincode || '500081',
         receiverName: addressData.receiverName || '',
         receiverPhone: addressData.receiverPhone || '',
+        deliveryInstructions: addressData.deliveryInstructions || '',
         isDefault: Boolean(addressData.isDefault),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

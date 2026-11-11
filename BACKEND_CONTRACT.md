@@ -135,7 +135,12 @@ The app reads delivery boundaries from `serviceZones` to display polygons and pr
 ```
 
 ### 3.2 Endpoint: `POST /v1/zones/validate-location`
-**Backend Requirement**: Before accepting an order, run a server-side Ray Casting / Turf.js Point-in-Polygon check to confirm the pin falls inside an active zone.
+
+> [!IMPORTANT]
+> **TODO FOR BACKEND DEVELOPER (CRITICAL SECURITY & DISPATCH REQUIREMENT)**:
+> The mobile and web app executes a client-side `@turf/boolean-point-in-polygon` check strictly for immediate UI feedback.
+> Because client applications can be tampered with or send forged coordinates, the backend server **MUST independently re-check the delivery coordinates against the active `serviceZones` polygons at order creation time** (`POST /v1/orders`).
+> If the coordinates fall outside every active operational zone, the order creation request MUST be rejected with HTTP 422 (`OUTSIDE_ZONE`).
 
 **Request:**
 ```json

@@ -94,6 +94,7 @@ export class MockAddressService extends AddressServiceInterface {
       pincode: addressData.pincode || '500081',
       receiverName: addressData.receiverName || '',
       receiverPhone: addressData.receiverPhone || '',
+      deliveryInstructions: addressData.deliveryInstructions || '',
       isDefault: Boolean(addressData.isDefault || list.length === 0),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

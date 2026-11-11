@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Switch } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
 import {
@@ -20,15 +20,15 @@ import useCustomerStore from '../store/useCustomerStore';
 
 const ADDRESS_LABELS = [
   { id: 'Home', label: 'Home', iconName: 'home' },
-  { id: 'Work', label: 'Work', iconName: 'briefcase' },
-  { id: 'Friends', label: 'Friends', iconName: 'user' },
+  { id: 'Office', label: 'Office', iconName: 'briefcase' },
+  { id: 'Friend & Family', label: 'Friend & Family', iconName: 'users' },
   { id: 'Other', label: 'Other', iconName: 'map-pin' },
 ];
 
 export default function CompleteAddressScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { setSelectedAddress, addSavedAddress, customer } = useCustomerStore();
+  const { setSelectedAddress, addSavedAddress, savedAddresses, customer } = useCustomerStore();
 
   const area = params.area || 'Madhapur';
   const street = params.street || 'Image Gardens Road';
@@ -37,68 +37,85 @@ export default function CompleteAddressScreen() {
   const longitude = params.lng ? parseFloat(params.lng) : 78.3915;
 
   const [houseNumber, setHouseNumber] = useState('');
+  const [floor, setFloor] = useState('');
   const [buildingName, setBuildingName] = useState('');
   const [landmark, setLandmark] = useState('');
   const [selectedLabel, setSelectedLabel] = useState('Home');
+  const [isOrderingForOther, setIsOrderingForOther] = useState(false);
+  const [receiverName, setReceiverName] = useState('');
+  const [receiverPhone, setReceiverPhone] = useState('');
+  const [deliveryInstructions, setDeliveryInstructions] = useState('');
+  const [isDefault, setIsDefault] = useState(true);
   const [errors, setErrors] = useState({});
 
-  const handleSubmit = () => {
-    const addressData = {
-      houseNumber,
-      buildingName,
-      landmark,
-      area,
-      city: 'Hyderabad',
-      pincode,
-    };
+  const handleSubmit = async () => {
+    // 1. Check max 10 address limit
+    const currentAddresses = savedAddresses || [];
+    if (currentAddresses.length >= 10) {
+      setErrors({
+        general: 'Maximum limit of 10 saved addresses reached. Please delete an older address.',
+      });
+      return;
+    }
 
-    const validation = locationRepository.validateAddress(addressData);
-    if (!validation.isValid) {
-      setErrors(validation.errors);
+    const newErrors = {};
+    if (!houseNumber.trim()) {
+      newErrors.houseNumber = 'House / Flat / Block no. is required';
+    }
+
+    if (isOrderingForOther) {
+      if (!receiverName.trim()) {
+        newErrors.receiverName = 'Receiver name is required';
+      }
+      const cleanPhone = receiverPhone.replace(/\D/g, '');
+      if (!cleanPhone || cleanPhone.length !== 10 || !/^[6-9]\d{9}$/.test(cleanPhone)) {
+        newErrors.receiverPhone = 'Enter a valid 10-digit Indian mobile number';
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
     setErrors({});
 
-    const formattedAddress = `${houseNumber.trim()}, ${buildingName.trim()}${
-      landmark ? ', Near ' + landmark.trim() : ''
-    }, ${area}, Hyderabad - ${pincode}`;
+    const formattedAddress = `${houseNumber.trim()}${floor ? ', ' + floor.trim() : ''}${
+      buildingName ? ', ' + buildingName.trim() : ''
+    }${landmark ? ', Near ' + landmark.trim() : ''}, ${area}, Hyderabad - ${pincode}`;
 
     const fullAddress = {
       id: `addr_${Date.now()}`,
+      label: selectedLabel,
+      flat: houseNumber.trim(),
       houseNumber: houseNumber.trim(),
+      floor: floor.trim(),
+      building: buildingName.trim(),
       buildingName: buildingName.trim(),
       landmark: landmark.trim(),
       area,
       city: 'Hyderabad',
       pincode,
-      label: selectedLabel,
-      deliveryInstructions: '',
+      receiverName: isOrderingForOther ? receiverName.trim() : '',
+      receiverPhone: isOrderingForOther ? receiverPhone.replace(/\D/g, '') : '',
+      deliveryInstructions: deliveryInstructions.trim(),
       latitude,
       longitude,
+      lat: latitude,
+      lng: longitude,
       formattedAddress,
-      isDefault: true,
+      isDefault,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
 
     // Store in customer store
     setSelectedAddress(fullAddress);
     addSavedAddress(fullAddress);
 
-    // Save as default in AddressService
+    // Persist via AddressService
     try {
-      addressService.addAddress(customer?.id || 'default', {
-        label: selectedLabel,
-        flat: houseNumber.trim(),
-        building: buildingName.trim(),
-        landmark: landmark.trim(),
-        lat: latitude,
-        lng: longitude,
-        formattedAddress,
-        area,
-        city: 'Hyderabad',
-        pincode,
-        isDefault: true,
-      });
+      await addressService.addAddress(customer?.id || 'default', fullAddress);
     } catch (_) {}
 
     // Navigate to Checking Neighbourhood
@@ -166,6 +183,16 @@ export default function CompleteAddressScreen() {
         </View>
       </View>
 
+      {/* Max limit / General error banner */}
+      {errors.general ? (
+        <View style={styles.errorBanner}>
+          <AppIcon name="alert" size={16} color="#DC2626" />
+          <AppText variant="caption" weight="bold" color="#DC2626" style={{ marginLeft: 6, flex: 1 }}>
+            {errors.general}
+          </AppText>
+        </View>
+      ) : null}
+
       {/* Form Fields */}
       <View style={styles.formSection}>
         <AppText variant="title3" weight="bold" color={colors.forestGreen} style={styles.sectionTitle}>
@@ -173,25 +200,28 @@ export default function CompleteAddressScreen() {
         </AppText>
 
         <AppInput
-          label="House / Flat / Block / Floor No. *"
+          label="House / Flat / Block No. *"
           value={houseNumber}
           onChangeText={(val) => {
             setHouseNumber(val);
             if (errors.houseNumber) setErrors({ ...errors, houseNumber: null });
           }}
-          placeholder="e.g. Flat 402, 4th Floor, Tower B"
+          placeholder="e.g. Flat 402, Tower B"
           error={errors.houseNumber}
         />
 
         <AppInput
-          label="Apartment / Society / Street Name *"
+          label="Floor (Optional)"
+          value={floor}
+          onChangeText={setFloor}
+          placeholder="e.g. 4th Floor"
+        />
+
+        <AppInput
+          label="Apartment / Society / Building Name"
           value={buildingName}
-          onChangeText={(val) => {
-            setBuildingName(val);
-            if (errors.buildingName) setErrors({ ...errors, buildingName: null });
-          }}
-          placeholder="e.g. Signature Towers, Image Gardens Road"
-          error={errors.buildingName}
+          onChangeText={setBuildingName}
+          placeholder="e.g. Signature Towers, My Home Bhooja"
         />
 
         <AppInput
@@ -236,6 +266,78 @@ export default function CompleteAddressScreen() {
               );
             })}
           </View>
+        </View>
+
+        {/* Toggle: Ordering for someone else */}
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+              Ordering for someone else?
+            </AppText>
+            <AppText variant="tiny" color={colors.textSecondary}>
+              Delivery rider will contact the recipient directly
+            </AppText>
+          </View>
+          <Switch
+            value={isOrderingForOther}
+            onValueChange={setIsOrderingForOther}
+            trackColor={{ false: '#E2E8F0', true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        {/* Recipient Details (when toggled on) */}
+        {isOrderingForOther && (
+          <View style={styles.recipientBox}>
+            <AppInput
+              label="Recipient Name *"
+              value={receiverName}
+              onChangeText={(val) => {
+                setReceiverName(val);
+                if (errors.receiverName) setErrors({ ...errors, receiverName: null });
+              }}
+              placeholder="e.g. Rahul Sharma"
+              error={errors.receiverName}
+            />
+            <AppInput
+              label="Recipient 10-Digit Mobile Number *"
+              value={receiverPhone}
+              onChangeText={(val) => {
+                setReceiverPhone(val);
+                if (errors.receiverPhone) setErrors({ ...errors, receiverPhone: null });
+              }}
+              placeholder="e.g. 9876543210"
+              keyboardType="phone-pad"
+              maxLength={10}
+              error={errors.receiverPhone}
+            />
+          </View>
+        )}
+
+        {/* Delivery Instructions */}
+        <AppInput
+          label="Delivery Instructions (Optional)"
+          value={deliveryInstructions}
+          onChangeText={setDeliveryInstructions}
+          placeholder="e.g. Leave with security guard / Don't ring bell"
+        />
+
+        {/* Set as Default Address */}
+        <View style={styles.defaultToggleRow}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+              Set as Default Address
+            </AppText>
+            <AppText variant="tiny" color={colors.textSecondary}>
+              Use this address automatically for future orders
+            </AppText>
+          </View>
+          <Switch
+            value={isDefault}
+            onValueChange={setIsDefault}
+            trackColor={{ false: '#E2E8F0', true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
         </View>
       </View>
     </ScreenContainer>
@@ -333,6 +435,41 @@ const styles = StyleSheet.create({
   },
   pillIcon: {
     marginRight: spacing.xs,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
+    borderColor: '#FCA5A5',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    marginVertical: spacing.sm,
+  },
+  recipientBox: {
+    backgroundColor: '#F1F5F9',
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    marginBottom: spacing.sm,
+  },
+  defaultToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
   footer: {
     paddingHorizontal: spacing.lg,

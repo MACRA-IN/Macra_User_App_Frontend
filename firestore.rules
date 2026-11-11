@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 1. Customer User Document
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // 2. Customer Address Book Subcollection (Phase 4 Specification)
+      // A user can ONLY read, create, update, and delete their own addresses.
+      match /addresses/{addressId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // 3. Customer FCM Push Device Tokens
+      match /deviceTokens/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // 4. Customer Notifications Center
+      match /notifications/{notifId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // 5. Active Delivery Service Zones
+    // Public read for customer app geofencing & point-in-polygon; restricted admin write.
+    match /serviceZones/{zoneId} {
+      allow read: if true;
+      allow write: if false; // Only admin via Cloud Functions / Admin SDK
+    }
+
+    // 6. Orders Collection
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.customerId == request.auth.uid);
+      allow create: if isAuthenticated() && (request.resource.data.customerId == request.auth.uid);
+      allow update, delete: if false; // Server-side updates only
+    }
+
+    // 7. Kitchen Hubs & Operational Status
+    match /kitchens/{kitchenId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
+

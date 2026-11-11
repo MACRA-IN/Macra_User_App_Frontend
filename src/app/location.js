@@ -19,6 +19,7 @@ import {
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
 import realTimeLocationService from '../services/location/realTimeLocationService';
+import zoneService from '../services/zone';
 import useCustomerStore from '../store/useCustomerStore';
 
 export default function FindNeighbourhoodScreen() {
@@ -38,6 +39,7 @@ export default function FindNeighbourhoodScreen() {
   const [isPermanentlyDenied, setIsPermanentlyDenied] = useState(false);
   const [isCoarseWarning, setIsCoarseWarning] = useState(false);
   const [gpsAcquiringStatus, setGpsAcquiringStatus] = useState(null);
+  const [serviceZones, setServiceZones] = useState([]);
 
   useEffect(() => {
     loadLocations();
@@ -46,9 +48,15 @@ export default function FindNeighbourhoodScreen() {
   const loadLocations = async () => {
     try {
       setLoading(true);
-      const res = await locationRepository.getPopularLocations();
+      const [res, zonesRes] = await Promise.all([
+        locationRepository.getPopularLocations(),
+        zoneService.getActiveZones(),
+      ]);
       if (res.success) {
         setLocations(res.locations);
+      }
+      if (zonesRes.success && zonesRes.zones) {
+        setServiceZones(zonesRes.zones);
       }
     } finally {
       setLoading(false);
@@ -483,14 +491,14 @@ export default function FindNeighbourhoodScreen() {
         </View>
       )}
 
-      {/* Popular Areas in Hyderabad */}
+      {/* Active Delivery Zones (Phase 4B Specification) */}
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <AppText variant="title3" weight="bold" color={colors.forestGreen}>
-            Popular Hyderabad Areas
+            Active Delivery Zones
           </AppText>
           <AppText variant="tiny" weight="medium" color={colors.textMuted}>
-            Tap to test routing
+            {serviceZones.length > 0 ? `${serviceZones.length} Zones Live` : 'Live Polygons'}
           </AppText>
         </View>
 
@@ -498,14 +506,30 @@ export default function FindNeighbourhoodScreen() {
           <LoadingIndicator style={styles.loader} />
         ) : (
           <View style={styles.areaList}>
-            {locations.map((loc) => {
-              const isBusy = loc.isKitchenBusy;
-              const isUncovered = loc.isServiceable === false;
+            {(serviceZones.length > 0 ? serviceZones : locations).map((item) => {
+              const isZone = !!item.kitchenId;
+              const centerLat = item.center?.lat || item.latitude || (item.polygon ? item.polygon[0].lat : 17.4483);
+              const centerLng = item.center?.lng || item.longitude || (item.polygon ? item.polygon[0].lng : 78.3915);
+              const label = item.name || item.label;
+              const subtext = isZone
+                ? `${item.kitchenName || 'Macra Cloud Kitchen'} • ~${item.etaMinutes || 25} mins • Min ₹${item.minOrder || 199}`
+                : item.addressLine;
 
               return (
                 <Pressable
-                  key={loc.id}
-                  onPress={() => handleSelectArea(loc)}
+                  key={item.id}
+                  onPress={() =>
+                    handleSelectArea({
+                      id: item.id,
+                      latitude: centerLat,
+                      longitude: centerLng,
+                      area: item.area || label.split(' ')[0],
+                      label,
+                      addressLine: subtext,
+                      isServiceable: item.isServiceable !== false,
+                      isKitchenBusy: item.isKitchenBusy === true,
+                    })
+                  }
                   style={({ pressed }) => [
                     styles.areaItemCard,
                     pressed && styles.cardPressed,
@@ -517,31 +541,16 @@ export default function FindNeighbourhoodScreen() {
                   <View style={styles.areaTextCol}>
                     <View style={styles.areaTitleRow}>
                       <AppText variant="body" weight="bold" color={colors.forestGreen}>
-                        {loc.label}
+                        {label}
                       </AppText>
-                      {/* Scenario indicators */}
-                      {isUncovered ? (
-                        <View style={styles.uncoveredBadge}>
-                          <AppText variant="tiny" weight="bold" color={colors.coral}>
-                            OUT OF ZONE
-                          </AppText>
-                        </View>
-                      ) : isBusy ? (
-                        <View style={styles.busyBadge}>
-                          <AppText variant="tiny" weight="bold" color="#D97706">
-                            PEAK LOAD
-                          </AppText>
-                        </View>
-                      ) : (
-                        <View style={styles.activeHubBadge}>
-                          <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-                            ACTIVE HUB
-                          </AppText>
-                        </View>
-                      )}
+                      <View style={styles.activeHubBadge}>
+                        <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
+                          ACTIVE ZONE
+                        </AppText>
+                      </View>
                     </View>
                     <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                      {loc.addressLine}
+                      {subtext}
                     </AppText>
                   </View>
                 </Pressable>

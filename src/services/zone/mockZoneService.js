@@ -28,6 +28,13 @@ export const MOCK_HYDERABAD_SERVICE_ZONES = [
     deliveryFee: 35,
     minOrder: 199,
     etaMinutes: 25,
+    center: { lat: 17.4483, lng: 78.3915 },
+    polygon: [
+      { lat: 17.435, lng: 78.360 },
+      { lat: 17.435, lng: 78.405 },
+      { lat: 17.475, lng: 78.405 },
+      { lat: 17.475, lng: 78.360 },
+    ],
     polygonCoordinates: [
       [78.360, 17.435],
       [78.405, 17.435],
@@ -45,6 +52,13 @@ export const MOCK_HYDERABAD_SERVICE_ZONES = [
     deliveryFee: 40,
     minOrder: 249,
     etaMinutes: 28,
+    center: { lat: 17.4319, lng: 78.4073 },
+    polygon: [
+      { lat: 17.405, lng: 78.400 },
+      { lat: 17.405, lng: 78.445 },
+      { lat: 17.445, lng: 78.445 },
+      { lat: 17.445, lng: 78.400 },
+    ],
     polygonCoordinates: [
       [78.400, 17.405],
       [78.445, 17.405],
@@ -62,6 +76,13 @@ export const MOCK_HYDERABAD_SERVICE_ZONES = [
     deliveryFee: 35,
     minOrder: 199,
     etaMinutes: 22,
+    center: { lat: 17.4375, lng: 78.4482 },
+    polygon: [
+      { lat: 17.425, lng: 78.435 },
+      { lat: 17.425, lng: 78.475 },
+      { lat: 17.465, lng: 78.475 },
+      { lat: 17.465, lng: 78.435 },
+    ],
     polygonCoordinates: [
       [78.435, 17.425],
       [78.475, 17.425],

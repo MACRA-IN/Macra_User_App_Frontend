@@ -96,7 +96,15 @@ export default function CheckoutAddressScreen() {
               <View style={styles.cardHeaderRow}>
                 <View style={styles.labelBadgeRow}>
                   <AppIcon
-                    name={addr.label === 'Home' ? 'home' : addr.label === 'Office' ? 'briefcase' : 'map-pin'}
+                    name={
+                      addr.label === 'Home'
+                        ? 'home'
+                        : addr.label === 'Office' || addr.label === 'Work'
+                        ? 'briefcase'
+                        : addr.label === 'Friend & Family' || addr.label === 'Friends'
+                        ? 'users'
+                        : 'map-pin'
+                    }
                     size={14}
                     color={colors.accent}
                   />

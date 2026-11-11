@@ -46,10 +46,21 @@ export class RealZoneService extends ZoneServiceInterface {
     const pt = point([lng, lat]);
 
     for (const z of zones) {
-      if (!z.polygonCoordinates || z.polygonCoordinates.length < 3) continue;
+      let ring = z.polygonCoordinates;
+      if (!ring && Array.isArray(z.polygon)) {
+        ring = z.polygon.map((p) => [p.lng, p.lat]);
+        if (
+          ring.length > 0 &&
+          (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])
+        ) {
+          ring.push([...ring[0]]);
+        }
+      }
+
+      if (!ring || ring.length < 4) continue;
 
       try {
-        const poly = polygon([z.polygonCoordinates]);
+        const poly = polygon([ring]);
         if (booleanPointInPolygon(pt, poly)) {
           return {
             isServiceable: true,

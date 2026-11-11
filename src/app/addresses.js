@@ -117,6 +117,14 @@ export default function AddressesScreen() {
     }
   };
 
+  const handleAddNewAddress = () => {
+    if (addresses.length >= 10) {
+      setErrorMsg('Maximum limit of 10 saved addresses reached. Please delete an older address.');
+      return;
+    }
+    router.push('/location-pin');
+  };
+
   return (
     <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
       {/* Header */}
@@ -128,7 +136,7 @@ export default function AddressesScreen() {
           Saved Addresses
         </AppText>
         <Pressable
-          onPress={() => router.push('/address-edit')}
+          onPress={handleAddNewAddress}
           style={styles.addNavBtn}
           hitSlop={8}
         >
@@ -136,6 +144,13 @@ export default function AddressesScreen() {
             + Add New
           </AppText>
         </Pressable>
+      </View>
+
+      {/* Address Count Indicator */}
+      <View style={styles.countRow}>
+        <AppText variant="tiny" weight="medium" color={colors.textSecondary}>
+          {addresses.length} of 10 addresses saved
+        </AppText>
       </View>
 
       {/* Error Message */}
@@ -152,7 +167,14 @@ export default function AddressesScreen() {
       <View style={styles.list}>
         {addresses.map((addr) => {
           const isSelected = selectedAddress?.id === addr.id;
-          const iconName = addr.label === 'Home' ? 'home' : addr.label === 'Work' ? 'briefcase' : 'map-pin';
+          const iconName =
+            addr.label === 'Home'
+              ? 'home'
+              : addr.label === 'Office' || addr.label === 'Work'
+              ? 'briefcase'
+              : addr.label === 'Friend & Family' || addr.label === 'Friends'
+              ? 'users'
+              : 'map-pin';
 
           return (
             <View key={addr.id} style={[styles.card, isSelected && styles.selectedCard]}>
@@ -189,6 +211,16 @@ export default function AddressesScreen() {
                   </Pressable>
                 )}
               </View>
+
+              {/* Recipient Details if ordering for someone else */}
+              {addr.receiverName ? (
+                <View style={styles.recipientRow}>
+                  <AppIcon name="user" size={12} color={colors.textSecondary} />
+                  <AppText variant="tiny" color={colors.textSecondary} style={{ marginLeft: 4 }}>
+                    Recipient: {addr.receiverName} {addr.receiverPhone ? `• Phone: ${addr.receiverPhone}` : ''}
+                  </AppText>
+                </View>
+              ) : null}
 
               {/* Address Details */}
               <AppText variant="body" color={colors.textPrimary} style={styles.formattedText}>
@@ -420,6 +452,19 @@ const styles = StyleSheet.create({
   formattedText: {
     lineHeight: 20,
     marginBottom: spacing.sm,
+  },
+  countRow: {
+    paddingHorizontal: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  recipientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.xs,
+    marginBottom: spacing.xs,
   },
   instructionBox: {
     backgroundColor: colors.surfaceSecondary,
