@@ -194,5 +194,34 @@ node generate-verified-screenshots.js
 
 ---
 
+## 🌐 How to Deploy to Web (EAS Hosting)
+
+The Macra Food frontend is configured for static web export with Single Page Application routing, eliminating 502 Bad Gateway proxy errors on EAS Hosting.
+
+### 1. Build Static Web Assets
+```bash
+# Export optimized static web bundle into dist/
+npx expo export -p web
+```
+
+### 2. Test the Web Build Locally
+```bash
+# Serve the exported static bundle to verify HTTP 200 responses
+npx serve dist -l 5000
+```
+
+### 3. Deploy to EAS Hosting
+```bash
+# Deploy the pre-rendered dist/ directory directly to EAS Hosting CDN
+npx eas-cli deploy
+# Or with EAS CLI:
+eas deploy
+```
+
+> **Why this fixes the 502 Bad Gateway error:**
+> EAS Hosting defaults to looking for a server-side SSR Node.js container if `web.output` is not specified. Since Macra Food is frontend-only with mock service layers (no Node backend), configuring `"web": { "output": "static" }` in `app.json` instructs EAS Hosting to serve the static bundle directly from the edge CDN without starting an unnecessary server process.
+
+---
+
 ## 📄 License
 Proprietary & Confidential — © 2026 Macra Food Technologies. All rights reserved.

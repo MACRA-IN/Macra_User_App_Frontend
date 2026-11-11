@@ -113,24 +113,26 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // 1. Initialize Firebase Push Notification Service (Foreground & Background FCM listeners)
-    try {
-      notificationService.registerForPushNotificationsAsync().then((res) => {
-        if (res?.success && res?.pushToken) {
-          console.log('[Macra Push] Registered with token:', res.pushToken);
-        }
-      });
-
-      notificationService.setupListeners({
-        onNotificationResponse: (data) => {
-          if (data?.orderId) {
-            router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
-          } else if (data?.route) {
-            router.push(data.route);
+    // 1. Initialize Firebase Push Notification Service on native platforms only
+    if (Platform.OS !== 'web') {
+      try {
+        notificationService.registerForPushNotificationsAsync().then((res) => {
+          if (res?.success && res?.pushToken) {
+            console.log('[Macra Push] Registered with token:', res.pushToken);
           }
-        },
-      });
-    } catch (_) {}
+        });
+
+        notificationService.setupListeners({
+          onNotificationResponse: (data) => {
+            if (data?.orderId) {
+              router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
+            } else if (data?.route) {
+              router.push(data.route);
+            }
+          },
+        });
+      } catch (_) {}
+    }
 
     // 2. Network Connectivity (Wi-Fi, Ethernet, Cellular, Offline) Monitor
     let unsubscribeNetwork = () => {};

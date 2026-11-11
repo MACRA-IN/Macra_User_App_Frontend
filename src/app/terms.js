@@ -8,7 +8,7 @@ import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
-import { ScreenContainer, AppText } from '../components';
+import { ScreenContainer, AppText, AppIcon } from '../components';
 
 export default function TermsScreen() {
   const router = useRouter();

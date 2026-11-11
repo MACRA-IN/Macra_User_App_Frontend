@@ -8,14 +8,18 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
-// Configure foreground notification behavior: alert, sound, and badge
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// Configure foreground notification behavior: alert, sound, and badge on native platforms
+if (Platform.OS !== 'web') {
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  } catch (_) {}
+}
 
 class NotificationService {
   constructor() {
@@ -31,8 +35,12 @@ class NotificationService {
    * Obtains real Expo Push Token and native FCM / APNs device token.
    */
   async registerForPushNotificationsAsync() {
+    if (Platform.OS === 'web') {
+      return { success: true, pushToken: 'mock_web_push_token', fcmToken: null };
+    }
+
     // Push notifications require a physical device or supported simulator
-    if (!Device.isDevice && Platform.OS !== 'web') {
+    if (!Device.isDevice) {
       console.log('[NotificationService] Running in simulator/emulator; push token simulation enabled.');
     }
 
@@ -104,6 +112,10 @@ class NotificationService {
    * @param {Object} callbacks - { onNotificationReceived, onNotificationResponse }
    */
   setupListeners(callbacks = {}) {
+    if (Platform.OS === 'web') {
+      return;
+    }
+
     // Remove any existing listeners first
     this.removeListeners();
 
