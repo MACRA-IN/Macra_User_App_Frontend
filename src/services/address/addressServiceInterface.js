@@ -50,5 +50,16 @@ export class AddressServiceInterface {
   async setDefaultAddress(uid, addressId) {
     throw new Error('Method not implemented.');
   }
+
+  /**
+   * Fetch the default address for a customer.
+   * @param {string} uid - Customer unique identifier
+   * @returns {Promise<{ success: boolean, address?: object }>}
+   */
+  async getDefaultAddress(uid) {
+    throw new Error('Method not implemented.');
+  }
 }
+
+export default AddressServiceInterface;
 

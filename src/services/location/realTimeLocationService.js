@@ -148,7 +148,8 @@ export const realTimeLocationService = {
   /**
    * Request device foreground GPS permissions.
    * If services are disabled on Android, triggers the native system location dialogue.
-   * Returns permission status object { granted, status, canAskAgain, servicesEnabled }
+   * Checks for Android 12+ coarse vs fine precision and iOS temporary full accuracy.
+   * Returns permission status object { granted, status, canAskAgain, servicesEnabled, isCoarseOnly, isPermanentlyDenied }
    */
   requestPermissions: async () => {
     try {
@@ -159,10 +160,8 @@ export const realTimeLocationService = {
         }
       } catch (_) {}
 
-      const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
-
       // If granted but GPS hardware toggle is OFF on Android, prompt system dialog
-      if (status === 'granted' && !servicesEnabled && Platform.OS === 'android') {
+      if (!servicesEnabled && Platform.OS === 'android') {
         try {
           if (Location.enableNetworkProviderAsync) {
             await Location.enableNetworkProviderAsync();
@@ -171,11 +170,36 @@ export const realTimeLocationService = {
         } catch (_) {}
       }
 
+      const res = await Location.requestForegroundPermissionsAsync();
+      const status = res.status;
+      const canAskAgain = res.canAskAgain !== undefined ? res.canAskAgain : true;
+      const isPermanentlyDenied = status === 'denied' && !canAskAgain;
+
+      // Android 12+ check: did user grant only "Approximate" (coarse) location?
+      let isCoarseOnly = false;
+      if (Platform.OS === 'android' && res.android?.accuracy === 'coarse') {
+        isCoarseOnly = true;
+      }
+
+      // iOS 14+ check: temporary full accuracy
+      // NOTE: BLOCKED until Apple Developer account registered. Written in advance for iOS release.
+      if (Platform.OS === 'ios' && Location.requestTemporaryFullAccuracyPermissionsAsync) {
+        try {
+          await Location.requestTemporaryFullAccuracyPermissionsAsync({
+            purposeKey: 'DeliveryDoorstep',
+          });
+        } catch (e) {
+          console.warn('[LocationService] iOS temporary full accuracy request:', e?.message);
+        }
+      }
+
       return {
-        granted: status === 'granted' && servicesEnabled,
+        granted: status === 'granted' && servicesEnabled && !isCoarseOnly,
         status,
         canAskAgain,
         servicesEnabled,
+        isCoarseOnly,
+        isPermanentlyDenied,
       };
     } catch (error) {
       console.warn('[LocationService] Permission request error:', error?.message);
@@ -183,7 +207,157 @@ export const realTimeLocationService = {
         granted: false,
         status: 'denied',
         servicesEnabled: false,
+        isCoarseOnly: false,
+        isPermanentlyDenied: false,
         error: error?.message,
+      };
+    }
+  },
+
+  /**
+   * Acquire high-precision GPS position (Phase 3 Specification):
+   * 1. Ignore cached fixes older than 30 seconds.
+   * 2. Watch position for 10-15 seconds requesting highest accuracy.
+   * 3. Stop immediately when accuracy <= 30m is achieved.
+   * 4. Keep best reading if threshold not met before timeout.
+   * 5. Returns { success, coords, address, formattedAddress, accuracyMeters, isWithinThreshold }
+   */
+  acquireAccuratePosition: async (options = {}, onProgress) => {
+    try {
+      const perm = await realTimeLocationService.requestPermissions();
+      if (!perm.granted) {
+        return {
+          success: false,
+          error: perm.isPermanentlyDenied ? 'PERMANENTLY_DENIED' : 'PERMISSION_DENIED',
+          message: perm.isCoarseOnly
+            ? 'Approximate location granted. Macra requires Precise Location to deliver to your door.'
+            : 'Location permission or GPS is turned off.',
+          perm,
+        };
+      }
+
+      let bestPosition = null;
+
+      // 1. Check last known position (ignore if older than 30 seconds = 30000ms)
+      try {
+        if (Location.getLastKnownPositionAsync) {
+          const cached = await Location.getLastKnownPositionAsync({ maxAge: 30000 });
+          if (cached && cached.coords) {
+            bestPosition = cached;
+            onProgress?.({
+              coords: cached.coords,
+              accuracy: cached.coords.accuracy,
+              status: 'cached_fix',
+            });
+            // If already <= 30m and fresh within 30s
+            if (cached.coords.accuracy && cached.coords.accuracy <= 30) {
+              const geocode = await realTimeLocationService.reverseGeocode(
+                cached.coords.latitude,
+                cached.coords.longitude
+              );
+              return {
+                success: true,
+                coords: cached.coords,
+                accuracyMeters: cached.coords.accuracy,
+                address: geocode.address,
+                formattedAddress: geocode.formattedAddress,
+                isWithinThreshold: true,
+              };
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 2. Watch position for up to 12 seconds with Highest accuracy
+      return new Promise(async (resolve) => {
+        let watchSub = null;
+        let isDone = false;
+
+        const cleanup = () => {
+          if (isDone) return;
+          isDone = true;
+          if (watchSub && watchSub.remove) {
+            try {
+              watchSub.remove();
+            } catch (_) {}
+          }
+        };
+
+        const timeoutTimer = setTimeout(async () => {
+          cleanup();
+          if (bestPosition && bestPosition.coords) {
+            const geocode = await realTimeLocationService.reverseGeocode(
+              bestPosition.coords.latitude,
+              bestPosition.coords.longitude
+            );
+            resolve({
+              success: true,
+              coords: bestPosition.coords,
+              accuracyMeters: bestPosition.coords.accuracy || 35,
+              address: geocode.address,
+              formattedAddress: geocode.formattedAddress,
+              isWithinThreshold: (bestPosition.coords.accuracy || 100) <= 30,
+            });
+          } else {
+            const fallback = await realTimeLocationService.getCurrentPosition();
+            resolve(fallback);
+          }
+        }, options.timeoutMs || 12000);
+
+        try {
+          const accuracySetting = Location.Accuracy?.BestForNavigation ?? Location.Accuracy?.Highest ?? 5;
+          watchSub = await Location.watchPositionAsync(
+            {
+              accuracy: accuracySetting,
+              distanceInterval: 1,
+              timeInterval: 1000,
+            },
+            async (pos) => {
+              if (isDone || !pos || !pos.coords) return;
+
+              const currentAcc = pos.coords.accuracy || 100;
+              if (!bestPosition || currentAcc < (bestPosition.coords.accuracy || 9999)) {
+                bestPosition = pos;
+              }
+
+              onProgress?.({
+                coords: pos.coords,
+                accuracy: currentAcc,
+                status: 'updating',
+              });
+
+              // Accept immediately when accuracy <= 30m
+              if (currentAcc <= 30) {
+                clearTimeout(timeoutTimer);
+                cleanup();
+                const geocode = await realTimeLocationService.reverseGeocode(
+                  pos.coords.latitude,
+                  pos.coords.longitude
+                );
+                resolve({
+                  success: true,
+                  coords: pos.coords,
+                  accuracyMeters: currentAcc,
+                  address: geocode.address,
+                  formattedAddress: geocode.formattedAddress,
+                  isWithinThreshold: true,
+                });
+              }
+            }
+          );
+        } catch (err) {
+          clearTimeout(timeoutTimer);
+          cleanup();
+          const fallback = await realTimeLocationService.getCurrentPosition();
+          resolve(fallback);
+        }
+      });
+    } catch (err) {
+      console.warn('[LocationService] acquireAccuratePosition error:', err?.message);
+      return {
+        success: false,
+        error: 'ACQUIRE_ERROR',
+        message: err?.message || 'Failed to acquire location.',
       };
     }
   },

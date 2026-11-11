@@ -115,6 +115,22 @@ export class RealAddressService extends AddressServiceInterface {
   async setDefaultAddress(uid, addressId) {
     return mockAddressService.setDefaultAddress(uid, addressId);
   }
+
+  async getDefaultAddress(uid) {
+    if (!firestoreDb || !uid) {
+      return mockAddressService.getDefaultAddress(uid);
+    }
+
+    try {
+      const addressesRef = collection(firestoreDb, 'users', uid, 'addresses');
+      const snap = await getDocs(addressesRef);
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const def = list.find((a) => a.isDefault) || (list.length > 0 ? list[0] : null);
+      return { success: true, address: def || null };
+    } catch (err) {
+      return mockAddressService.getDefaultAddress(uid);
+    }
+  }
 }
 
 export default new RealAddressService();

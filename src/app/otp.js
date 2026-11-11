@@ -35,6 +35,7 @@ import { AppText, AppIcon } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
+import addressService from '../services/address';
 import kitchenRepository from '../repositories/kitchenRepository';
 
 const OTP_LENGTH = 6;
@@ -163,41 +164,46 @@ export default function OtpScreen() {
           return;
         }
 
-        // Location Check & Acquisition Flow:
-        // 1. If device has location service/permission already enabled, acquire live GPS location
+        // Phase 3 Flow:
+        // 1. If default saved address exists, use it directly (Home header offers "Change")
+        let defaultAddr = null;
         try {
-          const perm = await realTimeLocationService.checkPermissions();
-          if (perm.granted) {
-            const gpsRes = await realTimeLocationService.getCurrentPosition();
-            if (gpsRes.success && gpsRes.coords) {
-              const { latitude, longitude } = gpsRes.coords;
-              const addr = gpsRes.address || {};
-              const locObj = {
-                id: 'loc_current_gps',
-                label: addr.street ? `${addr.street}, ${addr.area || addr.city}` : 'Current Location (GPS)',
-                addressLine: gpsRes.formattedAddress || 'Current GPS Location',
-                area: addr.area || 'Madhapur',
-                city: addr.city || 'Hyderabad',
-                pincode: addr.pincode || '500081',
-                latitude,
-                longitude,
-              };
-              setSelectedLocation(locObj);
-              try {
-                const kRes = await kitchenRepository.assignKitchen(locObj);
-                if (kRes?.assignedKitchen) {
-                  setAssignedKitchen(kRes.assignedKitchen);
-                }
-              } catch (_) {}
-
-              router.replace('/home');
-              return;
-            }
+          const addrRes = await addressService.getDefaultAddress(enrichedCustomer.id);
+          if (addrRes?.success && addrRes.address) {
+            defaultAddr = addrRes.address;
+          } else {
+            const storeAddrs = useCustomerStore.getState().savedAddresses || [];
+            defaultAddr = storeAddrs.find((a) => a.isDefault) || (storeAddrs.length > 0 ? storeAddrs[0] : null);
           }
         } catch (_) {}
 
-        // 2. If location is not yet enabled or not granted, ask user to turn on location
-        router.replace('/location');
+        if (defaultAddr) {
+          const locObj = {
+            id: defaultAddr.id,
+            label: defaultAddr.label || 'Home',
+            addressLine: defaultAddr.formattedAddress || `${defaultAddr.flat || ''} ${defaultAddr.building || ''}`.trim(),
+            area: defaultAddr.area || 'Hyderabad',
+            city: defaultAddr.city || 'Hyderabad',
+            pincode: defaultAddr.pincode || '500081',
+            latitude: Number(defaultAddr.lat || 17.4483),
+            longitude: Number(defaultAddr.lng || 78.3915),
+          };
+          setSelectedLocation(locObj);
+          try {
+            const kRes = await kitchenRepository.assignKitchen(locObj);
+            if (kRes?.assignedKitchen) {
+              setAssignedKitchen(kRes.assignedKitchen);
+            }
+          } catch (_) {}
+          router.replace('/home');
+          return;
+        }
+
+        // 2. Otherwise run location flow: navigate to /location to trigger precise doorstep flow
+        router.replace({
+          pathname: '/location',
+          params: { autoAcquire: 'true' },
+        });
       } else {
         setError(res.error || 'Invalid code entered. Use 123456 for test mode.');
       }

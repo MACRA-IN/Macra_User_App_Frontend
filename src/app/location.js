@@ -5,8 +5,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, Linking, Platform } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
 import {
   ScreenContainer,
@@ -18,10 +18,12 @@ import {
   LoadingIndicator,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
+import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
 
 export default function FindNeighbourhoodScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const { selectedLocation, setSelectedLocation, savedAddresses } = useCustomerStore();
 
   const [query, setQuery] = useState('');
@@ -30,6 +32,12 @@ export default function FindNeighbourhoodScreen() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsError, setGpsError] = useState(null);
   const [permissionDeniedSim, setPermissionDeniedSim] = useState(false);
+
+  // Phase 3 Flow State
+  const [showExplainer, setShowExplainer] = useState(params.autoAcquire === 'true');
+  const [isPermanentlyDenied, setIsPermanentlyDenied] = useState(false);
+  const [isCoarseWarning, setIsCoarseWarning] = useState(false);
+  const [gpsAcquiringStatus, setGpsAcquiringStatus] = useState(null);
 
   useEffect(() => {
     loadLocations();
@@ -59,37 +67,118 @@ export default function FindNeighbourhoodScreen() {
     }
   };
 
-  const handleUseGps = async () => {
+  /**
+   * Execute Phase 3 High-Accuracy GPS Acquisition:
+   * 1. Check & request foreground fine permissions
+   * 2. Handle Android 12+ Approximate (coarse) vs Precise requirement
+   * 3. Handle device GPS hardware switch
+   * 4. Watch position for 10-15s keeping best reading <= 30m
+   * 5. Always route to Pin Delivery Spot screen for user doorstep confirmation
+   */
+  const handleExecutePreciseLocationFlow = async () => {
     try {
       setDetectingGps(true);
       setGpsError(null);
+      setIsCoarseWarning(false);
+      setIsPermanentlyDenied(false);
 
-      // Request simulated permission
-      const permRes = await locationRepository.requestLocationPermission(permissionDeniedSim);
-      if (!permRes.granted) {
-        setGpsError(permRes.message);
+      // Unit test / dev simulation bypass check
+      if (permissionDeniedSim) {
+        setGpsError('Location permission denied (Simulation active). Please enable location.');
+        setDetectingGps(false);
         return;
       }
 
-      const res = await locationRepository.detectCurrentLocation(true);
-      if (res.success) {
-        setSelectedLocation(res.location);
-        // Navigate to Pin delivery spot for confirmation
+      // 1. Request system permission
+      const permRes = await realTimeLocationService.requestPermissions();
+
+      if (!permRes.granted) {
+        if (permRes.isCoarseOnly) {
+          setIsCoarseWarning(true);
+          setDetectingGps(false);
+          return;
+        }
+        if (permRes.isPermanentlyDenied) {
+          setIsPermanentlyDenied(true);
+          setDetectingGps(false);
+          return;
+        }
+        if (!permRes.servicesEnabled) {
+          setGpsError('Device location is turned off. Please turn on GPS in device Settings.');
+          setDetectingGps(false);
+          return;
+        }
+        setGpsError('Location permission is required to detect your doorstep.');
+        setDetectingGps(false);
+        return;
+      }
+
+      // Close explainer dialog and show acquiring state
+      setShowExplainer(false);
+      setGpsAcquiringStatus('Connecting to GPS satellites...');
+
+      // 2. High accuracy watch loop (10-15s timeout, <= 30m early exit, ignore cached > 30s)
+      const posRes = await realTimeLocationService.acquireAccuratePosition(
+        { timeoutMs: 12000 },
+        (progress) => {
+          if (progress.accuracy) {
+            setGpsAcquiringStatus(`Refining accuracy: ~${Math.round(progress.accuracy)}m...`);
+          }
+        }
+      );
+
+      if (posRes.success && posRes.coords) {
+        const lat = posRes.coords.latitude;
+        const lng = posRes.coords.longitude;
+        const accuracy = posRes.accuracyMeters || posRes.coords.accuracy || 20;
+        const area = posRes.address?.area || 'Hyderabad';
+        const formatted = posRes.formattedAddress || `${area}, Hyderabad`;
+
+        setSelectedLocation({
+          id: 'loc_gps_confirmed',
+          latitude: lat,
+          longitude: lng,
+          area,
+          city: 'Hyderabad',
+          addressLine: formatted,
+          accuracyMeters: accuracy,
+        });
+
+        // 3. Always end on the Pin Delivery Spot screen so the user confirms exact door
         router.push({
           pathname: '/location-pin',
           params: {
-            lat: res.location.latitude.toString(),
-            lng: res.location.longitude.toString(),
-            area: res.location.area,
-            label: res.location.label,
+            lat: lat.toString(),
+            lng: lng.toString(),
+            area,
+            street: posRes.address?.street || formatted,
+            pincode: posRes.address?.pincode || '500081',
+            formattedAddress: formatted,
+            accuracyMeters: accuracy.toString(),
+          },
+        });
+      } else {
+        // Fallback to location-pin with default Hyderabad hub
+        router.push({
+          pathname: '/location-pin',
+          params: {
+            lat: '17.4483',
+            lng: '78.3915',
+            area: 'Madhapur',
           },
         });
       }
     } catch (err) {
-      setGpsError('Unable to detect current GPS location. Please select manually.');
+      setGpsError('Unable to detect high-precision GPS. Please pin manually on map.');
     } finally {
       setDetectingGps(false);
+      setGpsAcquiringStatus(null);
     }
+  };
+
+  const handleUseGps = () => {
+    // If not already prompted via autoAcquire, show explainer first
+    setShowExplainer(true);
   };
 
   const handleSelectArea = (loc) => {
@@ -184,32 +273,100 @@ export default function FindNeighbourhoodScreen() {
         <AppIcon name="chevron-right" size={16} color={colors.textSecondary} />
       </Pressable>
 
-      {/* Permission Simulation / Denial Banner */}
+      {/* GPS Acquiring Status Indicator */}
+      {gpsAcquiringStatus ? (
+        <View style={styles.acquiringBanner}>
+          <LoadingIndicator size="small" color={colors.primary} />
+          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 10 }}>
+            {gpsAcquiringStatus}
+          </AppText>
+        </View>
+      ) : null}
+
+      {/* Permanently Denied Blocking Card */}
+      {isPermanentlyDenied ? (
+        <View style={styles.deniedCard}>
+          <View style={styles.deniedHeader}>
+            <AppIcon name="alert" size={18} color="#DC2626" />
+            <AppText variant="bodySmall" weight="bold" color="#DC2626" style={{ marginLeft: 8 }}>
+              Location Permission Required
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.textSecondary} style={{ marginVertical: 6 }}>
+            Macra needs precise location to deliver your food orders directly to your doorstep. Please enable location permissions in device Settings, or search manually.
+          </AppText>
+          <View style={styles.deniedButtonRow}>
+            <Pressable
+              onPress={() => Linking.openSettings()}
+              style={styles.openSettingsBtn}
+            >
+              <AppText variant="caption" weight="bold" color="#FFFFFF">
+                Open Settings
+              </AppText>
+            </Pressable>
+            <Pressable
+              onPress={() => setIsPermanentlyDenied(false)}
+              style={styles.manualFallbackBtn}
+            >
+              <AppText variant="caption" weight="bold" color={colors.primary}>
+                Search / Pin Manually
+              </AppText>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {/* Coarse Location Warning Banner (Android 12+ Approximate granted) */}
+      {isCoarseWarning ? (
+        <View style={styles.coarseWarningBanner}>
+          <AppIcon name="alert" size={16} color="#D97706" />
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <AppText variant="caption" weight="bold" color="#B45309">
+              Precise Location Needed
+            </AppText>
+            <AppText variant="tiny" color="#92400E">
+              Approximate location is not accurate enough for doorstep delivery. Please allow Precise Location.
+            </AppText>
+            <Pressable
+              onPress={handleExecutePreciseLocationFlow}
+              style={{ marginTop: 6 }}
+            >
+              <AppText variant="caption" weight="bold" color={colors.primary}>
+                Grant Precise Location →
+              </AppText>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {/* Error Banner */}
       {gpsError ? (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
-          <AppText variant="caption" weight="medium" color={colors.error}>
+          <AppText variant="caption" weight="medium" color={colors.error} style={{ marginLeft: 6 }}>
             {gpsError}
           </AppText>
         </View>
       ) : null}
 
-      {/* Permission Simulator Toggle (Testing Helper) */}
-      <Pressable
-        onPress={() => setPermissionDeniedSim(!permissionDeniedSim)}
-        style={styles.simRow}
-      >
-        <AppText variant="tiny" color={colors.textMuted}>
-          [Dev Tool] GPS Permission Simulation:{' '}
-          <AppText
-            variant="tiny"
-            weight="bold"
-            color={permissionDeniedSim ? colors.accent : colors.secondary}
-          >
-            {permissionDeniedSim ? 'Simulate Denied' : 'Simulate Granted'} (tap to toggle)
+      {/* Permission Simulator Toggle (Testing Helper - DEV ONLY) */}
+      {__DEV__ && (
+        <Pressable
+          onPress={() => setPermissionDeniedSim(!permissionDeniedSim)}
+          style={styles.simRow}
+        >
+          <AppText variant="tiny" color={colors.textMuted}>
+            [Dev Tool] GPS Permission Simulation:{' '}
+            <AppText
+              variant="tiny"
+              weight="bold"
+              color={permissionDeniedSim ? colors.accent : colors.secondary}
+            >
+              {permissionDeniedSim ? 'Simulate Denied' : 'Simulate Granted'} (tap to toggle)
+            </AppText>
           </AppText>
-        </AppText>
-      </Pressable>
+        </Pressable>
+      )}
 
       {/* Pin on Map Card */}
       <Pressable
@@ -232,6 +389,55 @@ export default function FindNeighbourhoodScreen() {
         </View>
         <AppIcon name="chevron-right" size={16} color={colors.textSecondary} />
       </Pressable>
+
+      {/* Phase 4A: Add Address Action Bar */}
+      <Pressable
+        onPress={handleOpenMapPicker}
+        style={({ pressed }) => [
+          styles.addAddressBar,
+          pressed && { opacity: 0.85 },
+        ]}
+      >
+        <AppIcon name="plus" size={16} color={colors.primary} />
+        <AppText variant="bodySmall" weight="bold" color={colors.primary} style={{ marginLeft: 6 }}>
+          + Add New Address
+        </AppText>
+      </Pressable>
+
+      {/* Custom Explainer Modal (Phase 3 Requirement 1) */}
+      <Modal
+        visible={showExplainer}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExplainer(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.explainerCard}>
+            <View style={styles.explainerIconWrap}>
+              <AppIcon name="navigation" size={28} color={colors.primary} />
+            </View>
+            <AppText variant="title3" weight="heavy" color={colors.forestGreen} style={{ textAlign: 'center', marginTop: 12 }}>
+              We need your precise location
+            </AppText>
+            <AppText variant="bodySmall" color={colors.textSecondary} style={{ textAlign: 'center', marginTop: 8, lineHeight: 20 }}>
+              To deliver your fresh meals to your doorstep or building gate without phone calls, Macra requires precise device location.
+            </AppText>
+            <PrimaryButton
+              title="Allow Precise Location"
+              onPress={handleExecutePreciseLocationFlow}
+              style={{ marginTop: 18, width: '100%' }}
+            />
+            <Pressable
+              onPress={() => setShowExplainer(false)}
+              style={{ marginTop: 12, paddingVertical: 8 }}
+            >
+              <AppText variant="caption" weight="bold" color={colors.textMuted}>
+                Search or Pin Manually
+              </AppText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       {/* Saved Addresses Section */}
       {savedAddresses && savedAddresses.length > 0 && (
@@ -545,5 +751,89 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginVertical: spacing.lg,
+  },
+  acquiringBanner: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginVertical: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  deniedCard: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginVertical: spacing.xs,
+  },
+  deniedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  deniedButtonRow: {
+    flexDirection: 'row',
+    marginTop: spacing.sm,
+    gap: 10,
+  },
+  openSettingsBtn: {
+    backgroundColor: '#DC2626',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+  },
+  manualFallbackBtn: {
+    backgroundColor: '#FFFFFF',
+    borderColor: colors.primary,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+  },
+  coarseWarningBanner: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FCD34D',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginVertical: spacing.xs,
+    flexDirection: 'row',
+  },
+  addAddressBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF0F5',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.lg,
+    paddingVertical: 12,
+    marginVertical: spacing.xs,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  explainerCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+  },
+  explainerIconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFF0F5',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

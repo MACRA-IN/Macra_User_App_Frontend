@@ -15,11 +15,21 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.macra.food",
-      "newArchEnabled": true
+      "newArchEnabled": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "We need your precise location to deliver to your door.",
+        "NSLocationTemporaryUsageDescriptionDictionary": {
+          "DeliveryDoorstep": "Macra requires precise doorstep GPS accuracy to ensure your rider reaches the exact gate or door."
+        }
+      }
     },
     "android": {
       "package": "com.macra.food",
       "newArchEnabled": true,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFBFC",
         "foregroundImage": "./assets/android-icon-foreground.png",

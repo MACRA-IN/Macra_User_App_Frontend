@@ -149,6 +149,13 @@ export class MockAddressService extends AddressServiceInterface {
     });
     return { success: true };
   }
+
+  async getDefaultAddress(uid) {
+    await delay(100);
+    const list = this._getUserAddresses(uid);
+    const def = list.find((a) => a.isDefault) || (list.length > 0 ? list[0] : null);
+    return { success: true, address: def || null };
+  }
 }
 
 export default new MockAddressService();

@@ -15,6 +15,7 @@ import {
   PrimaryButton,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
+import addressService from '../services/address';
 import useCustomerStore from '../store/useCustomerStore';
 
 const ADDRESS_LABELS = [
@@ -27,7 +28,7 @@ const ADDRESS_LABELS = [
 export default function CompleteAddressScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { setSelectedAddress, addSavedAddress } = useCustomerStore();
+  const { setSelectedAddress, addSavedAddress, customer } = useCustomerStore();
 
   const area = params.area || 'Madhapur';
   const street = params.street || 'Image Gardens Road';
@@ -76,11 +77,29 @@ export default function CompleteAddressScreen() {
       latitude,
       longitude,
       formattedAddress,
+      isDefault: true,
     };
 
     // Store in customer store
     setSelectedAddress(fullAddress);
     addSavedAddress(fullAddress);
+
+    // Save as default in AddressService
+    try {
+      addressService.addAddress(customer?.id || 'default', {
+        label: selectedLabel,
+        flat: houseNumber.trim(),
+        building: buildingName.trim(),
+        landmark: landmark.trim(),
+        lat: latitude,
+        lng: longitude,
+        formattedAddress,
+        area,
+        city: 'Hyderabad',
+        pincode,
+        isDefault: true,
+      });
+    } catch (_) {}
 
     // Navigate to Checking Neighbourhood
     router.push({
