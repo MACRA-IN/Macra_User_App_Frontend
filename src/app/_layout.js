@@ -3,13 +3,16 @@
  * Configures SafeAreaProvider, StatusBar, and Stack navigation.
  */
 
-import React, { useEffect } from 'react';
-import { Platform } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, Text, Platform } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../theme';
 import useCustomerStore from '../store/useCustomerStore';
+import notificationService from '../services/notifications/notificationService';
+import networkService from '../services/network/networkService';
+import AppIcon from '../components/common/AppIcon';
 
 /**
  * Web Authentication & Session Enforcer:
@@ -92,6 +95,9 @@ function WebAuthSessionGuard() {
 }
 
 export default function RootLayout() {
+  const router = useRouter();
+  const [isOffline, setIsOffline] = useState(false);
+
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const fontId = 'macra-figma-fonts';
@@ -106,10 +112,52 @@ export default function RootLayout() {
     }
   }, []);
 
+  useEffect(() => {
+    // 1. Initialize Firebase Push Notification Service (Foreground & Background FCM listeners)
+    try {
+      notificationService.registerForPushNotificationsAsync().then((res) => {
+        if (res?.success && res?.pushToken) {
+          console.log('[Macra Push] Registered with token:', res.pushToken);
+        }
+      });
+
+      notificationService.setupListeners({
+        onNotificationResponse: (data) => {
+          if (data?.orderId) {
+            router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
+          } else if (data?.route) {
+            router.push(data.route);
+          }
+        },
+      });
+    } catch (_) {}
+
+    // 2. Network Connectivity (Wi-Fi, Ethernet, Cellular, Offline) Monitor
+    let unsubscribeNetwork = () => {};
+    try {
+      unsubscribeNetwork = networkService.subscribe((status) => {
+        setIsOffline(Boolean(status?.isOffline));
+      });
+    } catch (_) {}
+
+    return () => {
+      try {
+        notificationService.removeListeners();
+        unsubscribeNetwork();
+      } catch (_) {}
+    };
+  }, [router]);
+
   return (
     <SafeAreaProvider>
       <WebAuthSessionGuard />
       <StatusBar style="dark" backgroundColor={colors.background} />
+      {isOffline && (
+        <View style={layoutStyles.offlineBanner}>
+          <AppIcon name="alert" size={13} color="#FFFFFF" />
+          <Text style={layoutStyles.offlineText}>No internet connection. Waiting for network...</Text>
+        </View>
+      )}
       <Stack
         screenOptions={{
           headerShown: false,
@@ -163,4 +211,22 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  offlineBanner: {
+    backgroundColor: '#DC2626',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    gap: 8,
+    zIndex: 9999,
+  },
+  offlineText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+});
 

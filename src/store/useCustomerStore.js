@@ -11,20 +11,10 @@
 import { create } from 'zustand';
 import { Platform } from 'react-native';
 
-const isWeb = Platform.OS === 'web';
-
 export const useCustomerStore = create((set) => ({
-  customer: isWeb ? null : {
-    id: 'cust_hyd_001',
-    name: 'Arjun Reddy',
-    phone: '+91 98765 43210',
-    email: 'arjun.reddy@example.com',
-    dietaryPreference: 'High Protein Nutrition',
-    memberSince: 'October 2026',
-    avatarUri: null,
-  },
-  isAuthenticated: !isWeb,
-  authToken: isWeb ? null : 'mock_jwt_token_hyd_001',
+  customer: null,
+  isAuthenticated: false,
+  authToken: null,
 
   // Selected delivery location (Configurable Hyderabad sample)
   selectedLocation: {

@@ -101,6 +101,48 @@ Module._load = function (request, parent, isMain) {
     MockLottie.default = MockLottie;
     return MockLottie;
   }
+  if (request === 'expo-location') {
+    return {
+      requestForegroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      requestBackgroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      getCurrentPositionAsync: async () => ({ coords: { latitude: 17.4483, longitude: 78.3915 } }),
+      reverseGeocodeAsync: async () => [{ street: 'Image Gardens Road', district: 'Madhapur', city: 'Hyderabad', postalCode: '500081' }],
+      watchPositionAsync: async (opts, cb) => ({ remove: () => {} }),
+      Accuracy: { High: 4, Balanced: 3, Low: 1 },
+    };
+  }
+  if (request === 'expo-network') {
+    return {
+      getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true, type: 'WIFI' }),
+      NetworkStateType: { WIFI: 'WIFI', CELLULAR: 'CELLULAR', ETHERNET: 'ETHERNET', NONE: 'NONE', UNKNOWN: 'UNKNOWN' },
+    };
+  }
+  if (request === '@react-native-community/netinfo') {
+    return {
+      addEventListener: (cb) => { cb({ isConnected: true, isInternetReachable: true, type: 'wifi' }); return () => {}; },
+      fetch: async () => ({ isConnected: true, isInternetReachable: true, type: 'wifi' }),
+      useNetInfo: () => ({ isConnected: true, isInternetReachable: true, type: 'wifi' }),
+    };
+  }
+  if (request === 'expo-notifications') {
+    return {
+      setNotificationHandler: () => {},
+      getPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      requestPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      getExpoPushTokenAsync: async () => ({ data: 'ExponentPushToken[mock_test_token]' }),
+      getDevicePushTokenAsync: async () => ({ data: 'mock_fcm_token_123', type: 'fcm' }),
+      addNotificationReceivedListener: () => ({ remove: () => {} }),
+      addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+      scheduleNotificationAsync: async () => 'mock_notif_1',
+    };
+  }
+  if (request === 'expo-device') {
+    return {
+      isDevice: true,
+      brand: 'Device',
+      modelName: 'Phone',
+    };
+  }
   return originalLoad.apply(this, arguments);
 };
 
