@@ -39,6 +39,7 @@ import locationRepository from '../repositories/locationRepository';
 import zoneService from '../services/zone';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -256,6 +257,40 @@ export default function PinDeliverySpotScreen() {
     };
 
     setSelectedLocation(confirmedLocation);
+
+    useLocationStore.getState().setDeliveryLocation({
+      id: params.id || `pin_${Date.now()}`,
+      source: params.fromSearch === 'true' ? 'searched' : 'device',
+      latitude,
+      longitude,
+      formattedAddress: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
+      addressLine: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
+      area: resolvedAddress.area || 'Hyderabad',
+      city: resolvedAddress.city || 'Hyderabad',
+      pincode: resolvedAddress.pincode || '500081',
+      label: params.name || resolvedAddress.area || 'Confirmed Pin',
+      accuracyMeters: userGps?.accuracyMeters || 15,
+      isServiceable: zoneStatus.isServiceable,
+      kitchenName: zoneStatus.kitchenName,
+    });
+
+    if (params.fromAddressEdit === 'true') {
+      router.replace({
+        pathname: '/address-edit',
+        params: {
+          lat: latitude.toString(),
+          lng: longitude.toString(),
+          area: resolvedAddress.area,
+          pincode: resolvedAddress.pincode,
+        },
+      });
+      return;
+    }
+
+    if (params.fromSearch === 'true') {
+      router.replace('/home');
+      return;
+    }
 
     // Proceed to Complete Address Details
     router.push({

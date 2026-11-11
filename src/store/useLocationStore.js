@@ -1,33 +1,73 @@
 /**
  * Zustand Location Store
- * Manages live GPS coordinates, accuracy tracking, permissions state,
- * reverse-geocoded addresses, and background acquisition.
+ * Manages two distinct location concepts:
+ * 1. DEVICE LOCATION: Live hardware GPS fix of where the phone physically is (silently refreshed).
+ * 2. DELIVERY LOCATION: Where the order will be delivered (saved address, searched place, or device location).
  *
- * Designed to provide sub-second instant location access across all screens
- * (Splash -> Location Gate -> Login/OTP -> Home) without UI freezing or tile buffering.
+ * Rules:
+ * - Home, menu, cart, checkout, serviceability, ETA, and kitchen assignment use DELIVERY LOCATION.
+ * - Silent GPS refresh updates DEVICE LOCATION, and ONLY updates DELIVERY LOCATION if source === 'device'.
+ * - If delivery location source is 'saved' or 'searched', GPS refresh NEVER overwrites it.
+ * - Delivery location is persisted so the app reopens with the same choice.
  */
 
 import { create } from 'zustand';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import realTimeLocationService from '../services/location/realTimeLocationService';
+import zoneService from '../services/zone';
 
-// Coordinate rounding cache (5 decimal places ~ 1.1 meters precision)
+// In-memory geocode cache (5 decimal places ~ 1.1 meters precision)
 const geocodeCache = new Map();
 function getCacheKey(lat, lng) {
   return `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
 }
 
+// Local storage key for persisting delivery location
+const STORAGE_KEY_DELIVERY = 'macra_delivery_location_v2';
+
+function loadPersistedDeliveryLocation() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY_DELIVERY);
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+  }
+  return null;
+}
+
+function persistDeliveryLocation(loc) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+    try {
+      if (loc) {
+        window.localStorage.setItem(STORAGE_KEY_DELIVERY, JSON.stringify(loc));
+      } else {
+        window.localStorage.removeItem(STORAGE_KEY_DELIVERY);
+      }
+    } catch (_) {}
+  }
+}
+
 export const useLocationStore = create((set, get) => ({
-  // Permission & Gate state
+  // Permission & Gate State
   permissionStatus: 'undetermined', // 'undetermined' | 'granted' | 'approximate' | 'denied' | 'blocked'
   hasCompletedGate: false,
   isGpsOff: false,
 
-  // Live Location Data
-  liveLocation: null, // { latitude, longitude, accuracy, altitude, timestamp }
+  // A) DEVICE LOCATION (where the phone physically is)
+  deviceLocation: null, // { latitude, longitude, accuracy, altitude, timestamp }
+  liveLocation: null, // Alias for backward compatibility
   cachedLocation: null, // Instant placeholder from getLastKnownPosition
-  resolvedAddress: null, // { street, area, city, pincode, state, formattedAddress }
+
+  // B) DELIVERY LOCATION (where the order will be delivered)
+  // source: 'device' | 'saved' | 'searched'
+  deliveryLocation: loadPersistedDeliveryLocation(),
+
+  // Resolved address for the device / current pin
+  resolvedAddress: null,
+
+  // Delivery Confirm Card state on Home
+  isConfirmCardDismissed: false,
 
   // Acquisition status
   isAcquiring: false,
@@ -42,15 +82,182 @@ export const useLocationStore = create((set, get) => ({
   setPermissionStatus: (status) => set({ permissionStatus: status }),
   setHasCompletedGate: (completed) => set({ hasCompletedGate: Boolean(completed) }),
   setIsGpsOff: (isOff) => set({ isGpsOff: Boolean(isOff) }),
-  setLiveLocation: (location) =>
+  setCachedLocation: (cached) => set({ cachedLocation: cached }),
+  setResolvedAddress: (address) => set({ resolvedAddress: address }),
+  dismissConfirmCard: () => set({ isConfirmCardDismissed: true }),
+  resetConfirmCard: () => set({ isConfirmCardDismissed: false }),
+
+  /**
+   * Updates DEVICE LOCATION.
+   * Only propagates to DELIVERY LOCATION if delivery location source === 'device'
+   * or delivery location is not yet set.
+   */
+  setDeviceLocation: (location) => {
+    if (!location) return;
+    const currentDelivery = get().deliveryLocation;
+    const shouldSyncDelivery = !currentDelivery || currentDelivery.source === 'device';
+
     set({
-      liveLocation: location,
+      deviceLocation: location,
+      liveLocation: location, // keep alias in sync
       accuracyMeters: location?.accuracy || null,
       lastAcquiredAt: Date.now(),
       error: null,
-    }),
-  setCachedLocation: (cached) => set({ cachedLocation: cached }),
-  setResolvedAddress: (address) => set({ resolvedAddress: address }),
+    });
+
+    if (shouldSyncDelivery) {
+      // Reverse-geocode and update delivery location
+      get().reverseGeocodeWithCache(location.latitude, location.longitude).then((addr) => {
+        const area = addr?.area || 'Hyderabad';
+        const formattedAddress = addr?.formattedAddress || `${area}, Hyderabad`;
+        const updatedDelivery = {
+          id: currentDelivery?.id || 'loc_device_' + Date.now(),
+          source: 'device',
+          latitude: location.latitude,
+          longitude: location.longitude,
+          area,
+          city: addr?.city || 'Hyderabad',
+          pincode: addr?.pincode || '',
+          street: addr?.street || '',
+          label: 'Current Location',
+          addressLine: formattedAddress,
+          formattedAddress,
+          accuracyMeters: location.accuracy,
+          updatedAt: Date.now(),
+        };
+
+        set({ deliveryLocation: updatedDelivery });
+        persistDeliveryLocation(updatedDelivery);
+      });
+    }
+  },
+
+  // Alias for backward compatibility
+  setLiveLocation: (location) => get().setDeviceLocation(location),
+
+  /**
+   * Explicitly sets DELIVERY LOCATION.
+   * Source must be 'device' | 'saved' | 'searched'.
+   */
+  setDeliveryLocation: (location) => {
+    if (!location) return;
+    const source = location.source || 'searched';
+    const normalized = {
+      ...location,
+      source,
+      updatedAt: Date.now(),
+    };
+    set({ deliveryLocation: normalized, isConfirmCardDismissed: false });
+    persistDeliveryLocation(normalized);
+  },
+
+  /**
+   * Set Delivery Location from a Saved Address
+   */
+  setDeliveryFromSaved: (savedAddress) => {
+    if (!savedAddress) return;
+    const lat = Number(savedAddress.latitude || savedAddress.lat || 17.4483);
+    const lng = Number(savedAddress.longitude || savedAddress.lng || 78.3915);
+    const area = savedAddress.area || 'Hyderabad';
+    const label = savedAddress.label || 'Saved Address';
+    const formattedAddress =
+      savedAddress.formattedAddress ||
+      `${savedAddress.houseNumber || savedAddress.flat || ''} ${savedAddress.buildingName || savedAddress.building || ''}, ${area}`;
+
+    const newDelivery = {
+      id: savedAddress.id || 'loc_saved_' + Date.now(),
+      source: 'saved',
+      addressId: savedAddress.id,
+      label,
+      area,
+      city: savedAddress.city || 'Hyderabad',
+      pincode: savedAddress.pincode || '',
+      latitude: lat,
+      longitude: lng,
+      street: savedAddress.landmark || '',
+      addressLine: formattedAddress,
+      formattedAddress,
+      receiverName: savedAddress.receiverName || '',
+      receiverPhone: savedAddress.receiverPhone || '',
+      isDefault: Boolean(savedAddress.isDefault),
+      updatedAt: Date.now(),
+    };
+
+    set({ deliveryLocation: newDelivery, isConfirmCardDismissed: true });
+    persistDeliveryLocation(newDelivery);
+  },
+
+  /**
+   * Set Delivery Location from Place Search / Pin Confirmation
+   */
+  setDeliveryFromSearch: (searchResult, addressDetails = {}) => {
+    if (!searchResult) return;
+    const lat = Number(searchResult.latitude || searchResult.lat);
+    const lng = Number(searchResult.longitude || searchResult.lng);
+    const area = addressDetails.area || searchResult.area || searchResult.name || 'Hyderabad';
+    const formattedAddress =
+      addressDetails.formattedAddress ||
+      searchResult.formattedAddress ||
+      searchResult.addressLine ||
+      `${area}, Hyderabad`;
+
+    const newDelivery = {
+      id: 'loc_searched_' + Date.now(),
+      source: 'searched',
+      placeId: searchResult.placeId || searchResult.id,
+      label: searchResult.name || area,
+      area,
+      city: addressDetails.city || searchResult.city || 'Hyderabad',
+      pincode: addressDetails.pincode || searchResult.pincode || '',
+      latitude: lat,
+      longitude: lng,
+      street: addressDetails.street || '',
+      addressLine: formattedAddress,
+      formattedAddress,
+      receiverName: addressDetails.receiverName || '',
+      receiverPhone: addressDetails.receiverPhone || '',
+      updatedAt: Date.now(),
+    };
+
+    set({ deliveryLocation: newDelivery, isConfirmCardDismissed: true });
+    persistDeliveryLocation(newDelivery);
+  },
+
+  /**
+   * Reset Delivery Location back to current physical device GPS
+   */
+  resetToCurrentLocation: async () => {
+    const { deviceLocation, cachedLocation } = get();
+    const loc = deviceLocation || cachedLocation;
+
+    if (loc) {
+      const addr = await get().reverseGeocodeWithCache(loc.latitude, loc.longitude);
+      const area = addr?.area || 'Hyderabad';
+      const formattedAddress = addr?.formattedAddress || `${area}, Hyderabad`;
+
+      const newDelivery = {
+        id: 'loc_device_' + Date.now(),
+        source: 'device',
+        label: 'Current Location',
+        area,
+        city: addr?.city || 'Hyderabad',
+        pincode: addr?.pincode || '',
+        street: addr?.street || '',
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        addressLine: formattedAddress,
+        formattedAddress,
+        accuracyMeters: loc.accuracy,
+        updatedAt: Date.now(),
+      };
+
+      set({ deliveryLocation: newDelivery, isConfirmCardDismissed: false });
+      persistDeliveryLocation(newDelivery);
+    } else {
+      // Trigger fresh GPS acquisition
+      get().startBackgroundAcquisition({ forceSyncDelivery: true });
+    }
+  },
 
   /**
    * Quick check on app startup:
@@ -91,14 +298,18 @@ export const useLocationStore = create((set, get) => ({
         try {
           const cached = await Location.getLastKnownPositionAsync({ maxAge: 60000 });
           if (cached && cached.coords) {
-            set({
-              cachedLocation: {
-                latitude: cached.coords.latitude,
-                longitude: cached.coords.longitude,
-                accuracy: cached.coords.accuracy,
-                timestamp: cached.timestamp || Date.now(),
-              },
-            });
+            const loc = {
+              latitude: cached.coords.latitude,
+              longitude: cached.coords.longitude,
+              accuracy: cached.coords.accuracy,
+              timestamp: cached.timestamp || Date.now(),
+            };
+            set({ cachedLocation: loc });
+
+            // If delivery location is not set yet, initialize from cached position
+            if (!get().deliveryLocation) {
+              get().setDeviceLocation(loc);
+            }
           }
         } catch (_) {}
       }
@@ -148,7 +359,7 @@ export const useLocationStore = create((set, get) => ({
    * 1. Reads last-known position immediately as instant placeholder.
    * 2. Starts a single high-accuracy watcher with distanceInterval/timeInterval.
    * 3. Stops immediately once accuracy <= 30m is achieved or after 12s timeout.
-   * 4. Updates liveLocation and reverse-geocodes in background.
+   * 4. Updates deviceLocation and silently refreshes deliveryLocation if source === 'device'.
    */
   startBackgroundAcquisition: async (options = {}) => {
     const state = get();
@@ -170,11 +381,9 @@ export const useLocationStore = create((set, get) => ({
           };
           set({ cachedLocation: loc });
 
-          // If fresh (<30s) and accurate (<= 30m), apply directly
           const age = Date.now() - (cached.timestamp || Date.now());
           if (age <= 30000 && cached.coords.accuracy && cached.coords.accuracy <= 30) {
-            set({ liveLocation: loc, accuracyMeters: cached.coords.accuracy });
-            get().reverseGeocodeWithCache(loc.latitude, loc.longitude);
+            get().setDeviceLocation(loc);
           }
         }
       }
@@ -213,8 +422,7 @@ export const useLocationStore = create((set, get) => ({
             altitude: bestReading.coords.altitude,
             timestamp: Date.now(),
           };
-          set({ liveLocation: finalLoc, accuracyMeters: finalLoc.accuracy });
-          get().reverseGeocodeWithCache(finalLoc.latitude, finalLoc.longitude);
+          get().setDeviceLocation(finalLoc);
         }
         stopAcquisition();
       }
@@ -246,15 +454,11 @@ export const useLocationStore = create((set, get) => ({
             timestamp: Date.now(),
           };
 
-          set({
-            liveLocation: currentLoc,
-            accuracyMeters: currentAcc,
-          });
+          get().setDeviceLocation(currentLoc);
 
           // Early exit if accuracy <= 30m reached!
           if (currentAcc <= 30) {
             clearTimeout(timeoutTimer);
-            get().reverseGeocodeWithCache(currentLoc.latitude, currentLoc.longitude);
             stopAcquisition();
           }
         }
@@ -273,16 +477,16 @@ export const useLocationStore = create((set, get) => ({
    * Triggers background refresh if stale.
    */
   getFreshOrCachedLocation: (maxAgeMs = 30000) => {
-    const { liveLocation, cachedLocation, lastAcquiredAt } = get();
+    const { deviceLocation, cachedLocation, lastAcquiredAt } = get();
     const now = Date.now();
 
-    if (liveLocation && lastAcquiredAt && now - lastAcquiredAt <= maxAgeMs) {
-      return liveLocation;
+    if (deviceLocation && lastAcquiredAt && now - lastAcquiredAt <= maxAgeMs) {
+      return deviceLocation;
     }
 
     // Stale or missing: trigger background acquisition
     get().startBackgroundAcquisition();
-    return liveLocation || cachedLocation || null;
+    return deviceLocation || cachedLocation || null;
   },
 }));
 

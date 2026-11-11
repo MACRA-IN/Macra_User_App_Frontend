@@ -33,7 +33,10 @@ import {
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
+import { kitchenRepository } from '../repositories/kitchenRepository';
+import zoneService from '../services/zone';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
 
@@ -69,6 +72,28 @@ export default function HomeScreen() {
     getItemCount,
     getSubtotal,
   } = useCartStore();
+
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
+  const deviceLocation = useLocationStore((state) => state.deviceLocation);
+  const isConfirmCardDismissed = useLocationStore((state) => state.isConfirmCardDismissed);
+  const dismissConfirmCard = useLocationStore((state) => state.dismissConfirmCard);
+  const isAcquiring = useLocationStore((state) => state.isAcquiring);
+
+  const [isServiceable, setIsServiceable] = useState(true);
+
+  // Keep serviceability & kitchen assignment in sync with deliveryLocation
+  useEffect(() => {
+    if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
+      zoneService.isServiceable(deliveryLocation.latitude, deliveryLocation.longitude).then((res) => {
+        setIsServiceable(Boolean(res?.isServiceable));
+      });
+      kitchenRepository.assignKitchen(deliveryLocation).then((kRes) => {
+        if (kRes?.assignedKitchen) {
+          useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+        }
+      });
+    }
+  }, [deliveryLocation?.latitude, deliveryLocation?.longitude]);
 
   const [categories, setCategories] = useState([]);
   const [activeCampaign, setActiveCampaign] = useState(BANNER_CAMPAIGNS[0]);
@@ -392,8 +417,12 @@ export default function HomeScreen() {
                   numberOfLines={1}
                   style={styles.locationLabelText}
                 >
-                  {selectedAddress?.label
-                    ? `${selectedAddress.label} • ${selectedAddress.area || selectedLocation?.area || 'Delivery Location'}`
+                  {!deliveryLocation && isAcquiring
+                    ? 'Finding your location...'
+                    : deliveryLocation
+                    ? `${deliveryLocation.label || 'Home'} • ${deliveryLocation.area || 'Hyderabad'}`
+                    : selectedAddress?.label
+                    ? `${selectedAddress.label} • ${selectedAddress.area || 'Hyderabad'}`
                     : selectedLocation?.label || 'Select Delivery Location'}
                 </AppText>
                 <AppIcon
@@ -504,6 +533,76 @@ export default function HomeScreen() {
           </View>
         </View>
       </View>
+
+      {/* Unserviceable Coverage Warning Banner */}
+      {!isServiceable && deliveryLocation && (
+        <View style={styles.unserviceableBanner}>
+          <View style={styles.unserviceableLeft}>
+            <AppIcon name="alert" size={18} color="#DC2626" />
+            <View style={{ marginLeft: 10, flex: 1 }}>
+              <AppText variant="bodySmall" weight="bold" color="#991B1B">
+                We don't deliver here yet
+              </AppText>
+              <AppText variant="caption" color="#B91C1C">
+                Macra currently serves select hubs across Hyderabad
+              </AppText>
+            </View>
+          </View>
+          <Pressable onPress={() => router.push('/location')} style={styles.changeLocBtn}>
+            <AppText variant="caption" weight="bold" color="#DC2626">
+              Change location
+            </AppText>
+          </Pressable>
+        </View>
+      )}
+
+      {/* Non-Blocking Doorstep Confirm Card for Device Location */}
+      {deliveryLocation?.source === 'device' && !isConfirmCardDismissed && isServiceable && (
+        <View style={styles.doorstepConfirmCard}>
+          <View style={styles.doorstepCardTop}>
+            <View style={styles.doorstepPinCircle}>
+              <AppIcon name="map-pin" size={15} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
+                Delivering to {deliveryLocation.area || 'your current area'}. Is this right?
+              </AppText>
+              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                {deliveryLocation.formattedAddress || 'Detected from live GPS'}
+              </AppText>
+            </View>
+          </View>
+
+          <View style={styles.doorstepCardActions}>
+            {deliveryLocation.accuracyMeters && deliveryLocation.accuracyMeters > 30 ? (
+              <Pressable
+                onPress={() => router.push('/location-pin')}
+                style={styles.fineTuneBtn}
+              >
+                <AppText variant="caption" weight="bold" color={colors.primary}>
+                  Fine-tune on map
+                </AppText>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => router.push('/location')}
+              style={styles.doorstepChangeBtn}
+            >
+              <AppText variant="caption" weight="bold" color={colors.textSecondary}>
+                Change
+              </AppText>
+            </Pressable>
+            <Pressable
+              onPress={dismissConfirmCard}
+              style={styles.doorstepYesBtn}
+            >
+              <AppText variant="caption" weight="bold" color="#FFFFFF">
+                Yes, deliver here
+              </AppText>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {/* Food Categories Rail - 2-Row Layout with Blended Transparent Style */}
       <View style={styles.sectionHeaderRow}>
@@ -1479,5 +1578,84 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginVertical: spacing.xl,
+  },
+  unserviceableBanner: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginHorizontal: spacing.screenPadding,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  unserviceableLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  changeLocBtn: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    marginLeft: 8,
+  },
+  doorstepConfirmCard: {
+    backgroundColor: '#FFF5F8',
+    borderColor: '#FCE7F3',
+    borderWidth: 1,
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    marginHorizontal: spacing.screenPadding,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    ...shadows.sm,
+  },
+  doorstepCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  doorstepPinCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FDE8F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doorstepCardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.04)',
+  },
+  fineTuneBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  doorstepChangeBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  doorstepYesBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
   },
 });

@@ -58,7 +58,6 @@ export default function OtpScreen() {
   const [error, setError] = useState('');
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_TIMEOUT_SECONDS);
   const [canResend, setCanResend] = useState(false);
-  const [pendingDoorstepConfirmation, setPendingDoorstepConfirmation] = useState(null);
 
   const slideAnim = useRef(new Animated.Value(40)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -172,31 +171,23 @@ export default function OtpScreen() {
           return;
         }
 
-        // Step 1: Check if user has an authentic user-created default saved address
+        // Step 1: Check if returning user with saved default address
         let defaultAddr = null;
         try {
           const storeAddrs = useCustomerStore.getState().savedAddresses || [];
-          defaultAddr = storeAddrs.find((a) => a.isDefault && a.isUserCreated);
+          defaultAddr = storeAddrs.find((a) => a.isDefault);
         } catch (_) {}
 
         if (defaultAddr) {
-          setPendingDoorstepConfirmation({
-            type: 'saved_address',
-            id: defaultAddr.id,
-            label: defaultAddr.label || 'Home',
-            area: defaultAddr.area || 'Hyderabad',
-            city: defaultAddr.city || 'Hyderabad',
-            pincode: defaultAddr.pincode || '500081',
-            formattedAddress: defaultAddr.formattedAddress || defaultAddr.addressLine,
-            latitude: Number(defaultAddr.latitude || defaultAddr.lat),
-            longitude: Number(defaultAddr.longitude || defaultAddr.lng),
-          });
+          useLocationStore.getState().setDeliveryFromSaved(defaultAddr);
+          useCustomerStore.getState().setSelectedAddress(defaultAddr);
+          router.replace('/home');
           return;
         }
 
-        // Step 2: Use the LIVE FIX from LocationStore (primed in the background!)
+        // Step 2: New user, or no saved address: use live device location
         const locState = useLocationStore.getState();
-        let liveFix = locState.liveLocation || locState.cachedLocation;
+        let liveFix = locState.deviceLocation || locState.liveLocation || locState.cachedLocation;
 
         if (!liveFix) {
           const fresh = await realTimeLocationService.getCurrentPosition();
@@ -206,7 +197,7 @@ export default function OtpScreen() {
               longitude: fresh.coords.longitude,
               accuracy: fresh.coords.accuracy || 20,
             };
-            useLocationStore.getState().setLiveLocation(liveFix);
+            useLocationStore.getState().setDeviceLocation(liveFix);
           }
         }
 
@@ -222,26 +213,25 @@ export default function OtpScreen() {
           const formattedAddress =
             addressInfo?.formattedAddress || `${area}, Hyderabad`;
 
-          setPendingDoorstepConfirmation({
-            type: 'live_gps',
+          useLocationStore.getState().setDeliveryLocation({
             id: 'loc_gps_' + Date.now(),
-            label: addressInfo?.street || 'Current Doorstep',
+            source: 'device',
+            label: 'Current Location',
             area,
             city: addressInfo?.city || 'Hyderabad',
-            pincode: addressInfo?.pincode || '500081',
+            pincode: addressInfo?.pincode || '',
+            street: addressInfo?.street || '',
+            addressLine: formattedAddress,
             formattedAddress,
             latitude: liveFix.latitude,
             longitude: liveFix.longitude,
             accuracyMeters: Math.round(liveFix.accuracy || 20),
           });
-          return;
+          useLocationStore.getState().resetConfirmCard();
         }
 
-        // Fallback: If no location fix is available at all, go to /location to choose
-        router.replace({
-          pathname: '/location',
-          params: { autoAcquire: 'true' },
-        });
+        // Proceed straight to Home
+        router.replace('/home');
       } else {
         setError(res.error || 'Invalid code entered. Use 123456 for test mode.');
       }
@@ -250,37 +240,6 @@ export default function OtpScreen() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleConfirmDoorstep = async () => {
-    if (!pendingDoorstepConfirmation) return;
-
-    const locObj = {
-      id: pendingDoorstepConfirmation.id,
-      label: pendingDoorstepConfirmation.label,
-      addressLine: pendingDoorstepConfirmation.formattedAddress,
-      area: pendingDoorstepConfirmation.area,
-      city: pendingDoorstepConfirmation.city || 'Hyderabad',
-      pincode: pendingDoorstepConfirmation.pincode || '500081',
-      latitude: pendingDoorstepConfirmation.latitude,
-      longitude: pendingDoorstepConfirmation.longitude,
-    };
-
-    setSelectedLocation(locObj);
-
-    try {
-      const kRes = await kitchenRepository.assignKitchen(locObj);
-      if (kRes?.assignedKitchen) {
-        setAssignedKitchen(kRes.assignedKitchen);
-      }
-    } catch (_) {}
-
-    // Never silently save raw GPS point as an address!
-    router.replace('/home');
-  };
-
-  const handleChangeLocation = () => {
-    router.replace('/location');
   };
 
   const handleResendOtp = async () => {
@@ -400,85 +359,14 @@ export default function OtpScreen() {
             <View style={styles.sheetHandle} />
 
             <View style={styles.sheetContent}>
-              {pendingDoorstepConfirmation ? (
-                <View style={styles.confirmCardWrapper}>
-                  <View style={styles.confirmHeaderRow}>
-                    <View style={styles.confirmIconCircle}>
-                      <AppIcon name="map-pin" size={20} color={colors.primary} />
-                    </View>
-                    <View style={{ flex: 1, marginLeft: 12 }}>
-                      <AppText variant="h3" weight="heavy" color={colors.textPrimary}>
-                        {pendingDoorstepConfirmation.type === 'saved_address'
-                          ? 'Deliver to Saved Address'
-                          : 'Confirm Doorstep Location'}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        {pendingDoorstepConfirmation.type === 'saved_address'
-                          ? 'Your saved default address'
-                          : 'Detected via device GPS'}
-                      </AppText>
-                    </View>
-                  </View>
-
-                  <View style={styles.locationDetailsCard}>
-                    <View style={styles.localityRow}>
-                      <AppText variant="body" weight="bold" color={colors.textPrimary}>
-                        {pendingDoorstepConfirmation.label}
-                      </AppText>
-                      <AppText variant="caption" weight="bold" color={colors.primary}>
-                        {pendingDoorstepConfirmation.area}
-                      </AppText>
-                    </View>
-                    <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
-                      {pendingDoorstepConfirmation.formattedAddress}
-                    </AppText>
-
-                    {pendingDoorstepConfirmation.type === 'live_gps' && (
-                      <View style={styles.accuracyPill}>
-                        <AppIcon name="shield-check" size={13} color={colors.forestGreen} />
-                        <AppText variant="tiny" weight="bold" color={colors.forestGreen} style={{ marginLeft: 6 }}>
-                          Accurate to ±{pendingDoorstepConfirmation.accuracyMeters}m (Live GPS)
-                        </AppText>
-                      </View>
-                    )}
-
-                    {__DEV__ && pendingDoorstepConfirmation.latitude ? (
-                      <View style={styles.devGpsTag}>
-                        <AppText variant="tiny" color={colors.textMuted}>
-                          [Dev Live GPS] Lat: {Number(pendingDoorstepConfirmation.latitude).toFixed(4)}, Lng: {Number(pendingDoorstepConfirmation.longitude).toFixed(4)}
-                        </AppText>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  <Pressable
-                    onPress={handleConfirmDoorstep}
-                    style={styles.confirmDeliveryBtn}
-                  >
-                    <AppText variant="body" weight="bold" color="#FFFFFF">
-                      Confirm & Proceed to Home
-                    </AppText>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={handleChangeLocation}
-                    style={styles.changeLocationBtn}
-                  >
-                    <AppText variant="bodySmall" weight="bold" color={colors.primary}>
-                      Change Location
-                    </AppText>
-                  </Pressable>
-                </View>
-              ) : (
-                <>
-                  <AppText
-                    variant="h2"
-                    weight="heavy"
-                    color={colors.primary}
-                    style={styles.mainTitle}
-                  >
-                    Verify with OTP
-                  </AppText>
+              <AppText
+                variant="h2"
+                weight="heavy"
+                color={colors.primary}
+                style={styles.mainTitle}
+              >
+                Verify with OTP
+              </AppText>
 
                   <View style={styles.phoneRow}>
                     <AppText variant="bodySmall" color="#59675E" style={{ flexShrink: 1 }}>
@@ -590,8 +478,6 @@ export default function OtpScreen() {
                       </AppText>
                     </Pressable>
                   )}
-                </>
-              )}
             </View>
           </Animated.View>
         </View>

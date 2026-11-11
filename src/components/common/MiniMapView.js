@@ -2,17 +2,17 @@
  * MiniMapView Component
  * Ultra-fast, lightweight Google Maps preview widget (~200px tall).
  *
- * Performance Specifications (Fix 5 & Fix 6):
- * 1. Do NOT mount map until valid coordinates are ready; shows clean skeleton preview.
- * 2. Gestures disabled (dragging: false, touchZoom: false, scrollWheelZoom: false).
- * 3. Fast Google Maps tiles (lyrs=m) with keepBuffer and updateWhenIdle.
- * 4. Google logo (bottom-left) and "Map data ©Google" attribution (bottom-right)
+ * Performance Specifications:
+ * 1. Single mounted instance: Never unmounts/remounts the WebView/iframe on coordinate change.
+ * 2. Coordinates move smoothly via Leaflet map.panTo / map.setView (<100ms update latency).
+ * 3. Gestures disabled (dragging: false, touchZoom: false, scrollWheelZoom: false).
+ * 4. Google Maps roadmap tiles (lyrs=m) with keepBuffer and updateWhenIdle.
+ * 5. Google logo (bottom-left) and "Map data ©2026 Google" attribution (bottom-right)
  *    strictly preserved and laid out with mapPadding so they NEVER overlap buttons or cards.
- * 5. Sub-second initial render target (<1s).
  * 6. ZERO emojis (100% vector icons).
  */
 
-import React, { memo, useMemo } from 'react';
+import React, { memo, useRef, useEffect, useState, useMemo } from 'react';
 import { View, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import colors from '../../theme/colors';
 import AppText from './AppText';
@@ -42,6 +42,38 @@ function MiniMapViewComponent({
     !isNaN(latitude) &&
     !isNaN(longitude);
 
+  const webViewRef = useRef(null);
+  const iframeRef = useRef(null);
+  const [initialCoords] = useState(() => (isCoordsReady ? { latitude, longitude } : null));
+
+  // Push new coordinates to the existing mounted map instance without remounting
+  useEffect(() => {
+    if (!isCoordsReady) return;
+
+    if (Platform.OS === 'web') {
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          {
+            type: 'UPDATE_COORDS',
+            latitude,
+            longitude,
+          },
+          '*'
+        );
+      }
+    } else {
+      if (webViewRef.current?.injectJavaScript) {
+        const js = `
+          if (window.updateCoordinates) {
+            window.updateCoordinates(${latitude}, ${longitude});
+          }
+          true;
+        `;
+        webViewRef.current.injectJavaScript(js);
+      }
+    }
+  }, [latitude, longitude, isCoordsReady]);
+
   // If coordinates are not ready or explicitly loading, show clean skeleton card
   if (!isCoordsReady || loading) {
     return (
@@ -56,9 +88,11 @@ function MiniMapViewComponent({
     );
   }
 
-  // Lightweight HTML template for sub-second Leaflet + Google Maps tile loading
-  const htmlContent = useMemo(() => {
-    return `<!DOCTYPE html>
+  // Stable HTML template mounted once with initial coordinates
+  const initialLat = initialCoords?.latitude ?? latitude;
+  const initialLng = initialCoords?.longitude ?? longitude;
+
+  const htmlContent = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
@@ -94,7 +128,7 @@ function MiniMapViewComponent({
       margin-top: -3px;
     }
 
-    /* Google Attribution Watermark (Fix 6) */
+    /* Google Attribution Watermark */
     .g-brand {
       position: absolute;
       left: 8px;
@@ -147,7 +181,7 @@ function MiniMapViewComponent({
     <div class="pin-shadow"></div>
   </div>
 
-  <!-- Google Branding Watermark (Fix 6) -->
+  <!-- Google Branding Watermark -->
   <div class="g-brand">
     <span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span>
   </div>
@@ -158,7 +192,7 @@ function MiniMapViewComponent({
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script>
     var map = L.map('mini-map', {
-      center: [${latitude}, ${longitude}],
+      center: [${initialLat}, ${initialLng}],
       zoom: 18,
       minZoom: 15,
       maxZoom: 19,
@@ -178,16 +212,30 @@ function MiniMapViewComponent({
       updateWhenIdle: true,
       updateWhenZooming: false
     }).addTo(map);
+
+    // Fast coordinate updater without remounting the map (<50ms)
+    window.updateCoordinates = function(lat, lng) {
+      if (map && lat && lng) {
+        map.setView([lat, lng], 18, { animate: true, duration: 0.4 });
+      }
+    };
+
+    // Web postMessage listener
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'UPDATE_COORDS') {
+        window.updateCoordinates(e.data.latitude, e.data.longitude);
+      }
+    });
   </script>
 </body>
 </html>`;
-  }, [latitude, longitude, pinColor]);
 
   // Native WebView rendering
   if (Platform.OS !== 'web' && NativeWebView) {
     return (
       <View style={[styles.container, { height }, style]}>
         <NativeWebView
+          ref={webViewRef}
           source={{ html: htmlContent }}
           style={styles.webView}
           scrollEnabled={false}
@@ -200,10 +248,11 @@ function MiniMapViewComponent({
     );
   }
 
-  // Web iframe rendering
+  // Web Browser iframe rendering
   return (
     <View style={[styles.container, { height }, style]}>
       <iframe
+        ref={iframeRef}
         srcDoc={htmlContent}
         style={{
           width: '100%',
@@ -211,14 +260,11 @@ function MiniMapViewComponent({
           border: 'none',
           pointerEvents: 'none',
         }}
-        title="Google Maps Mini Preview"
+        title="Delivery Location Mini Map"
       />
     </View>
   );
 }
-
-export const MiniMapView = memo(MiniMapViewComponent);
-export default MiniMapView;
 
 const styles = StyleSheet.create({
   container: {
@@ -226,13 +272,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#E8ECEF',
+    position: 'relative',
     borderWidth: 1,
-    borderColor: '#E2E6E9',
+    borderColor: 'rgba(0,0,0,0.06)',
   },
   webView: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#E8ECEF',
+    flex: 1,
+    backgroundColor: 'transparent',
   },
   skeletonContainer: {
     width: '100%',
@@ -241,11 +287,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     borderWidth: 1,
     borderColor: '#E5E7EB',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   skeletonMapPattern: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
 });
+
+export const MiniMapView = memo(MiniMapViewComponent);
+export default MiniMapView;

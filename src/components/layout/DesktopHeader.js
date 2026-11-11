@@ -15,12 +15,14 @@ import AppLogo from '../common/AppLogo';
 import AppText from '../common/AppText';
 import AppIcon from '../common/AppIcon';
 import useCustomerStore from '../../store/useCustomerStore';
+import useLocationStore from '../../store/useLocationStore';
 import useCartStore from '../../store/useCartStore';
 
 export default function DesktopHeader({ maxWidth = 1280 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { customer, isAuthenticated, selectedLocation, selectedAddress, assignedKitchen, isVegOnly, toggleVegOnly } = useCustomerStore();
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
   const { getItemCount, getGrandTotal } = useCartStore();
 
   const [searchVal, setSearchVal] = useState('');
@@ -41,10 +43,12 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
   ];
 
   const addressLabel =
-    selectedAddress?.buildingName ||
-    selectedAddress?.area ||
-    selectedLocation?.label ||
-    'Select Delivery Location';
+    deliveryLocation
+      ? `${deliveryLocation.label || 'Home'} • ${deliveryLocation.area || 'Hyderabad'}`
+      : selectedAddress?.buildingName ||
+        selectedAddress?.area ||
+        selectedLocation?.label ||
+        'Select Delivery Location';
 
   return (
     <View style={styles.headerWrapper}>

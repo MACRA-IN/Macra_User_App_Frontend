@@ -4,7 +4,7 @@
  * operational serviceability revalidation, and bill estimate.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
@@ -18,12 +18,16 @@ import {
 } from '../components';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
+import { calculateHaversineDistanceKm } from '../services/location/placesSearchService';
 import kitchenRepository from '../repositories/kitchenRepository';
 import networkService from '../services/network/networkService';
 
 export default function CheckoutReviewScreen() {
   const router = useRouter();
   const { customer, selectedLocation, selectedAddress, assignedKitchen, isAuthenticated } = useCustomerStore();
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
+  const deviceLocation = useLocationStore((state) => state.deviceLocation);
   const [showAuthSheet, setShowAuthSheet] = useState(false);
   const {
     items,
@@ -48,10 +52,38 @@ export default function CheckoutReviewScreen() {
   const grandTotal = getGrandTotal();
 
   const formattedAddress =
+    deliveryLocation?.formattedAddress ||
+    deliveryLocation?.addressLine ||
     selectedAddress?.formattedAddress ||
     selectedAddress?.addressLine ||
     selectedLocation?.addressLine ||
-    'Madhapur, Hyderabad';
+    'Hyderabad, Telangana';
+
+  const receiverName =
+    deliveryLocation?.receiverName ||
+    selectedAddress?.receiverName ||
+    customer?.name ||
+    'Customer';
+
+  const receiverPhone =
+    deliveryLocation?.receiverPhone ||
+    selectedAddress?.receiverPhone ||
+    customer?.phone ||
+    '';
+
+  const distanceDiffKm = useMemo(() => {
+    if (deliveryLocation?.latitude && deviceLocation?.latitude) {
+      return calculateHaversineDistanceKm(
+        deviceLocation.latitude,
+        deviceLocation.longitude,
+        deliveryLocation.latitude,
+        deliveryLocation.longitude
+      );
+    }
+    return null;
+  }, [deliveryLocation?.latitude, deliveryLocation?.longitude, deviceLocation?.latitude, deviceLocation?.longitude]);
+
+  const isFarAway = distanceDiffKm != null && distanceDiffKm > 5;
 
   const executePaymentRevalidation = async () => {
     try {
@@ -60,9 +92,9 @@ export default function CheckoutReviewScreen() {
 
       // Revalidate kitchen serviceability and operational status
       const serviceRes = await kitchenRepository.evaluateKitchenServiceability({
-        latitude: selectedAddress?.latitude || selectedLocation?.latitude,
-        longitude: selectedAddress?.longitude || selectedLocation?.longitude,
-        area: selectedAddress?.area || selectedLocation?.area,
+        latitude: deliveryLocation?.latitude || selectedAddress?.latitude || selectedLocation?.latitude,
+        longitude: deliveryLocation?.longitude || selectedAddress?.longitude || selectedLocation?.longitude,
+        area: deliveryLocation?.area || selectedAddress?.area || selectedLocation?.area,
       });
 
       if (!serviceRes.isServiceable) {
@@ -186,10 +218,10 @@ export default function CheckoutReviewScreen() {
           <View style={styles.badgeRow}>
             <AppIcon name="map-pin" size={13} color={colors.accent} />
             <AppText variant="caption" weight="heavy" color={colors.primary} style={styles.badgeText}>
-              DELIVERY ADDRESS
+              DELIVERING TO
             </AppText>
           </View>
-          <Pressable onPress={() => router.push('/checkout-address')}>
+          <Pressable onPress={() => router.push('/location')}>
             <AppText variant="caption" weight="bold" color={colors.accent}>
               Change
             </AppText>
@@ -197,11 +229,31 @@ export default function CheckoutReviewScreen() {
         </View>
 
         <AppText variant="body" weight="bold" color={colors.primary}>
-          {selectedAddress?.label || 'Home'} • {selectedAddress?.area || selectedLocation?.area || 'Hyderabad'}
+          {deliveryLocation?.label || selectedAddress?.label || 'Home'} • {deliveryLocation?.area || selectedAddress?.area || 'Hyderabad'}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.addressLine}>
           {formattedAddress}
         </AppText>
+
+        {/* Receiver Details */}
+        <View style={styles.receiverLine}>
+          <AppIcon name="user" size={12} color={colors.textSecondary} />
+          <AppText variant="caption" weight="medium" color={colors.textPrimary} style={{ marginLeft: 6 }}>
+            Receiver: <AppText variant="caption" weight="bold" color={colors.textPrimary}>{receiverName}</AppText>
+            {receiverPhone ? ` (+91 ${receiverPhone})` : ''}
+          </AppText>
+        </View>
+
+        {/* Info line if delivery location is >5 km away from physical device */}
+        {isFarAway && (
+          <View style={styles.farAwayWarningLine}>
+            <AppIcon name="alert" size={12} color="#D97706" />
+            <AppText variant="tiny" color="#92400E" style={{ marginLeft: 6, flex: 1 }}>
+              You are ordering to a different location from where you are now (~{distanceDiffKm} km away).
+            </AppText>
+          </View>
+        )}
+
         {selectedAddress?.deliveryInstructions ? (
           <AppText variant="tiny" color={colors.textMuted} style={styles.instructionsText}>
             Note: {selectedAddress.deliveryInstructions}
@@ -564,5 +616,24 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: 230,
     height: 52,
+  },
+  receiverLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  farAwayWarningLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    marginTop: 8,
   },
 });

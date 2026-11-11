@@ -14,6 +14,7 @@ import AppLogo from '../common/AppLogo';
 import AppText from '../common/AppText';
 import AppIcon from '../common/AppIcon';
 import useCustomerStore from '../../store/useCustomerStore';
+import useLocationStore from '../../store/useLocationStore';
 import useCartStore from '../../store/useCartStore';
 
 export default function MobileHeader({
@@ -25,14 +26,17 @@ export default function MobileHeader({
 }) {
   const router = useRouter();
   const { selectedLocation, selectedAddress, assignedKitchen } = useCustomerStore();
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
   const { getItemCount } = useCartStore();
   const itemCount = getItemCount();
 
   const addressLabel =
-    selectedAddress?.buildingName ||
-    selectedAddress?.area ||
-    selectedLocation?.label ||
-    'Select Delivery Location';
+    deliveryLocation
+      ? `${deliveryLocation.label || 'Home'} • ${deliveryLocation.area || 'Hyderabad'}`
+      : selectedAddress?.buildingName ||
+        selectedAddress?.area ||
+        selectedLocation?.label ||
+        'Select Delivery Location';
 
   return (
     <View style={styles.headerRoot}>
