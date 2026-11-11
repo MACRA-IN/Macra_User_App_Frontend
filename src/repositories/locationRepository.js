@@ -140,35 +140,27 @@ export const locationRepository = {
       }
     } catch (_) {}
 
-    // Boundary-based resolution fallback for test environments
-    let matchedArea = 'Madhapur';
-    let matchedStreet = '100 Feet Road, Near Metro Pillar 14';
-    let pincode = '500081';
-
-    if (longitude < 78.37) {
-      matchedArea = 'Gachibowli';
-      matchedStreet = 'ISB Road, Financial District';
-      pincode = '500032';
-    } else if (latitude < 17.435) {
-      matchedArea = 'Jubilee Hills';
-      matchedStreet = 'Road No. 36, Near Peddamma Temple';
-      pincode = '500033';
-    } else if (latitude < 17.3 || latitude > 17.52) {
-      matchedArea = 'Outer Hyderabad (Out of Coverage)';
-      matchedStreet = 'Airport / Outer Ring Road Corridor';
-      pincode = '501218';
-    }
+    // Resilient fallback using geographical hub coordinate resolver
+    const resolved = realTimeLocationService.resolveHyderabadCoordinate
+      ? realTimeLocationService.resolveHyderabadCoordinate(latitude, longitude)
+      : {
+          area: 'Madhapur',
+          street: '100 Feet Road, Near Metro Pillar 14',
+          city: 'Hyderabad',
+          pincode: '500081',
+          fullFormattedAddress: '100 Feet Road, Madhapur, Hyderabad - 500081',
+        };
 
     return {
       success: true,
       address: {
-        area: matchedArea,
-        street: matchedStreet,
-        city: 'Hyderabad',
-        pincode,
+        area: resolved.area,
+        street: resolved.street,
+        city: resolved.city || 'Hyderabad',
+        pincode: resolved.pincode,
         latitude,
         longitude,
-        fullFormattedAddress: `${matchedStreet}, ${matchedArea}, Hyderabad - ${pincode}`,
+        fullFormattedAddress: resolved.fullFormattedAddress,
       },
     };
   },

@@ -105,6 +105,10 @@ Module._load = function (request, parent, isMain) {
     return {
       requestForegroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
       requestBackgroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      getForegroundPermissionsAsync: async () => ({ status: 'granted', granted: true }),
+      hasServicesEnabledAsync: async () => true,
+      enableNetworkProviderAsync: async () => {},
+      getLastKnownPositionAsync: async () => ({ coords: { latitude: 17.4483, longitude: 78.3915 } }),
       getCurrentPositionAsync: async () => ({ coords: { latitude: 17.4483, longitude: 78.3915 } }),
       reverseGeocodeAsync: async () => [{ street: 'Image Gardens Road', district: 'Madhapur', city: 'Hyderabad', postalCode: '500081' }],
       watchPositionAsync: async (opts, cb) => ({ remove: () => {} }),

@@ -3,7 +3,7 @@
  * Interactive vector map representation allowing customers to fine-tune their delivery pin.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, Pressable, Dimensions } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
@@ -40,26 +40,52 @@ export default function PinDeliverySpotScreen() {
     fullFormattedAddress: `${params.addressLine || 'Image Gardens Road'}, ${params.area || 'Madhapur'}, Hyderabad`,
   });
   const [isResolving, setIsResolving] = useState(false);
+  const debounceTimerRef = useRef(null);
 
-  // Offset coordinates when panning
-  const handleNudgePin = (deltaLat, deltaLng) => {
-    const newLat = Number((latitude + deltaLat).toFixed(4));
-    const newLng = Number((longitude + deltaLng).toFixed(4));
-    setLatitude(newLat);
-    setLongitude(newLng);
-    reverseGeocode(newLat, newLng);
-  };
+  // Clear debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const reverseGeocode = async (lat, lng) => {
     try {
       setIsResolving(true);
       const res = await locationRepository.reverseGeocodePin(lat, lng);
-      if (res.success) {
+      if (res.success && res.address) {
         setResolvedAddress(res.address);
       }
     } finally {
       setIsResolving(false);
     }
+  };
+
+  // Debounced map drag handler to prevent UI buffering during active pan
+  const handleLocationChange = (newLat, newLng) => {
+    setLatitude(newLat);
+    setLongitude(newLng);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      reverseGeocode(newLat, newLng);
+    }, 350);
+  };
+
+  // Offset coordinates when panning via nudge buttons
+  const handleNudgePin = (deltaLat, deltaLng) => {
+    const newLat = Number((latitude + deltaLat).toFixed(4));
+    const newLng = Number((longitude + deltaLng).toFixed(4));
+    setLatitude(newLat);
+    setLongitude(newLng);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    reverseGeocode(newLat, newLng);
   };
 
   const handleRecenterCurrentGps = async () => {
@@ -142,11 +168,7 @@ export default function PinDeliverySpotScreen() {
         <RealMapView
           latitude={latitude}
           longitude={longitude}
-          onLocationChange={(newLat, newLng) => {
-            setLatitude(newLat);
-            setLongitude(newLng);
-            reverseGeocode(newLat, newLng);
-          }}
+          onLocationChange={handleLocationChange}
           onRecenterGps={handleRecenterCurrentGps}
           isResolving={isResolving}
         />
