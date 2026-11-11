@@ -23,12 +23,12 @@ const ENV = {
   defaultCity: process.env.EXPO_PUBLIC_DEFAULT_CITY || 'Hyderabad',
   timeoutMs: 15000,
   firebase: {
-    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyDemoMacraKeyMock',
-    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'macra-food.firebaseapp.com',
-    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'macra-food',
-    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'macra-food.appspot.com',
-    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '123456789012',
-    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:123456789012:web:demo',
+    apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAG3hxwVcOhF8PscVRzjBHCZ7Z_C9Y6bqk',
+    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'macra-9e48d.firebaseapp.com',
+    projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || 'macra-9e48d',
+    storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET || 'macra-9e48d.firebasestorage.app',
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '8080797498',
+    appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '1:8080797498:web:27904c92a45834616c2a03',
   },
 };
 
