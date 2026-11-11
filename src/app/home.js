@@ -454,25 +454,23 @@ export default function HomeScreen() {
           <View style={styles.searchFilterContainer}>
             <Pressable
               onPress={() => router.push('/search')}
-              style={[
-                styles.searchBar,
-                isDarkSlide && styles.searchBarDark,
-              ]}
+              style={styles.searchBar}
               accessibilityLabel="Search menu"
             >
               <AppIcon
                 name="search"
-                size={16}
-                color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                size={18}
+                color="#FFFFFF"
                 style={styles.searchIcon}
               />
               <AppText
                 variant="bodySmall"
-                color={isDarkSlide ? 'rgba(255, 255, 255, 0.90)' : '#000000'}
+                weight="medium"
+                color="rgba(255, 255, 255, 0.88)"
                 style={styles.searchPlaceholder}
                 numberOfLines={1}
               >
-                Search bowls, wraps, or recipes
+                Search "comfort food"
               </AppText>
             </Pressable>
 
@@ -480,7 +478,6 @@ export default function HomeScreen() {
               onPress={toggleVegOnly}
               style={({ pressed }) => [
                 styles.vegToggleBtn,
-                isDarkSlide && styles.vegToggleBtnDark,
                 isVegOnly && styles.vegToggleBtnActive,
                 pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
               ]}
@@ -489,18 +486,18 @@ export default function HomeScreen() {
               accessibilityState={{ checked: isVegOnly }}
               accessibilityLabel={isVegOnly ? 'Pure veg mode active. Tap to show all dishes' : 'Turn on vegetarian only mode'}
             >
-              <View style={[styles.vegBox, isDarkSlide && styles.vegBoxDark, isVegOnly && styles.vegBoxActive]}>
+              <View style={[styles.vegBox, isVegOnly && styles.vegBoxActive]}>
                 <View style={styles.vegDot} />
               </View>
               <AppText
                 variant="tiny"
                 weight="heavy"
-                color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                color="#FFFFFF"
                 style={styles.vegToggleLabel}
               >
                 VEG
               </AppText>
-              <View style={[styles.switchTrack, isDarkSlide && styles.switchTrackDark, isVegOnly && styles.switchTrackActive]}>
+              <View style={[styles.switchTrack, isVegOnly && styles.switchTrackActive]}>
                 <View style={[styles.switchThumb, isVegOnly && styles.switchThumbActive]} />
               </View>
             </Pressable>
@@ -1001,85 +998,86 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'transparent',
-    borderRadius: radius.search,
-    height: 46,
-    paddingHorizontal: 14,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0, 0, 0, 0.20)',
-  },
-  searchBarDark: {
-    backgroundColor: 'transparent',
-    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(20, 20, 24, 0.85)',
+    borderRadius: 999,
+    height: 48,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 5,
   },
   searchIcon: {
     marginRight: 10,
   },
   searchPlaceholder: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14.5,
   },
   vegToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'transparent',
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.search,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0, 0, 0, 0.20)',
-  },
-  vegToggleBtnDark: {
-    backgroundColor: 'transparent',
-    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(20, 20, 24, 0.85)',
+    paddingHorizontal: 12,
+    height: 48,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 5,
   },
   vegToggleBtnActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.20)',
-    borderColor: colors.forest,
+    backgroundColor: 'rgba(10, 36, 22, 0.92)',
+    borderColor: 'rgba(16, 185, 129, 0.65)',
   },
   vegToggleLabel: {
-    marginLeft: 5,
-    marginRight: 6,
+    marginLeft: 6,
+    marginRight: 8,
+    fontSize: 11,
+    letterSpacing: 0.5,
   },
   vegBox: {
     width: 14,
     height: 14,
     borderWidth: 1.5,
-    borderColor: '#94A3B8',
+    borderColor: 'rgba(255, 255, 255, 0.70)',
     borderRadius: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  vegBoxDark: {
-    borderColor: 'rgba(255, 255, 255, 0.70)',
-  },
   vegBoxActive: {
-    borderColor: colors.veg,
+    borderColor: '#10B981',
   },
   vegDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.veg,
+    backgroundColor: '#10B981',
   },
   switchTrack: {
-    width: 42,
-    height: 26,
-    borderRadius: 20,
-    backgroundColor: '#E3E6DD',
-    padding: 3,
+    width: 38,
+    height: 22,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.30)',
+    padding: 2,
     justifyContent: 'center',
   },
-  switchTrackDark: {
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
-  },
   switchTrackActive: {
-    backgroundColor: colors.forest,
+    backgroundColor: '#10B981',
+    borderColor: '#10B981',
   },
   switchThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
     alignSelf: 'flex-start',
   },
