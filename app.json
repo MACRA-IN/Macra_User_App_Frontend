@@ -2,7 +2,6 @@
   "expo": {
     "name": "Macra Food",
     "slug": "macra-user-frontend",
-    "owner": "koushik_0513",
     "scheme": "macra",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +11,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1A3D2F"
+      "backgroundColor": "#FFFBFC"
     },
     "ios": {
       "supportsTablet": true,
@@ -21,7 +20,7 @@
     "android": {
       "package": "com.macra.food",
       "adaptiveIcon": {
-        "backgroundColor": "#1A3D2F",
+        "backgroundColor": "#FFFBFC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
