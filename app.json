@@ -17,6 +17,9 @@
       "bundleIdentifier": "com.macra.food",
       "newArchEnabled": true,
       "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
         "NSLocationWhenInUseUsageDescription": "We need your precise location to deliver to your door.",
         "NSLocationTemporaryUsageDescriptionDictionary": {
           "DeliveryDoorstep": "Macra requires precise doorstep GPS accuracy to ensure your rider reaches the exact gate or door."
@@ -28,7 +31,9 @@
       "newArchEnabled": true,
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFBFC",

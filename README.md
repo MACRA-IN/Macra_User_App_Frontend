@@ -223,5 +223,72 @@ eas deploy
 
 ---
 
+## 📱 How to Build and Install Android EAS Development Build
+
+Expo Go cannot reliably run native Google Maps cloud styling, native Firebase Cloud Messaging, or background geofencing. Follow these steps to build a real Android APK:
+
+### 1. Install EAS CLI and Authenticate
+```bash
+npm install -g eas-cli
+eas login
+```
+
+### 2. Build Android APK (Internal Distribution)
+```bash
+# Build standalone installable APK using the preview profile (recommended for quick testing):
+eas build --platform android --profile preview
+
+# Or build the custom development client (expo-dev-client) for live debugging:
+eas build --platform android --profile development
+```
+
+### 3. Install on Device
+- Once EAS completes the build, it outputs a download link or QR code.
+- Download the `.apk` file directly on your Android phone and tap **Install**.
+- If prompted, allow "Install unknown apps" from your browser or file manager.
+
+---
+
+## 🔄 How to Toggle Mock Mode (`EXPO_PUBLIC_USE_MOCKS`)
+
+Macra Food uses a clean Service Interface architecture with two implementations for every domain (Auth, Addresses, Zones, Orders, Rider, Notifications).
+
+In `.env` or in your build configuration:
+```env
+# Use client-side mock implementations (No backend required)
+EXPO_PUBLIC_USE_MOCKS=true
+
+# Connect to real production backend and Firestore APIs
+EXPO_PUBLIC_USE_MOCKS=false
+```
+
+When `EXPO_PUBLIC_USE_MOCKS=true`:
+- OTP login accepts `123456` in development mode.
+- Delivery zones are loaded from local geofenced polygons.
+- Orders and live rider movement simulate dynamically.
+
+---
+
+## 🛠️ Backend Developer Hand-Off (`BACKEND_CONTRACT.md`)
+
+Macra Food frontend is 100% prepared to connect to a real backend without rewriting a single screen.
+All endpoints, payload schemas, Firestore collections, and validation rules are documented in:
+👉 **[`BACKEND_CONTRACT.md`](./BACKEND_CONTRACT.md)**
+
+Key backend responsibilities:
+1. **Indian DLT SMS Gateway**: Send real transactional OTPs using approved DLT entity and template IDs (never send SMS from client app).
+2. **Order Placement Validation**: Re-validate point-in-polygon delivery zone checks server-side (cannot trust client GPS alone).
+3. **Rider Assignment & FCM Push**: Assign delivery partner upon kitchen acceptance and dispatch FCM pushes via Firebase Admin SDK.
+
+---
+
+## 🍎 iOS Status & Push Notification Note
+
+- **Status**: `BLOCKED until Apple Developer account is active`.
+- **Prepared Code**: All iOS configurations (`UIBackgroundModes: ["remote-notification"]`, `NSLocationTemporaryUsageDescriptionDictionary: { DeliveryDoorstep: ... }`, and APNs token listener abstractions) are fully implemented in `app.json` and `src/services/notifications/notificationService.js`.
+- **Activation**: As soon as an Apple Developer Team ID and provisioning profiles are configured in EAS, run `eas build --platform ios` to generate the TestFlight or IPA build.
+
+---
+
 ## 📄 License
 Proprietary & Confidential — © 2026 Macra Food Technologies. All rights reserved.

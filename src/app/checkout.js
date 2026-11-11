@@ -19,6 +19,7 @@ import {
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
 import kitchenRepository from '../repositories/kitchenRepository';
+import networkService from '../services/network/networkService';
 
 export default function CheckoutReviewScreen() {
   const router = useRouter();
@@ -87,6 +88,14 @@ export default function CheckoutReviewScreen() {
   };
 
   const handleProceedToPayment = async () => {
+    if (!networkService.isConnected) {
+      Alert.alert(
+        'Offline Mode',
+        'Please connect to the internet to place your order.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
     if (!isAuthenticated || customer?.isGuest) {
       setShowAuthSheet(true);
       return;

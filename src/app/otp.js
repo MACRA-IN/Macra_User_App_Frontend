@@ -37,6 +37,7 @@ import useCustomerStore from '../store/useCustomerStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import addressService from '../services/address';
 import kitchenRepository from '../repositories/kitchenRepository';
+import networkService from '../services/network/networkService';
 
 const OTP_LENGTH = 6;
 const RESEND_TIMEOUT_SECONDS = 30;
@@ -142,6 +143,11 @@ export default function OtpScreen() {
 
     if (enteredCode.length < OTP_LENGTH) {
       setError('Please enter the full 6-digit verification code.');
+      return;
+    }
+
+    if (!networkService.isConnected) {
+      setError('No internet connection. Please connect to submit verification.');
       return;
     }
 

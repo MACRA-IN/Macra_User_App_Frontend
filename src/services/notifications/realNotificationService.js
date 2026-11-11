@@ -10,6 +10,7 @@ import { firestoreDb } from '../firebase/firebaseClient';
 import mockNotificationService from './mockNotificationService';
 import { collection, doc, setDoc, getDocs, updateDoc, query, orderBy } from 'firebase/firestore';
 import { Platform } from 'react-native';
+import * as Device from 'expo-device';
 
 export class RealNotificationService extends NotificationServiceInterface {
   async registerDeviceToken(uid) {
@@ -19,12 +20,14 @@ export class RealNotificationService extends NotificationServiceInterface {
 
     try {
       const token = 'mock_production_fcm_token';
-      const deviceId = `dev_${Platform.OS}_${Date.now()}`;
-      const deviceRef = doc(firestoreDb, 'users', uid, 'devices', deviceId);
+      // Store under users/{uid}/fcmTokens/{token} per Phase 8 spec
+      const tokenRef = doc(firestoreDb, 'users', uid, 'fcmTokens', token);
 
-      await setDoc(deviceRef, {
+      await setDoc(tokenRef, {
         token,
         platform: Platform.OS,
+        model: Device.modelName || 'Device',
+        lastActive: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       });
 

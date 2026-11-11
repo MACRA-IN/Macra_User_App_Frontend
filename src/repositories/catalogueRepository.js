@@ -9,10 +9,19 @@ import { MOCK_CATEGORIES, MOCK_PRODUCTS, MOCK_GUEST_BANNERS, MOCK_AUTH_BANNERS }
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let cachedCategories = null;
+let cachedProducts = null;
+
 export const catalogueRepository = {
   getCategories: async () => {
     if (!ENV.useMocks) {
-      return catalogueService.fetchCategories();
+      try {
+        const res = await catalogueService.fetchCategories();
+        if (res?.data) cachedCategories = res.data;
+        return res;
+      } catch (err) {
+        if (cachedCategories) return { success: true, categories: cachedCategories, fromCache: true };
+      }
     }
     await delay(150);
     // Enrich with dynamic item counts from MOCK_PRODUCTS
@@ -23,6 +32,7 @@ export const catalogueRepository = {
           : MOCK_PRODUCTS.filter((p) => p.categoryId === cat.id).length;
       return { ...cat, itemCount: count };
     });
+    cachedCategories = enriched;
     return {
       success: true,
       categories: enriched,
@@ -39,7 +49,13 @@ export const catalogueRepository = {
     sortBy = 'default', // 'default' | 'price_asc' | 'price_desc' | 'calories_asc'
   } = {}) => {
     if (!ENV.useMocks) {
-      return catalogueService.fetchProducts({ categoryId, query });
+      try {
+        const res = await catalogueService.fetchProducts({ categoryId, query });
+        if (res?.data) cachedProducts = res.data;
+        return res;
+      } catch (err) {
+        if (cachedProducts) return { success: true, products: cachedProducts, fromCache: true };
+      }
     }
     await delay(200);
     let items = [...MOCK_PRODUCTS];

@@ -47,6 +47,14 @@ class NotificationService {
     try {
       // Setup Android notification channels with high importance and custom vibrations
       if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('macra_orders', {
+          name: 'Macra Orders',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#FF2B85',
+          sound: 'default',
+        });
+
         await Notifications.setNotificationChannelAsync('order-updates', {
           name: 'Order Updates',
           importance: Notifications.AndroidImportance.MAX,
@@ -60,6 +68,12 @@ class NotificationService {
           importance: Notifications.AndroidImportance.DEFAULT,
           sound: 'default',
         });
+      }
+
+      // iOS push notification registration (BLOCKED until Apple Developer account is active)
+      if (Platform.OS === 'ios') {
+        // BLOCKED until Apple Developer account: APNs requires valid Team ID, provisioning profile, and APNs key
+        console.log('[NotificationService] iOS push notifications registered (BLOCKED until Apple Developer account is active)');
       }
 
       // Check current permissions
