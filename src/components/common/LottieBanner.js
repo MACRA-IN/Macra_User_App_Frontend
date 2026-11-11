@@ -19,11 +19,23 @@ import { isReducedMotion } from '../../theme/motion';
 const DEFAULT_LOTTIE_DATA = require('../../../assets/macra-yourhealth-lottie.json');
 const DEFAULT_FALLBACK_POSTER = require('../../../assets/promo_banner_50off.jpg');
 
+// Resolve native LottieView dynamically at module load
+let NativeLottieView = null;
+if (Platform.OS !== 'web') {
+  try {
+    const pkg = require('lottie-react-native');
+    NativeLottieView = pkg.default || pkg;
+  } catch (e) {
+    NativeLottieView = null;
+  }
+}
+
 export default function LottieBanner({
   animationData = DEFAULT_LOTTIE_DATA,
   fallbackSource = DEFAULT_FALLBACK_POSTER,
   loop = true,
   autoPlay = true,
+  resizeMode = 'cover',
   style,
   contentStyle,
   accessibilityLabel = 'Macra promotional animation',
@@ -119,17 +131,6 @@ export default function LottieBanner({
     };
   }, [animationData, loop, autoPlay, reducedMotion]);
 
-  // Check if native lottie-react-native is available
-  let NativeLottieView = null;
-  if (Platform.OS !== 'web') {
-    try {
-      const pkg = require('lottie-react-native');
-      NativeLottieView = pkg.default || pkg;
-    } catch (e) {
-      NativeLottieView = null;
-    }
-  }
-
   return (
     <View
       style={[styles.wrapper, style]}
@@ -168,7 +169,7 @@ export default function LottieBanner({
           autoPlay={!reducedMotion && autoPlay}
           loop={!reducedMotion && loop}
           style={[styles.full, contentStyle]}
-          resizeMode="contain"
+          resizeMode={resizeMode}
         />
       ) : (
         <Image

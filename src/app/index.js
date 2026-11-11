@@ -35,6 +35,17 @@ import useCustomerStore from '../store/useCustomerStore';
 const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
 const SPLASH_BG_COLOR = '#FDE8F2'; // Base tone matching the Lottie gradient background
 
+// Resolve native LottieView dynamically at module load
+let NativeLottieView = null;
+if (Platform.OS !== 'web') {
+  try {
+    const pkg = require('lottie-react-native');
+    NativeLottieView = pkg.default || pkg;
+  } catch (e) {
+    NativeLottieView = null;
+  }
+}
+
 export default function SplashScreen() {
   const router = useRouter();
   const isAuthenticated = useCustomerStore((state) => state.isAuthenticated);
@@ -189,17 +200,6 @@ export default function SplashScreen() {
       }
     };
   }, [reducedMotion]);
-
-  // Native LottieView dynamic check (safely resolved in native environments)
-  let NativeLottieView = null;
-  if (Platform.OS !== 'web') {
-    try {
-      const pkg = require('lottie-react-native');
-      NativeLottieView = pkg.default || pkg;
-    } catch (e) {
-      NativeLottieView = null;
-    }
-  }
 
   return (
     <Animated.View style={[styles.container, { opacity: exitOpacityAnim }]}>

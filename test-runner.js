@@ -84,6 +84,23 @@ Module._load = function (request, parent, isMain) {
       }),
     };
   }
+  if (request === '@expo/vector-icons' || request.startsWith('@expo/vector-icons/')) {
+    const MockIcon = (props) => null;
+    return new Proxy({}, {
+      get: () => MockIcon,
+    });
+  }
+  if (request === 'react-native-svg') {
+    const MockSvgComp = (props) => props.children || null;
+    return new Proxy({}, {
+      get: () => MockSvgComp,
+    });
+  }
+  if (request === 'lottie-react-native') {
+    const MockLottie = (props) => null;
+    MockLottie.default = MockLottie;
+    return MockLottie;
+  }
   return originalLoad.apply(this, arguments);
 };
 

@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { View, StyleSheet, Platform, Text } from 'react-native';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import colors from '../../theme/colors';
 
 // Lucide SVG path definitions (24x24 viewBox, 2px stroke)
@@ -292,64 +293,78 @@ const ICON_PATHS = {
   'thumbs-up': (
     <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
   ),
+  send: (
+    <>
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </>
+  ),
+  x: (
+    <>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </>
+  ),
 };
 
-// Clean geometric monochrome unicode fallback for React Native Text
-const FALLBACK_GLYPHS = {
-  search: 'o',
-  'shopping-bag': '[]',
-  'map-pin': '^',
-  user: 'o',
-  heart: '<3',
-  clock: '()',
-  check: 'ok',
-  'check-circle': 'ok',
-  'chevron-right': '>',
-  'chevron-left': '<',
-  'chevron-down': 'v',
-  'chevron-up': '^',
-  'arrow-left': '<-',
-  'arrow-right': '->',
-  'arrow-up-down': '<>',
-  menu: '=',
-  sprout: '*',
-  sliders: '#',
-  'book-open': '[]',
-  plus: '+',
-  minus: '-',
-  trash: 'x',
-  tag: '#',
-  'credit-card': '[]',
-  shield: '[]',
-  bell: '^',
-  settings: '*',
-  'help-circle': '?',
-  'file-text': '=',
-  'log-out': '->',
-  filter: '%',
-  close: 'x',
-  phone: 'T',
-  mail: '@',
-  edit: '/',
-  lock: '#',
-  home: '^',
-  briefcase: '[]',
-  navigation: '>',
-  refresh: 'o',
-  alert: '!',
-  package: '[]',
-  truck: '>',
-  utensils: '|',
-  sparkles: '*',
-  ticket: '#',
-  grid: '+',
-  award: '*',
-  globe: 'o',
-  fire: '^',
-  zap: 'z',
-  star: '*',
-  'message-square': '[]',
-  'thumbs-up': '+1',
+// Cross-platform native vector icon dictionary mapped to @expo/vector-icons
+const NATIVE_ICON_MAP = {
+  search: { Component: Feather, iconName: 'search' },
+  'shopping-bag': { Component: Feather, iconName: 'shopping-bag' },
+  'map-pin': { Component: Feather, iconName: 'map-pin' },
+  user: { Component: Feather, iconName: 'user' },
+  heart: { Component: Feather, iconName: 'heart', filledFamily: Ionicons, filledName: 'heart' },
+  clock: { Component: Feather, iconName: 'clock' },
+  check: { Component: Feather, iconName: 'check' },
+  'check-circle': { Component: Feather, iconName: 'check-circle' },
+  'chevron-right': { Component: Feather, iconName: 'chevron-right' },
+  'chevron-left': { Component: Feather, iconName: 'chevron-left' },
+  'chevron-down': { Component: Feather, iconName: 'chevron-down' },
+  'chevron-up': { Component: Feather, iconName: 'chevron-up' },
+  'arrow-left': { Component: Feather, iconName: 'arrow-left' },
+  'arrow-right': { Component: Feather, iconName: 'arrow-right' },
+  'arrow-up-down': { Component: Ionicons, iconName: 'swap-vertical' },
+  menu: { Component: Feather, iconName: 'menu' },
+  sprout: { Component: MaterialCommunityIcons, iconName: 'sprout' },
+  sliders: { Component: Feather, iconName: 'sliders' },
+  'book-open': { Component: Feather, iconName: 'book-open' },
+  plus: { Component: Feather, iconName: 'plus' },
+  minus: { Component: Feather, iconName: 'minus' },
+  trash: { Component: Feather, iconName: 'trash-2' },
+  tag: { Component: Feather, iconName: 'tag' },
+  'credit-card': { Component: Feather, iconName: 'credit-card' },
+  shield: { Component: Feather, iconName: 'shield' },
+  bell: { Component: Feather, iconName: 'bell' },
+  settings: { Component: Feather, iconName: 'settings' },
+  'help-circle': { Component: Feather, iconName: 'help-circle' },
+  'file-text': { Component: Feather, iconName: 'file-text' },
+  'log-out': { Component: Feather, iconName: 'log-out' },
+  filter: { Component: Feather, iconName: 'filter' },
+  close: { Component: Feather, iconName: 'x' },
+  x: { Component: Feather, iconName: 'x' },
+  send: { Component: Feather, iconName: 'send' },
+  phone: { Component: Feather, iconName: 'phone' },
+  mail: { Component: Feather, iconName: 'mail' },
+  edit: { Component: Feather, iconName: 'edit-2' },
+  lock: { Component: Feather, iconName: 'lock' },
+  home: { Component: Feather, iconName: 'home' },
+  briefcase: { Component: Feather, iconName: 'briefcase' },
+  navigation: { Component: Feather, iconName: 'navigation' },
+  refresh: { Component: Feather, iconName: 'refresh-cw' },
+  alert: { Component: Feather, iconName: 'alert-circle' },
+  package: { Component: Feather, iconName: 'package' },
+  truck: { Component: Feather, iconName: 'truck' },
+  utensils: { Component: MaterialCommunityIcons, iconName: 'silverware-fork-knife' },
+  sparkles: { Component: Ionicons, iconName: 'sparkles' },
+  ticket: { Component: Ionicons, iconName: 'ticket-outline' },
+  grid: { Component: Feather, iconName: 'grid' },
+  award: { Component: Feather, iconName: 'award' },
+  globe: { Component: Feather, iconName: 'globe' },
+  fire: { Component: Ionicons, iconName: 'flame' },
+  zap: { Component: Feather, iconName: 'zap' },
+  star: { Component: Feather, iconName: 'star', filledFamily: Ionicons, filledName: 'star' },
+  'message-square': { Component: Feather, iconName: 'message-square' },
+  'thumbs-up': { Component: Feather, iconName: 'thumbs-up' },
 };
 
 export default function AppIcon({
@@ -383,9 +398,26 @@ export default function AppIcon({
     );
   }
 
-  // Native rendering: clean typographic / geometric glyph fallback with balanced alignment
-  const fallbackChar = FALLBACK_GLYPHS[name] || '•';
+  // Native rendering (iOS & Android): real crisp vector icons via @expo/vector-icons
+  const mapping = NATIVE_ICON_MAP[name] || { Component: Feather, iconName: 'check' };
+  const isFilled = fill && fill !== 'none';
+  const IconComponent = isFilled && mapping.filledFamily ? mapping.filledFamily : mapping.Component;
+  const resolvedIconName = isFilled && mapping.filledName ? mapping.filledName : mapping.iconName;
+  const iconColor = isFilled && mapping.filledName ? fill : color;
 
+  if (IconComponent) {
+    return (
+      <View style={[styles.nativeContainer, { width: size, height: size }, style]}>
+        <IconComponent
+          name={resolvedIconName}
+          size={size}
+          color={iconColor}
+        />
+      </View>
+    );
+  }
+
+  // Safe fallback in test or headless environments
   return (
     <View style={[styles.nativeContainer, { width: size, height: size }, style]}>
       <Text
@@ -398,7 +430,7 @@ export default function AppIcon({
           },
         ]}
       >
-        {fallbackChar}
+        •
       </Text>
     </View>
   );
