@@ -10,7 +10,7 @@
  * - Zero clipping or offscreen buttons: fully scrollable container for desktop viewports
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -30,6 +30,7 @@ import shadows from '../theme/shadows';
 import { AppText, AppIcon, PrimaryButton } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
 
 // Creative gourmet protein bowl photography for Macra clean nutrition
 const AUTH_HERO_IMAGE = require('../../assets/food-auth-gourmet.jpg');
@@ -42,6 +43,11 @@ export default function LoginScreen() {
   const [phone, setPhone] = useState('9876543210');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Start background location acquisition while user types phone number
+  useEffect(() => {
+    useLocationStore.getState().startBackgroundAcquisition();
+  }, []);
 
   const handleSendOtp = async () => {
     setError('');

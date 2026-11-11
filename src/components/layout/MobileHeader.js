@@ -32,7 +32,7 @@ export default function MobileHeader({
     selectedAddress?.buildingName ||
     selectedAddress?.area ||
     selectedLocation?.label ||
-    'Madhapur, Hyderabad';
+    'Select Delivery Location';
 
   return (
     <View style={styles.headerRoot}>

@@ -44,7 +44,7 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
     selectedAddress?.buildingName ||
     selectedAddress?.area ||
     selectedLocation?.label ||
-    'Madhapur, Hyderabad';
+    'Select Delivery Location';
 
   return (
     <View style={styles.headerWrapper}>

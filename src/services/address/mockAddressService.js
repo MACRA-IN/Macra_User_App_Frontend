@@ -23,7 +23,7 @@ const INITIAL_MOCK_ADDRESSES = [
     pincode: '500081',
     receiverName: 'Rohan Sharma',
     receiverPhone: '9876543210',
-    isDefault: true,
+    isDefault: false,
     createdAt: new Date().toISOString(),
   },
   {

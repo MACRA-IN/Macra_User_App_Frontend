@@ -18,9 +18,12 @@ import {
   LoadingIndicator,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
+import kitchenRepository from '../repositories/kitchenRepository';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import zoneService from '../services/zone';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
+import MiniMapView from '../components/common/MiniMapView';
 
 export default function FindNeighbourhoodScreen() {
   const router = useRouter();
@@ -33,6 +36,10 @@ export default function FindNeighbourhoodScreen() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsError, setGpsError] = useState(null);
   const [permissionDeniedSim, setPermissionDeniedSim] = useState(false);
+
+  // Mini Map State (Fix 3 & Fix 5)
+  const [miniMapLocation, setMiniMapLocation] = useState(null);
+  const [isConfirmingLocation, setIsConfirmingLocation] = useState(false);
 
   // Phase 3 Flow State
   const [showExplainer, setShowExplainer] = useState(params.autoAcquire === 'true');
@@ -76,148 +83,138 @@ export default function FindNeighbourhoodScreen() {
   };
 
   /**
-   * Execute Phase 3 High-Accuracy GPS Acquisition:
-   * 1. Check & request foreground fine permissions
-   * 2. Handle Android 12+ Approximate (coarse) vs Precise requirement
-   * 3. Handle device GPS hardware switch
-   * 4. Watch position for 10-15s keeping best reading <= 30m
-   * 5. Always route to Pin Delivery Spot screen for user doorstep confirmation
+   * Execute High-Accuracy GPS Acquisition & Render Mini Map (Fix 3 & Fix 5)
    */
-  const handleExecutePreciseLocationFlow = async () => {
+  const handleUseGps = async () => {
     try {
       setDetectingGps(true);
       setGpsError(null);
       setIsCoarseWarning(false);
       setIsPermanentlyDenied(false);
 
-      // Unit test / dev simulation bypass check
       if (permissionDeniedSim) {
         setGpsError('Location permission denied (Simulation active). Please enable location.');
         setDetectingGps(false);
         return;
       }
 
-      // 1. Request system permission
+      // 1. Request / verify permissions
       const permRes = await realTimeLocationService.requestPermissions();
-
       if (!permRes.granted) {
         if (permRes.isCoarseOnly) {
           setIsCoarseWarning(true);
-          setDetectingGps(false);
-          return;
-        }
-        if (permRes.isPermanentlyDenied) {
+        } else if (permRes.isPermanentlyDenied) {
           setIsPermanentlyDenied(true);
-          setDetectingGps(false);
-          return;
-        }
-        if (!permRes.servicesEnabled) {
+        } else if (!permRes.servicesEnabled) {
           setGpsError('Device location is turned off. Please turn on GPS in device Settings.');
-          setDetectingGps(false);
-          return;
+        } else {
+          setGpsError('Location permission is required to detect your doorstep.');
         }
-        setGpsError('Location permission is required to detect your doorstep.');
         setDetectingGps(false);
         return;
       }
 
-      // Close explainer dialog and show acquiring state
       setShowExplainer(false);
-      setGpsAcquiringStatus('Connecting to GPS satellites...');
 
-      // 2. High accuracy watch loop (10-15s timeout, <= 30m early exit, ignore cached > 30s)
-      const posRes = await realTimeLocationService.acquireAccuratePosition(
-        { timeoutMs: 12000 },
-        (progress) => {
-          if (progress.accuracy) {
-            setGpsAcquiringStatus(`Refining accuracy: ~${Math.round(progress.accuracy)}m...`);
+      // 2. Fast check: retrieve live or cached position from LocationStore
+      const locState = useLocationStore.getState();
+      let fix = locState.getFreshOrCachedLocation(30000);
+
+      if (!fix) {
+        setGpsAcquiringStatus('Connecting to GPS satellites...');
+        const posRes = await realTimeLocationService.acquireAccuratePosition(
+          { timeoutMs: 10000 },
+          (progress) => {
+            if (progress.accuracy) {
+              setGpsAcquiringStatus(`Refining accuracy: ~${Math.round(progress.accuracy)}m...`);
+            }
           }
+        );
+
+        if (posRes.success && posRes.coords) {
+          fix = {
+            latitude: posRes.coords.latitude,
+            longitude: posRes.coords.longitude,
+            accuracy: posRes.accuracyMeters || posRes.coords.accuracy || 20,
+          };
+          locState.setLiveLocation(fix);
         }
-      );
+      }
 
-      if (posRes.success && posRes.coords) {
-        const lat = posRes.coords.latitude;
-        const lng = posRes.coords.longitude;
-        const accuracy = posRes.accuracyMeters || posRes.coords.accuracy || 20;
-        const area = posRes.address?.area || 'Hyderabad';
-        const formatted = posRes.formattedAddress || `${area}, Hyderabad`;
+      if (fix) {
+        let resolved = locState.resolvedAddress;
+        if (!resolved) {
+          resolved = await locState.reverseGeocodeWithCache(fix.latitude, fix.longitude);
+        }
 
-        setSelectedLocation({
-          id: 'loc_gps_confirmed',
-          latitude: lat,
-          longitude: lng,
+        const area = resolved?.area || 'Hyderabad';
+        const city = resolved?.city || 'Hyderabad';
+        const pincode = resolved?.pincode || '500081';
+        const formattedAddress = resolved?.formattedAddress || `${area}, ${city}`;
+
+        setMiniMapLocation({
+          latitude: fix.latitude,
+          longitude: fix.longitude,
           area,
-          city: 'Hyderabad',
-          addressLine: formatted,
-          accuracyMeters: accuracy,
-        });
-
-        // 3. Always end on the Pin Delivery Spot screen so the user confirms exact door
-        router.push({
-          pathname: '/location-pin',
-          params: {
-            lat: lat.toString(),
-            lng: lng.toString(),
-            area,
-            street: posRes.address?.street || formatted,
-            pincode: posRes.address?.pincode || '500081',
-            formattedAddress: formatted,
-            accuracyMeters: accuracy.toString(),
-          },
+          city,
+          pincode,
+          formattedAddress,
+          accuracyMeters: Math.round(fix.accuracy || 20),
         });
       } else {
-        // Fallback to location-pin with default Hyderabad hub
-        router.push({
-          pathname: '/location-pin',
-          params: {
-            lat: '17.4483',
-            lng: '78.3915',
-            area: 'Madhapur',
-          },
-        });
+        setGpsError('Unable to detect high-precision GPS. Please search your area below.');
       }
     } catch (err) {
-      setGpsError('Unable to detect high-precision GPS. Please pin manually on map.');
+      setGpsError('Failed to acquire location. Please search your area below.');
     } finally {
       setDetectingGps(false);
       setGpsAcquiringStatus(null);
     }
   };
 
-  const handleUseGps = () => {
-    // If not already prompted via autoAcquire, show explainer first
-    setShowExplainer(true);
+  const handleConfirmMiniMapLocation = async () => {
+    if (!miniMapLocation) return;
+    try {
+      setIsConfirmingLocation(true);
+      const locObj = {
+        id: 'loc_gps_' + Date.now(),
+        label: miniMapLocation.area,
+        addressLine: miniMapLocation.formattedAddress,
+        area: miniMapLocation.area,
+        city: miniMapLocation.city,
+        pincode: miniMapLocation.pincode,
+        latitude: miniMapLocation.latitude,
+        longitude: miniMapLocation.longitude,
+      };
+
+      setSelectedLocation(locObj);
+
+      try {
+        const kRes = await kitchenRepository.assignKitchen(locObj);
+        if (kRes?.assignedKitchen) {
+          useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+        }
+      } catch (_) {}
+
+      router.replace('/home');
+    } finally {
+      setIsConfirmingLocation(false);
+    }
   };
 
-  const handleSelectArea = (loc) => {
+  const handleSearchInstead = () => {
+    setMiniMapLocation(null);
+  };
+
+  const handleSelectArea = async (loc) => {
     setSelectedLocation(loc);
-    router.push({
-      pathname: '/location-pin',
-      params: {
-        id: loc.id,
-        lat: loc.latitude.toString(),
-        lng: loc.longitude.toString(),
-        area: loc.area,
-        label: loc.label,
-        addressLine: loc.addressLine,
-        isKitchenBusy: loc.isKitchenBusy ? 'true' : 'false',
-        isServiceable: loc.isServiceable === false ? 'false' : 'true',
-      },
-    });
-  };
-
-  const handleOpenMapPicker = () => {
-    const lat = selectedLocation?.latitude || 17.4483;
-    const lng = selectedLocation?.longitude || 78.3915;
-    router.push({
-      pathname: '/location-pin',
-      params: {
-        lat: lat.toString(),
-        lng: lng.toString(),
-        area: selectedLocation?.area || 'Madhapur',
-        label: selectedLocation?.label || 'Hyderabad Hub',
-      },
-    });
+    try {
+      const kRes = await kitchenRepository.assignKitchen(loc);
+      if (kRes?.assignedKitchen) {
+        useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+      }
+    } catch (_) {}
+    router.replace('/home');
   };
 
   return (
@@ -336,7 +333,7 @@ export default function FindNeighbourhoodScreen() {
               Approximate location is not accurate enough for doorstep delivery. Please allow Precise Location.
             </AppText>
             <Pressable
-              onPress={handleExecutePreciseLocationFlow}
+              onPress={handleUseGps}
               style={{ marginTop: 6 }}
             >
               <AppText variant="caption" weight="bold" color={colors.primary}>
@@ -354,6 +351,50 @@ export default function FindNeighbourhoodScreen() {
           <AppText variant="caption" weight="medium" color={colors.error} style={{ marginLeft: 6 }}>
             {gpsError}
           </AppText>
+        </View>
+      ) : null}
+
+      {/* Mini Map Card (Fix 3 & Fix 5 & Fix 6) */}
+      {miniMapLocation ? (
+        <View style={styles.miniMapCard}>
+          <MiniMapView
+            latitude={miniMapLocation.latitude}
+            longitude={miniMapLocation.longitude}
+            height={200}
+            loading={detectingGps}
+          />
+
+          <View style={styles.miniMapDetails}>
+            <View style={styles.miniMapHeaderRow}>
+              <View style={styles.miniMapIconBadge}>
+                <AppIcon name="map-pin" size={18} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <AppText variant="body" weight="bold" color={colors.textPrimary}>
+                  {miniMapLocation.area}
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
+                  {miniMapLocation.formattedAddress}
+                </AppText>
+              </View>
+            </View>
+
+            <PrimaryButton
+              title={isConfirmingLocation ? 'Confirming...' : 'Confirm Location'}
+              onPress={handleConfirmMiniMapLocation}
+              loading={isConfirmingLocation}
+              style={styles.confirmMiniMapBtn}
+            />
+
+            <Pressable
+              onPress={handleSearchInstead}
+              style={styles.searchInsteadBtn}
+            >
+              <AppText variant="caption" weight="bold" color={colors.primary}>
+                Not right? Search instead
+              </AppText>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
@@ -376,31 +417,9 @@ export default function FindNeighbourhoodScreen() {
         </Pressable>
       )}
 
-      {/* Pin on Map Card */}
+      {/* Add Address Action Bar (Fix 3 & Fix 4: Exactly ONE plus icon, routes to address form) */}
       <Pressable
-        onPress={handleOpenMapPicker}
-        style={({ pressed }) => [
-          styles.actionCardMap,
-          pressed && styles.actionCardPressed,
-        ]}
-      >
-        <View style={styles.iconCircleMap}>
-          <AppIcon name="map-pin" size={18} color={colors.primary} />
-        </View>
-        <View style={styles.cardTextContent}>
-          <AppText variant="body" weight="bold" color={colors.primary}>
-            Pin Spot on Interactive Map
-          </AppText>
-          <AppText variant="caption" color={colors.textSecondary}>
-            Drag map marker to your exact apartment or villa gate
-          </AppText>
-        </View>
-        <AppIcon name="chevron-right" size={16} color={colors.textSecondary} />
-      </Pressable>
-
-      {/* Phase 4A: Add Address Action Bar */}
-      <Pressable
-        onPress={handleOpenMapPicker}
+        onPress={() => router.push('/address-edit')}
         style={({ pressed }) => [
           styles.addAddressBar,
           pressed && { opacity: 0.85 },
@@ -408,7 +427,7 @@ export default function FindNeighbourhoodScreen() {
       >
         <AppIcon name="plus" size={16} color={colors.primary} />
         <AppText variant="bodySmall" weight="bold" color={colors.primary} style={{ marginLeft: 6 }}>
-          + Add New Address
+          Add Address
         </AppText>
       </Pressable>
 
@@ -432,7 +451,7 @@ export default function FindNeighbourhoodScreen() {
             </AppText>
             <PrimaryButton
               title="Allow Precise Location"
-              onPress={handleExecutePreciseLocationFlow}
+              onPress={handleUseGps}
               style={{ marginTop: 18, width: '100%' }}
             />
             <Pressable
@@ -440,7 +459,7 @@ export default function FindNeighbourhoodScreen() {
               style={{ marginTop: 12, paddingVertical: 8 }}
             >
               <AppText variant="caption" weight="bold" color={colors.textMuted}>
-                Search or Pin Manually
+                Search Manually
               </AppText>
             </Pressable>
           </View>
@@ -844,5 +863,44 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF0F5',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  miniMapCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  miniMapDetails: {
+    paddingTop: spacing.md,
+  },
+  miniMapHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  miniMapIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FDE8F2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  confirmMiniMapBtn: {
+    width: '100%',
+    marginTop: spacing.xs,
+  },
+  searchInsteadBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: 4,
   },
 });

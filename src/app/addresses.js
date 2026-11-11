@@ -141,7 +141,7 @@ export default function AddressesScreen() {
           hitSlop={8}
         >
           <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-            + Add New
+            Add New
           </AppText>
         </Pressable>
       </View>
@@ -284,7 +284,7 @@ export default function AddressesScreen() {
 
       {/* Floating Add Address Bar */}
       <PrimaryButton
-        title="+ Add New Address"
+        title="Add Address"
         onPress={() => router.push('/address-edit')}
         style={styles.bottomAddBtn}
       />

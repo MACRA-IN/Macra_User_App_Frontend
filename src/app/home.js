@@ -393,8 +393,8 @@ export default function HomeScreen() {
                   style={styles.locationLabelText}
                 >
                   {selectedAddress?.label
-                    ? `${selectedAddress.label} • ${selectedAddress.area || selectedLocation?.area || 'Madhapur'}`
-                    : selectedLocation?.label || 'Madhapur, Hyderabad'}
+                    ? `${selectedAddress.label} • ${selectedAddress.area || selectedLocation?.area || 'Delivery Location'}`
+                    : selectedLocation?.label || 'Select Delivery Location'}
                 </AppText>
                 <AppIcon
                   name="chevron-down"

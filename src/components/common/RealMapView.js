@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
   },
   recenterGpsBtn: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 76, // Clean spacing so it never overlaps Google attribution watermark
     right: 16,
     width: 46,
     height: 46,
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   },
   resolvingBadge: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 76, // Clean spacing so it never overlaps Google logo
     left: 16,
     flexDirection: 'row',
     alignItems: 'center',

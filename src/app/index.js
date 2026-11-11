@@ -31,6 +31,7 @@ import { AppText, AppIcon } from '../components';
 import { typography } from '../theme';
 import { isReducedMotion, animeEasings } from '../theme/motion';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
 
 const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
 const SPLASH_BG_COLOR = '#FDE8F2'; // Base tone matching the Lottie gradient background
@@ -80,10 +81,19 @@ export default function SplashScreen() {
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
       try {
-        if (isAuthenticated || isGuest) {
-          router.replace('/home');
+        const locationState = useLocationStore.getState();
+        const isPermissionGranted =
+          locationState.permissionStatus === 'granted' || locationState.hasCompletedGate;
+
+        if (isPermissionGranted) {
+          if (isAuthenticated || isGuest) {
+            router.replace('/home');
+          } else {
+            router.replace('/login');
+          }
         } else {
-          router.replace('/login');
+          // First launch: enforce Location Gate before any app content
+          router.replace('/location-gate');
         }
       } catch (err) {
         try {
@@ -97,6 +107,17 @@ export default function SplashScreen() {
   useEffect(() => {
     let isMounted = true;
     let animInstance = null;
+
+    // Check location permission state on startup silently
+    useLocationStore
+      .getState()
+      .checkStartupPermission()
+      .then((res) => {
+        if (res?.isGranted) {
+          useLocationStore.getState().startBackgroundAcquisition();
+        }
+      })
+      .catch(() => {});
 
     // Graceful fallback fade-in with Anime.js outExpo
     Animated.timing(fallbackFadeAnim, {

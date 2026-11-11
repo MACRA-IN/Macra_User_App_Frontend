@@ -34,6 +34,7 @@ import { animeEasings } from '../theme/motion';
 import { AppText, AppIcon } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import addressService from '../services/address';
 import kitchenRepository from '../repositories/kitchenRepository';
@@ -57,6 +58,7 @@ export default function OtpScreen() {
   const [error, setError] = useState('');
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_TIMEOUT_SECONDS);
   const [canResend, setCanResend] = useState(false);
+  const [pendingDoorstepConfirmation, setPendingDoorstepConfirmation] = useState(null);
 
   const slideAnim = useRef(new Animated.Value(40)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -170,42 +172,72 @@ export default function OtpScreen() {
           return;
         }
 
-        // Phase 3 Flow:
-        // 1. If default saved address exists, use it directly (Home header offers "Change")
+        // Step 1: Check if user has an authentic user-created default saved address
         let defaultAddr = null;
         try {
-          const addrRes = await addressService.getDefaultAddress(enrichedCustomer.id);
-          if (addrRes?.success && addrRes.address) {
-            defaultAddr = addrRes.address;
-          } else {
-            const storeAddrs = useCustomerStore.getState().savedAddresses || [];
-            defaultAddr = storeAddrs.find((a) => a.isDefault) || (storeAddrs.length > 0 ? storeAddrs[0] : null);
-          }
+          const storeAddrs = useCustomerStore.getState().savedAddresses || [];
+          defaultAddr = storeAddrs.find((a) => a.isDefault && a.isUserCreated);
         } catch (_) {}
 
         if (defaultAddr) {
-          const locObj = {
+          setPendingDoorstepConfirmation({
+            type: 'saved_address',
             id: defaultAddr.id,
             label: defaultAddr.label || 'Home',
-            addressLine: defaultAddr.formattedAddress || `${defaultAddr.flat || ''} ${defaultAddr.building || ''}`.trim(),
             area: defaultAddr.area || 'Hyderabad',
             city: defaultAddr.city || 'Hyderabad',
             pincode: defaultAddr.pincode || '500081',
-            latitude: Number(defaultAddr.lat || 17.4483),
-            longitude: Number(defaultAddr.lng || 78.3915),
-          };
-          setSelectedLocation(locObj);
-          try {
-            const kRes = await kitchenRepository.assignKitchen(locObj);
-            if (kRes?.assignedKitchen) {
-              setAssignedKitchen(kRes.assignedKitchen);
-            }
-          } catch (_) {}
-          router.replace('/home');
+            formattedAddress: defaultAddr.formattedAddress || defaultAddr.addressLine,
+            latitude: Number(defaultAddr.latitude || defaultAddr.lat),
+            longitude: Number(defaultAddr.longitude || defaultAddr.lng),
+          });
           return;
         }
 
-        // 2. Otherwise run location flow: navigate to /location to trigger precise doorstep flow
+        // Step 2: Use the LIVE FIX from LocationStore (primed in the background!)
+        const locState = useLocationStore.getState();
+        let liveFix = locState.liveLocation || locState.cachedLocation;
+
+        if (!liveFix) {
+          const fresh = await realTimeLocationService.getCurrentPosition();
+          if (fresh?.success && fresh.coords) {
+            liveFix = {
+              latitude: fresh.coords.latitude,
+              longitude: fresh.coords.longitude,
+              accuracy: fresh.coords.accuracy || 20,
+            };
+            useLocationStore.getState().setLiveLocation(liveFix);
+          }
+        }
+
+        if (liveFix) {
+          let addressInfo = locState.resolvedAddress;
+          if (!addressInfo) {
+            addressInfo = await useLocationStore
+              .getState()
+              .reverseGeocodeWithCache(liveFix.latitude, liveFix.longitude);
+          }
+
+          const area = addressInfo?.area || 'Hyderabad';
+          const formattedAddress =
+            addressInfo?.formattedAddress || `${area}, Hyderabad`;
+
+          setPendingDoorstepConfirmation({
+            type: 'live_gps',
+            id: 'loc_gps_' + Date.now(),
+            label: addressInfo?.street || 'Current Doorstep',
+            area,
+            city: addressInfo?.city || 'Hyderabad',
+            pincode: addressInfo?.pincode || '500081',
+            formattedAddress,
+            latitude: liveFix.latitude,
+            longitude: liveFix.longitude,
+            accuracyMeters: Math.round(liveFix.accuracy || 20),
+          });
+          return;
+        }
+
+        // Fallback: If no location fix is available at all, go to /location to choose
         router.replace({
           pathname: '/location',
           params: { autoAcquire: 'true' },
@@ -218,6 +250,37 @@ export default function OtpScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleConfirmDoorstep = async () => {
+    if (!pendingDoorstepConfirmation) return;
+
+    const locObj = {
+      id: pendingDoorstepConfirmation.id,
+      label: pendingDoorstepConfirmation.label,
+      addressLine: pendingDoorstepConfirmation.formattedAddress,
+      area: pendingDoorstepConfirmation.area,
+      city: pendingDoorstepConfirmation.city || 'Hyderabad',
+      pincode: pendingDoorstepConfirmation.pincode || '500081',
+      latitude: pendingDoorstepConfirmation.latitude,
+      longitude: pendingDoorstepConfirmation.longitude,
+    };
+
+    setSelectedLocation(locObj);
+
+    try {
+      const kRes = await kitchenRepository.assignKitchen(locObj);
+      if (kRes?.assignedKitchen) {
+        setAssignedKitchen(kRes.assignedKitchen);
+      }
+    } catch (_) {}
+
+    // Never silently save raw GPS point as an address!
+    router.replace('/home');
+  };
+
+  const handleChangeLocation = () => {
+    router.replace('/location');
   };
 
   const handleResendOtp = async () => {
@@ -337,124 +400,197 @@ export default function OtpScreen() {
             <View style={styles.sheetHandle} />
 
             <View style={styles.sheetContent}>
-              <AppText
-                variant="h2"
-                weight="heavy"
-                color={colors.primary}
-                style={styles.mainTitle}
-              >
-                Verify with OTP
-              </AppText>
-
-              <View style={styles.phoneRow}>
-                <AppText variant="bodySmall" color="#59675E" style={{ flexShrink: 1 }}>
-                  Code sent via SMS to{' '}
-                  <AppText variant="bodySmall" weight="bold" color="#183029">
-                    +91 {phone}
-                  </AppText>
-                </AppText>
-                <Pressable onPress={() => router.back()} hitSlop={8} style={styles.editBtn}>
-                  <AppText variant="bodySmall" weight="bold" color="#E07945">
-                    Edit
-                  </AppText>
-                </Pressable>
-              </View>
-
-              {/* 4 Individual Digit Input Boxes */}
-              <View style={styles.boxesContainer}>
-                {otpDigits.map((digit, index) => {
-                  const isFocused = activeInputIndex === index;
-                  const hasValue = digit.length > 0;
-
-                  return (
-                    <View
-                      key={index}
-                      style={[
-                        styles.otpBox,
-                        isFocused && styles.otpBoxFocused,
-                        hasValue && styles.otpBoxFilled,
-                        Boolean(error) && styles.otpBoxError,
-                      ]}
-                    >
-                      <TextInput
-                        ref={(ref) => (inputRefs.current[index] = ref)}
-                        value={digit}
-                        onChangeText={(text) => handleDigitChange(text, index)}
-                        onKeyPress={(e) => handleKeyPress(e, index)}
-                        onFocus={() => setActiveInputIndex(index)}
-                        keyboardType="number-pad"
-                        maxLength={1}
-                        selectTextOnFocus
-                        style={styles.otpInputText}
-                        textAlign="center"
-                        autoFocus={index === 0 && Platform.OS === 'web'}
-                      />
+              {pendingDoorstepConfirmation ? (
+                <View style={styles.confirmCardWrapper}>
+                  <View style={styles.confirmHeaderRow}>
+                    <View style={styles.confirmIconCircle}>
+                      <AppIcon name="map-pin" size={20} color={colors.primary} />
                     </View>
-                  );
-                })}
-              </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <AppText variant="h3" weight="heavy" color={colors.textPrimary}>
+                        {pendingDoorstepConfirmation.type === 'saved_address'
+                          ? 'Deliver to Saved Address'
+                          : 'Confirm Doorstep Location'}
+                      </AppText>
+                      <AppText variant="caption" color={colors.textSecondary}>
+                        {pendingDoorstepConfirmation.type === 'saved_address'
+                          ? 'Your saved default address'
+                          : 'Detected via device GPS'}
+                      </AppText>
+                    </View>
+                  </View>
 
-              {/* Error Feedback */}
-              {error ? (
-                <View style={styles.errorBanner}>
-                  <AppIcon name="alert" size={14} color="#9C4524" />
-                  <AppText variant="caption" color="#9C4524" style={{ marginLeft: 6 }}>
-                    {error}
-                  </AppText>
-                </View>
-              ) : null}
+                  <View style={styles.locationDetailsCard}>
+                    <View style={styles.localityRow}>
+                      <AppText variant="body" weight="bold" color={colors.textPrimary}>
+                        {pendingDoorstepConfirmation.label}
+                      </AppText>
+                      <AppText variant="caption" weight="bold" color={colors.primary}>
+                        {pendingDoorstepConfirmation.area}
+                      </AppText>
+                    </View>
+                    <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
+                      {pendingDoorstepConfirmation.formattedAddress}
+                    </AppText>
 
-              {/* Resend Link / Countdown */}
-              <View style={styles.resendSection}>
-                {canResend ? (
-                  <Pressable onPress={handleResendOtp} hitSlop={8}>
-                    <AppText variant="bodySmall" weight="bold" color="#E07945">
-                      Resend Verification SMS
+                    {pendingDoorstepConfirmation.type === 'live_gps' && (
+                      <View style={styles.accuracyPill}>
+                        <AppIcon name="shield-check" size={13} color={colors.forestGreen} />
+                        <AppText variant="tiny" weight="bold" color={colors.forestGreen} style={{ marginLeft: 6 }}>
+                          Accurate to ±{pendingDoorstepConfirmation.accuracyMeters}m (Live GPS)
+                        </AppText>
+                      </View>
+                    )}
+
+                    {__DEV__ && pendingDoorstepConfirmation.latitude ? (
+                      <View style={styles.devGpsTag}>
+                        <AppText variant="tiny" color={colors.textMuted}>
+                          [Dev Live GPS] Lat: {Number(pendingDoorstepConfirmation.latitude).toFixed(4)}, Lng: {Number(pendingDoorstepConfirmation.longitude).toFixed(4)}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <Pressable
+                    onPress={handleConfirmDoorstep}
+                    style={styles.confirmDeliveryBtn}
+                  >
+                    <AppText variant="body" weight="bold" color="#FFFFFF">
+                      Confirm & Proceed to Home
                     </AppText>
                   </Pressable>
-                ) : (
-                  <AppText variant="bodySmall" color="#59675E">
-                    Resend code in{' '}
+
+                  <Pressable
+                    onPress={handleChangeLocation}
+                    style={styles.changeLocationBtn}
+                  >
                     <AppText variant="bodySmall" weight="bold" color={colors.primary}>
-                      00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
+                      Change Location
                     </AppText>
+                  </Pressable>
+                </View>
+              ) : (
+                <>
+                  <AppText
+                    variant="h2"
+                    weight="heavy"
+                    color={colors.primary}
+                    style={styles.mainTitle}
+                  >
+                    Verify with OTP
                   </AppText>
-                )}
-              </View>
 
-              {/* Primary Verify Button */}
-              <Pressable
-                onPress={handleVerify}
-                disabled={loading || otpDigits.join('').length < OTP_LENGTH}
-                style={({ pressed }) => [
-                  styles.verifyBtn,
-                  otpDigits.join('').length === OTP_LENGTH
-                    ? styles.verifyBtnActive
-                    : styles.verifyBtnDisabled,
-                  pressed &&
-                    otpDigits.join('').length === OTP_LENGTH && {
-                      opacity: 0.9,
-                      transform: [{ scale: 0.98 }],
-                    },
-                ]}
-              >
-                <AppText variant="body" weight="bold" color="#FFFFFF" style={styles.verifyBtnText}>
-                  {loading ? 'Verifying code...' : 'Verify & Proceed'}
-                </AppText>
-              </Pressable>
+                  <View style={styles.phoneRow}>
+                    <AppText variant="bodySmall" color="#59675E" style={{ flexShrink: 1 }}>
+                      Code sent via SMS to{' '}
+                      <AppText variant="bodySmall" weight="bold" color="#183029">
+                        +91 {phone}
+                      </AppText>
+                    </AppText>
+                    <Pressable onPress={() => router.back()} hitSlop={8} style={styles.editBtn}>
+                      <AppText variant="bodySmall" weight="bold" color="#E07945">
+                        Edit
+                      </AppText>
+                    </Pressable>
+                  </View>
 
-              {/* Dev Test Quick Fill (__DEV__ only) */}
-              {__DEV__ && (
-                <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
-                  <AppIcon name="shield" size={13} color="#59675E" />
-                  <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
-                    Test code:{' '}
-                    <AppText variant="tiny" weight="bold" color={colors.primary}>
-                      123456
-                    </AppText>{' '}
-                    (Tap to auto-fill)
-                  </AppText>
-                </Pressable>
+                  {/* 6 Individual Digit Input Boxes */}
+                  <View style={styles.boxesContainer}>
+                    {otpDigits.map((digit, index) => {
+                      const isFocused = activeInputIndex === index;
+                      const hasValue = digit.length > 0;
+
+                      return (
+                        <View
+                          key={index}
+                          style={[
+                            styles.otpBox,
+                            isFocused && styles.otpBoxFocused,
+                            hasValue && styles.otpBoxFilled,
+                            Boolean(error) && styles.otpBoxError,
+                          ]}
+                        >
+                          <TextInput
+                            ref={(ref) => (inputRefs.current[index] = ref)}
+                            value={digit}
+                            onChangeText={(text) => handleDigitChange(text, index)}
+                            onKeyPress={(e) => handleKeyPress(e, index)}
+                            onFocus={() => setActiveInputIndex(index)}
+                            keyboardType="number-pad"
+                            maxLength={1}
+                            selectTextOnFocus
+                            style={styles.otpInputText}
+                            textAlign="center"
+                            autoFocus={index === 0 && Platform.OS === 'web'}
+                          />
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  {/* Error Feedback */}
+                  {error ? (
+                    <View style={styles.errorBanner}>
+                      <AppIcon name="alert" size={14} color="#9C4524" />
+                      <AppText variant="caption" color="#9C4524" style={{ marginLeft: 6 }}>
+                        {error}
+                      </AppText>
+                    </View>
+                  ) : null}
+
+                  {/* Resend Link / Countdown */}
+                  <View style={styles.resendSection}>
+                    {canResend ? (
+                      <Pressable onPress={handleResendOtp} hitSlop={8}>
+                        <AppText variant="bodySmall" weight="bold" color="#E07945">
+                          Resend Verification SMS
+                        </AppText>
+                      </Pressable>
+                    ) : (
+                      <AppText variant="bodySmall" color="#59675E">
+                        Resend code in{' '}
+                        <AppText variant="bodySmall" weight="bold" color={colors.primary}>
+                          00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
+                        </AppText>
+                      </AppText>
+                    )}
+                  </View>
+
+                  {/* Primary Verify Button */}
+                  <Pressable
+                    onPress={handleVerify}
+                    disabled={loading || otpDigits.join('').length < OTP_LENGTH}
+                    style={({ pressed }) => [
+                      styles.verifyBtn,
+                      otpDigits.join('').length === OTP_LENGTH
+                        ? styles.verifyBtnActive
+                        : styles.verifyBtnDisabled,
+                      pressed &&
+                        otpDigits.join('').length === OTP_LENGTH && {
+                          opacity: 0.9,
+                          transform: [{ scale: 0.98 }],
+                        },
+                    ]}
+                  >
+                    <AppText variant="body" weight="bold" color="#FFFFFF" style={styles.verifyBtnText}>
+                      {loading ? 'Verifying code...' : 'Verify & Proceed'}
+                    </AppText>
+                  </Pressable>
+
+                  {/* Dev Test Quick Fill (__DEV__ only) */}
+                  {__DEV__ && (
+                    <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
+                      <AppIcon name="shield" size={13} color="#59675E" />
+                      <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
+                        Test code:{' '}
+                        <AppText variant="tiny" weight="bold" color={colors.primary}>
+                          123456
+                        </AppText>{' '}
+                        (Tap to auto-fill)
+                      </AppText>
+                    </Pressable>
+                  )}
+                </>
               )}
             </View>
           </Animated.View>
@@ -670,5 +806,65 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 14,
     paddingVertical: 4,
+  },
+  confirmCardWrapper: {
+    width: '100%',
+    paddingVertical: 4,
+  },
+  confirmHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  confirmIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FDE8F2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  locationDetailsCard: {
+    backgroundColor: '#FAFAFB',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#EFEFEF',
+    marginBottom: 16,
+  },
+  localityRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  accuracyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    alignSelf: 'flex-start',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  devGpsTag: {
+    marginTop: 6,
+    paddingTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#EEEEEE',
+  },
+  confirmDeliveryBtn: {
+    height: 50,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadows.subtle,
+  },
+  changeLocationBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginTop: 6,
   },
 });

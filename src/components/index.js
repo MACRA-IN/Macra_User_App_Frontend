@@ -21,6 +21,7 @@ export { default as AuthSheet } from './common/AuthSheet';
 export { default as LottieBanner } from './common/LottieBanner';
 export { default as LottieBannerCarousel } from './common/LottieBannerCarousel';
 export { default as RealMapView } from './common/RealMapView';
+export { default as MiniMapView } from './common/MiniMapView';
 
 // Layout Components
 export { default as DesktopHeader } from './layout/DesktopHeader';

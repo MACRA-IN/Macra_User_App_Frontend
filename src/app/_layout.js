@@ -43,6 +43,7 @@ function WebAuthSessionGuard() {
         currentPath === '/' ||
         currentPath === '' ||
         currentPath.includes('/index') ||
+        currentPath.includes('/location-gate') ||
         currentPath.includes('/login') ||
         currentPath.includes('/otp') ||
         currentPath.includes('/register') ||
@@ -168,6 +169,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="location-gate" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />

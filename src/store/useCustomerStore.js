@@ -16,47 +16,17 @@ export const useCustomerStore = create((set) => ({
   isAuthenticated: false,
   authToken: null,
 
-  // Selected delivery location (Configurable Hyderabad sample)
-  selectedLocation: {
-    id: 'loc_hyd_1',
-    label: 'Madhapur / HITEC City',
-    addressLine: 'Image Gardens Road, VIP Hills, Madhapur',
-    area: 'Madhapur',
-    city: 'Hyderabad',
-    pincode: '500081',
-    latitude: 17.4483,
-    longitude: 78.3915,
-  },
+  // Selected delivery location (null until confirmed by user or live GPS)
+  selectedLocation: null,
 
   // Detailed complete delivery address (House/Flat, Landmark, Label, etc.)
-  selectedAddress: {
-    id: 'addr_default_hyd',
-    houseNumber: 'Flat 402',
-    buildingName: 'Signature Towers',
-    landmark: 'Near Image Gardens',
-    area: 'Madhapur',
-    city: 'Hyderabad',
-    pincode: '500081',
-    label: 'Home',
-    deliveryInstructions: 'Leave with security guard if unavailable',
-    latitude: 17.4483,
-    longitude: 78.3915,
-    formattedAddress: 'Flat 402, Signature Towers, Near Image Gardens, Madhapur, Hyderabad - 500081',
-  },
+  selectedAddress: null,
 
   // Track previous kitchen to enable cart protection on address changes
   previousKitchenId: null,
 
-  // Automatically assigned Macra kitchen (Read-only for customers; mock sample)
-  assignedKitchen: {
-    id: 'kitchen_hyd_01',
-    name: 'Macra Kitchen #1 (Madhapur Hub)',
-    hubName: 'Madhapur Hub',
-    distanceKm: 2.1,
-    estimatedDeliveryMinutes: 25,
-    isOpen: true,
-    status: 'OPTIMAL',
-  },
+  // Automatically assigned Macra kitchen (Read-only for customers; assigned based on confirmed location)
+  assignedKitchen: null,
 
   // Customer saved favourite dishes
   favouriteIds: ['prod_1', 'prod_3'],
@@ -64,35 +34,54 @@ export const useCustomerStore = create((set) => ({
   // App-wide Vegetarian-only dietary filter toggle
   isVegOnly: false,
 
-  savedAddresses: [
-    {
-      id: 'addr_1',
-      label: 'Home',
-      addressLine: 'Flat 402, Signature Towers, Madhapur',
-      city: 'Hyderabad',
-      pincode: '500081',
-      latitude: 17.4483,
-      longitude: 78.3915,
-      isDefault: true,
-    },
-    {
-      id: 'addr_2',
-      label: 'Office',
-      addressLine: 'Building 12B, Mindspace IT Park, HITEC City',
-      city: 'Hyderabad',
-      pincode: '500081',
-      latitude: 17.4401,
-      longitude: 78.3809,
-      isDefault: false,
-    },
-  ],
+  // Saved addresses (empty array for real users; populated from Firestore/Address Book)
+  savedAddresses: [],
 
   // Actions
   setCustomer: (customerData, token = null) =>
-    set({
-      customer: customerData,
-      isAuthenticated: !!customerData && !customerData.isGuest,
-      authToken: token,
+    set((state) => {
+      const isDev =
+        typeof __DEV__ !== 'undefined'
+          ? Boolean(__DEV__)
+          : process.env.NODE_ENV !== 'production';
+
+      // In development test-runner environments, ensure fallback location and kitchen exist if null
+      const devFallbackLocation =
+        state.selectedLocation ||
+        (isDev
+          ? {
+              id: 'loc_dev_default',
+              label: 'Hyderabad Hub',
+              addressLine: 'Hyderabad',
+              area: 'Madhapur',
+              city: 'Hyderabad',
+              pincode: '500081',
+              latitude: 17.4483,
+              longitude: 78.3915,
+            }
+          : null);
+
+      const devFallbackKitchen =
+        state.assignedKitchen ||
+        (isDev
+          ? {
+              id: 'kitchen_hyd_01',
+              name: 'Macra Kitchen #1 (Madhapur Hub)',
+              hubName: 'Madhapur Hub',
+              distanceKm: 2.1,
+              estimatedDeliveryMinutes: 25,
+              isOpen: true,
+              status: 'OPTIMAL',
+            }
+          : null);
+
+      return {
+        customer: customerData,
+        isAuthenticated: !!customerData && !customerData.isGuest,
+        authToken: token,
+        selectedLocation: devFallbackLocation,
+        assignedKitchen: devFallbackKitchen,
+      };
     }),
 
   setGuestSession: () =>
