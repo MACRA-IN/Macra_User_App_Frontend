@@ -31,6 +31,7 @@ import {
   LottieBannerCarousel,
 } from '../components';
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
+import CampaignPopup from '../components/common/CampaignPopup';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
 import { kitchenRepository } from '../repositories/kitchenRepository';
@@ -274,7 +275,7 @@ export default function HomeScreen() {
                     name={
                       activeOrder.status === 'OUT_FOR_DELIVERY'
                         ? 'truck'
-                        : activeOrder.status === 'PREPARING'
+                        : ['PREPARING', 'READY_FOR_PICKUP'].includes(activeOrder.status)
                         ? 'clock'
                         : 'check'
                     }
@@ -289,8 +290,12 @@ export default function HomeScreen() {
                     <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1} style={styles.compactStatusText}>
                       {activeOrder.status === 'OUT_FOR_DELIVERY'
                         ? 'Out for Delivery'
+                        : activeOrder.status === 'READY_FOR_PICKUP'
+                        ? 'Packed · Rider on the way'
                         : activeOrder.status === 'PREPARING'
                         ? 'Cooking Meal'
+                        : activeOrder.status === 'ACCEPTED'
+                        ? 'Kitchen Accepted'
                         : 'Order Confirmed'}
                     </AppText>
                   </View>
@@ -310,8 +315,10 @@ export default function HomeScreen() {
                   <View
                     style={[
                       styles.compactProgressFill,
-                      activeOrder.status === 'CONFIRMED' && { width: '30%' },
-                      activeOrder.status === 'PREPARING' && { width: '60%' },
+                      activeOrder.status === 'CONFIRMED' && { width: '20%' },
+                      activeOrder.status === 'ACCEPTED' && { width: '35%' },
+                      activeOrder.status === 'PREPARING' && { width: '55%' },
+                      activeOrder.status === 'READY_FOR_PICKUP' && { width: '72%' },
                       activeOrder.status === 'OUT_FOR_DELIVERY' && { width: '88%' },
                     ]}
                   />
@@ -379,6 +386,8 @@ export default function HomeScreen() {
         </View>
       }
     >
+      <CampaignPopup />
+
       {/* High-contrast adaptive status bar */}
       <ExpoStatusBar style={isDarkSlide ? 'light' : 'dark'} translucent backgroundColor="transparent" />
 

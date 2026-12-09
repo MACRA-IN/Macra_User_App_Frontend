@@ -16,6 +16,7 @@ import {
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import { useLocationStore } from '../store/useLocationStore';
 
 const DIETARY_OPTIONS = [
   'High Protein Bowls',
@@ -30,7 +31,11 @@ export default function RequestMacraStoreScreen() {
   const params = useLocalSearchParams();
   const { customer } = useCustomerStore();
 
-  const [area, setArea] = useState(params.area || 'Shamshabad');
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
+  const [area, setArea] = useState(params.area || deliveryLocation?.area || '');
+  const [pincode, setPincode] = useState(String(params.pincode || deliveryLocation?.pincode || ''));
+  const [pincodeError, setPincodeError] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
   const [city] = useState(params.city || 'Hyderabad');
   const [name, setName] = useState(customer?.name || '');
   const [phone, setPhone] = useState(customer?.phone || '');
@@ -54,6 +59,12 @@ export default function RequestMacraStoreScreen() {
       return;
     }
     setPhoneError(null);
+    if (!/^\d{6}$/.test(pincode.trim())) {
+      setPincodeError('Please enter your 6-digit pincode');
+      return;
+    }
+    setPincodeError(null);
+    setSubmitError(null);
 
     try {
       setSubmitting(true);
@@ -63,9 +74,17 @@ export default function RequestMacraStoreScreen() {
         email,
         area,
         city,
+        pincode: pincode.trim(),
+        latitude: deliveryLocation?.latitude ?? null,
+        longitude: deliveryLocation?.longitude ?? null,
+        addressLine: deliveryLocation?.formattedAddress || null,
         notes,
         dietaryInterests: selectedInterests,
       });
+      if (!res.success) {
+        setSubmitError(res.message || 'Could not send your request. Please try again.');
+        return;
+      }
 
       if (res.success) {
         router.push({
@@ -106,6 +125,11 @@ export default function RequestMacraStoreScreen() {
       }
       footer={
         <View style={styles.footer}>
+          {submitError ? (
+            <AppText variant="caption" color={colors.error || '#DC2626'} style={{ marginBottom: 8 }}>
+              {submitError}
+            </AppText>
+          ) : null}
           <PrimaryButton
             title="Submit Store Request"
             onPress={handleSubmit}
@@ -133,6 +157,16 @@ export default function RequestMacraStoreScreen() {
           value={area}
           onChangeText={setArea}
           placeholder="e.g. Shamshabad, Kompally, Uppal"
+        />
+
+        <AppInput
+          label="Pincode *"
+          value={pincode}
+          onChangeText={(text) => setPincode(text.replace(/\D/g, '').slice(0, 6))}
+          placeholder="6-digit pincode"
+          keyboardType="number-pad"
+          maxLength={6}
+          error={pincodeError}
         />
 
         <AppInput

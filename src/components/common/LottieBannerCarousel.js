@@ -82,7 +82,7 @@ const RAW_BANNER_CAMPAIGNS = [
     animationData: require('../../../assets/macra-yourhealth-lottie.json'),
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     defaultBg: '#043B2C',
-    actionRoute: { pathname: '/catalogue', params: { coupon: 'TRY50' } },
+    actionRoute: { pathname: '/catalogue', params: { coupon: 'MACRA50' } },
     accessibilityLabel: 'Macra Your Healthy Start: 50% off on your first order with code MACRA50',
   },
   {

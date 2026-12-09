@@ -35,6 +35,8 @@ import { animeEasings, animePulse } from '../theme/motion';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
 import DesktopHeader from '../components/layout/DesktopHeader';
 import orderRepository from '../repositories/orderRepository';
+import orderService from '../services/api/orderService';
+import ENV from '../config/env';
 import useCustomerStore from '../store/useCustomerStore';
 
 // 5 Stages matching Reference
@@ -63,7 +65,7 @@ export const LIVE_TRACKING_STAGES = [
   {
     key: 'OUT_FOR_DELIVERY',
     label: 'Rider En Route',
-    subtext: 'Rohan Kumar is en route with your fresh meal',
+    subtext: 'Your delivery partner is en route with your fresh meal',
     badge: 'On The Way',
     etaMinutes: 11,
   },
@@ -151,6 +153,10 @@ export default function OrderTrackingScreen() {
   // Messaging Modal State
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [riderMessage, setRiderMessage] = useState('');
+  const [chat, setChat] = useState(null); // { open, rider, messages }
+  const [chatError, setChatError] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
+  const chatScrollRef = useRef(null);
   const [sentMessageToast, setSentMessageToast] = useState('');
 
   // Rating & Feedback State (Active upon stageIndex === 4 / Delivered)
@@ -161,6 +167,9 @@ export default function OrderTrackingScreen() {
   const [reviewComment, setReviewComment] = useState('');
   const [foodSubmitted, setFoodSubmitted] = useState(false);
   const [riderSubmitted, setRiderSubmitted] = useState(false);
+
+  // Live tracking from the server (/orders/:id/track): rider + delivery code
+  const [tracking, setTracking] = useState(null);
 
   // Drawer & Dev Simulator State
   const [showOrderDrawer, setShowOrderDrawer] = useState(false);
@@ -293,11 +302,36 @@ export default function OrderTrackingScreen() {
         if (found?.status) {
           syncStageFromStatus(found.status);
         }
+        if (!ENV.useMocks && (found || res.orders[0])?.id) {
+          refreshTracking((found || res.orders[0]).id);
+        }
       }
     } finally {
       setLoading(false);
     }
   };
+
+  const refreshTracking = async (id) => {
+    try {
+      const res = await orderService.trackOrder(id);
+      if (res?.order) {
+        setOrder((prev) => ({ ...(prev || {}), ...res.order, review: prev?.review }));
+        syncStageFromStatus(res.order.status);
+      }
+      setTracking(res?.tracking || null);
+    } catch {
+      // keep the last known state; the next poll retries
+    }
+  };
+
+  // Real-time: poll the tracking endpoint while the order is in progress.
+  useEffect(() => {
+    if (ENV.useMocks || !order?.id) return undefined;
+    if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) return undefined;
+    const timer = setInterval(() => refreshTracking(order.id), 10000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.id, order?.status]);
 
   const syncStageFromStatus = (status) => {
     switch (status) {
@@ -340,32 +374,74 @@ export default function OrderTrackingScreen() {
   };
 
   const handleCallRider = () => {
-    const url = `tel:${MOCK_RIDER.phone.replace(/\s+/g, '')}`;
+    if (!RIDER.phone) {
+      Alert.alert('Delivery Partner', 'The rider contact is shown once a rider is assigned.');
+      return;
+    }
+    const url = `tel:${RIDER.phone.replace(/\s+/g, '')}`;
     Linking.canOpenURL(url)
       .then((supported) => {
         if (supported) {
           Linking.openURL(url);
         } else {
-          Alert.alert('Call Delivery Partner', `Dial ${MOCK_RIDER.phone} directly.`);
+          Alert.alert('Call Delivery Partner', `Dial ${RIDER.phone} directly.`);
         }
       })
       .catch(() => {
-        Alert.alert('Delivery Partner Contact', `Phone: ${MOCK_RIDER.phone}`);
+        Alert.alert('Delivery Partner Contact', `Phone: ${RIDER.phone}`);
       });
   };
 
-  const handleSendMessageToRider = () => {
-    if (!riderMessage.trim()) return;
+  const handleSendMessageToRider = async () => {
+    if (!riderMessage.trim() || sendingChat) return;
     const note = riderMessage.trim();
-    setShowMessageModal(false);
-    setSentMessageToast(`Message sent to Rohan: "${note}"`);
-    setRiderMessage('');
-
-    // Clear confirmation after 4 seconds
-    setTimeout(() => {
-      setSentMessageToast('');
-    }, 4000);
+    if (ENV.useMocks) {
+      setShowMessageModal(false);
+      setSentMessageToast(`Message sent to ${RIDER.name}: "${note}"`);
+      setRiderMessage('');
+      setTimeout(() => setSentMessageToast(''), 4000);
+      return;
+    }
+    try {
+      setSendingChat(true);
+      setChatError('');
+      const res = await orderService.sendRiderMessage(order.id, note);
+      if (res?.chat) setChat(res.chat);
+      setRiderMessage('');
+    } catch (error) {
+      setChatError(error?.message || 'Message not sent. Please try again.');
+    } finally {
+      setSendingChat(false);
+    }
   };
+
+  // Live chat with the rider: load when the sheet opens, then refresh every 5 seconds.
+  useEffect(() => {
+    if (ENV.useMocks || !showMessageModal || !order?.id) return undefined;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await orderService.getRiderChat(order.id);
+        if (!cancelled && res?.chat) {
+          setChat(res.chat);
+          setChatError('');
+        }
+      } catch (error) {
+        if (!cancelled) setChatError(error?.message || 'Could not load messages.');
+      }
+    };
+    load();
+    const timer = setInterval(load, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [showMessageModal, order?.id]);
+
+  // Opened from a "message from your rider" notification.
+  useEffect(() => {
+    if (params.chat === '1' && order?.id && !ENV.useMocks) setShowMessageModal(true);
+  }, [params.chat, order?.id]);
 
   const handleToggleFoodTag = (tag) => {
     if (selectedFoodTags.includes(tag)) {
@@ -415,7 +491,7 @@ export default function OrderTrackingScreen() {
     if (order?.id) {
       const reviewPayload = {
         riderRating,
-        riderName: MOCK_RIDER.name,
+        riderName: RIDER.name,
         riderSubmitted: true,
       };
       await orderRepository.submitOrderReview(order.id, reviewPayload);
@@ -433,7 +509,7 @@ export default function OrderTrackingScreen() {
       );
     }
     setRiderSubmitted(true);
-    Alert.alert('Rider Rating Submitted!', `Thank you! You rated Rohan Kumar ${riderRating} stars.`);
+    Alert.alert('Rider Rating Submitted!', `Thank you! You rated ${RIDER.name} ${riderRating} stars.`);
   };
 
   const handleHelpPress = () => {
@@ -458,22 +534,39 @@ export default function OrderTrackingScreen() {
 
   const currentStage = LIVE_TRACKING_STAGES[stageIndex];
   const isDelivered = stageIndex === 4;
-  const orderId = order?.id || 'MC1048';
-  const totalAmount = order?.totalAmount != null ? Math.round(order.totalAmount) : 498;
+  const orderId = order?.displayCode || order?.id || '';
+  const totalAmount = order?.totalAmount != null ? Math.round(order.totalAmount) : 0;
   const paymentMethod = order?.paymentMethod || 'UPI';
   const deliveryAddress =
-    order?.deliveryAddress || 'Home · 24, 2nd Cross, Madhapur, Hyderabad · 500081';
+    order?.deliveryAddress || '';
   const etaMinutes = currentStage.etaMinutes;
 
-  const deliveryOtp =
-    order?.deliveryOtp ||
-    (orderId
-      ? String(
-          Math.abs(
-            orderId.split('').reduce((acc, c) => acc * 31 + c.charCodeAt(0), 7)
-          ) % 9000 + 1000
-        )
-      : '4829');
+  // Real mode: the server's delivery code (only while the order is with the rider).
+  const deliveryOtp = ENV.useMocks
+    ? order?.deliveryOtp ||
+      String(
+        Math.abs(String(orderId).split('').reduce((acc, c) => acc * 31 + c.charCodeAt(0), 7)) % 9000 + 1000
+      )
+    : tracking?.deliveryCode || null;
+
+  const RIDER = ENV.useMocks
+    ? { ...MOCK_RIDER, subtitle: `· ${MOCK_RIDER.deliveries} deliveries · ${MOCK_RIDER.role}` }
+    : (() => {
+        const name = tracking?.rider?.name || 'Delivery partner';
+        const initials = name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0].toUpperCase())
+          .join('');
+        return {
+          name,
+          initials: initials || 'DP',
+          phone: tracking?.rider?.phone || '',
+          rating: null,
+          subtitle: tracking?.rider?.name ? 'Macra delivery partner' : 'Assigning a rider…',
+        };
+      })();
 
   const totalProtein =
     order?.items?.reduce(
@@ -736,14 +829,14 @@ export default function OrderTrackingScreen() {
                 <View style={styles.riderFirstRow}>
                   <View style={styles.riderAvatar}>
                     <AppText variant="body" weight="heavy" color={colors.primary}>
-                      {MOCK_RIDER.initials}
+                      {RIDER.initials}
                     </AppText>
                   </View>
 
                   <View style={styles.riderTextGroup}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <AppText variant="body" weight="heavy" color="#183029">
-                        {MOCK_RIDER.name}
+                        {RIDER.name}
                       </AppText>
                       <View style={styles.riderVerifiedPill}>
                         <AppIcon name="check" size={10} color="#FFFFFF" />
@@ -753,19 +846,23 @@ export default function OrderTrackingScreen() {
                       </View>
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                      <AppIcon name="star" size={12} color="#F59E0B" fill="#FFB800" />
-                      <AppText variant="caption" weight="heavy" color="#183029" style={{ marginLeft: 4 }}>
-                        {MOCK_RIDER.rating}
-                      </AppText>
+                      {RIDER.rating ? (
+                        <>
+                          <AppIcon name="star" size={12} color="#F59E0B" fill="#FFB800" />
+                          <AppText variant="caption" weight="heavy" color="#183029" style={{ marginLeft: 4 }}>
+                            {RIDER.rating}
+                          </AppText>
+                        </>
+                      ) : null}
                       <AppText variant="tiny" color="#59675E" style={{ marginLeft: 4 }}>
-                        · {MOCK_RIDER.deliveries} deliveries · {MOCK_RIDER.role}
+                        {RIDER.subtitle}
                       </AppText>
                     </View>
                   </View>
                 </View>
 
                 {/* Delivery OTP Box for Doorstep Handover */}
-                {!isDelivered && (
+                {!isDelivered && deliveryOtp && (
                   <View style={styles.deliveryOtpContainer}>
                     <View style={styles.otpHeaderRow}>
                       <AppIcon name="lock" size={12} color={colors.primary} />
@@ -778,7 +875,7 @@ export default function OrderTrackingScreen() {
                         {deliveryOtp}
                       </AppText>
                       <AppText variant="caption" color="#59675E" style={styles.otpExplainerText}>
-                        Share this 4-digit code with Rohan Kumar at your door to verify delivery.
+                        Share this 4-digit code with {RIDER.name} at your door to verify delivery.
                       </AppText>
                     </View>
                   </View>
@@ -787,7 +884,13 @@ export default function OrderTrackingScreen() {
                 {/* Second Row: Message and Call Options side by side */}
                 <View style={styles.riderSecondRow}>
                   <Pressable
-                    onPress={() => setShowMessageModal(true)}
+                    onPress={() => {
+                      if (!ENV.useMocks && !tracking?.rider?.name) {
+                        Alert.alert('Rider not assigned yet', 'You can message your delivery partner once one is assigned to your order.');
+                        return;
+                      }
+                      setShowMessageModal(true);
+                    }}
                     style={({ pressed }) => [
                       styles.riderActionBtnHalf,
                       pressed && { opacity: 0.75 },
@@ -941,7 +1044,7 @@ export default function OrderTrackingScreen() {
               </View>
 
               {/* Dev Simulation Stepper */}
-              {__DEV__ && (
+              {__DEV__ && ENV.useMocks && (
                 <View style={styles.devSimulatorCard}>
                   <View style={styles.devHeaderRow}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1365,7 +1468,7 @@ export default function OrderTrackingScreen() {
                     <View style={{ marginLeft: 10, flex: 1 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         <AppText variant="body" weight="heavy" color="#1E293B">
-                          Rohan Kumar
+                          {RIDER.name}
                         </AppText>
                         <View style={styles.verifiedPartnerBadge}>
                           <AppIcon name="check-circle" size={10} color="#FFFFFF" strokeWidth={3} />
@@ -1454,7 +1557,7 @@ export default function OrderTrackingScreen() {
                       </View>
 
                       <AppText variant="caption" color="#64748B" style={{ marginTop: 6 }}>
-                        Thank you for rating Rohan Kumar's delivery service.
+                        Thank you for rating {RIDER.name}'s delivery service.
                       </AppText>
                     </View>
                   )}
@@ -1502,15 +1605,15 @@ export default function OrderTrackingScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={styles.riderMiniAvatar}>
                   <AppText variant="caption" weight="heavy" color={colors.primary}>
-                    {MOCK_RIDER.initials}
+                    {RIDER.initials}
                   </AppText>
                 </View>
                 <View>
                   <AppText variant="body" weight="heavy" color={colors.primary}>
-                    Message {MOCK_RIDER.name}
+                    Message {RIDER.name}
                   </AppText>
                   <AppText variant="tiny" color="#59675E">
-                    Active delivery partner · Bike
+                    {RIDER.subtitle}
                   </AppText>
                 </View>
               </View>
@@ -1522,6 +1625,40 @@ export default function OrderTrackingScreen() {
                 <AppIcon name="x" size={18} color={colors.primary} />
               </Pressable>
             </View>
+
+            {/* Conversation (live mode) */}
+            {!ENV.useMocks ? (
+              <ScrollView
+                ref={chatScrollRef}
+                style={styles.chatThread}
+                contentContainerStyle={{ paddingVertical: 8 }}
+                onContentSizeChange={() => chatScrollRef.current?.scrollToEnd?.({ animated: true })}
+              >
+                {!chat ? (
+                  <AppText variant="caption" color="#59675E">Loading messages…</AppText>
+                ) : chat.messages.length === 0 ? (
+                  <AppText variant="caption" color="#59675E">No messages yet. Say hello or share a landmark.</AppText>
+                ) : (
+                  chat.messages.map((m) => (
+                    <View key={m.id} style={[styles.chatBubble, m.from === 'me' ? styles.chatBubbleMine : styles.chatBubbleTheirs]}>
+                      <AppText variant="bodySmall" color={m.from === 'me' ? '#FFFFFF' : colors.primary}>
+                        {m.text}
+                      </AppText>
+                      <AppText variant="tiny" color={m.from === 'me' ? '#E8F0EA' : '#59675E'} style={{ marginTop: 2 }}>
+                        {new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+                        {m.from === 'me' && m.status === 'read' ? ' · Seen' : ''}
+                      </AppText>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            ) : null}
+            {chatError ? (
+              <AppText variant="caption" color="#B42318" style={{ marginTop: 6 }}>{chatError}</AppText>
+            ) : null}
+            {chat && chat.open === false ? (
+              <AppText variant="caption" color="#59675E" style={{ marginTop: 6 }}>This delivery is finished, so the chat is closed.</AppText>
+            ) : null}
 
             {/* Quick Presets */}
             <AppText variant="caption" weight="heavy" color="#59675E" style={{ marginTop: 14, marginBottom: 8 }}>
@@ -1552,7 +1689,7 @@ export default function OrderTrackingScreen() {
             <TextInput
               value={riderMessage}
               onChangeText={setRiderMessage}
-              placeholder="Write a custom note or landmark for Rohan..."
+              placeholder={`Write a custom note or landmark for ${RIDER.name}...`}
               placeholderTextColor="#8A978E"
               multiline
               numberOfLines={3}
@@ -1562,15 +1699,15 @@ export default function OrderTrackingScreen() {
             {/* Send Button */}
             <Pressable
               onPress={handleSendMessageToRider}
-              disabled={!riderMessage.trim()}
+              disabled={!riderMessage.trim() || sendingChat || chat?.open === false}
               style={[
                 styles.sendMessageBtn,
-                !riderMessage.trim() && styles.sendMessageBtnDisabled,
+                (!riderMessage.trim() || sendingChat || chat?.open === false) && styles.sendMessageBtnDisabled,
               ]}
             >
               <AppIcon name="send" size={15} color="#FFFFFF" />
               <AppText variant="body" weight="heavy" color="#FFFFFF" style={{ marginLeft: 8 }}>
-                Send to Rider
+                {sendingChat ? 'Sending…' : 'Send to Rider'}
               </AppText>
             </Pressable>
           </View>
@@ -1581,6 +1718,28 @@ export default function OrderTrackingScreen() {
 }
 
 const styles = StyleSheet.create({
+  chatThread: {
+    maxHeight: 260,
+    marginTop: 12,
+    paddingHorizontal: 2,
+  },
+  chatBubble: {
+    maxWidth: '80%',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    marginVertical: 3,
+  },
+  chatBubbleMine: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.primary,
+    borderBottomRightRadius: 4,
+  },
+  chatBubbleTheirs: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#EEF3EF',
+    borderBottomLeftRadius: 4,
+  },
   root: {
     flex: 1,
     backgroundColor: '#FFFFFF',

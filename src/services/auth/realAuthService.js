@@ -11,7 +11,7 @@ export class RealAuthService extends AuthServiceInterface {
     const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
 
     try {
-      const response = await fetch(`${ENV.apiUrl}/auth/otp/request`, {
+      const response = await fetch(`${ENV.apiUrl}/users/auth/otp/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: `+91${cleanPhone}` }),
@@ -45,7 +45,7 @@ export class RealAuthService extends AuthServiceInterface {
     const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
 
     try {
-      const response = await fetch(`${ENV.apiUrl}/auth/otp/verify`, {
+      const response = await fetch(`${ENV.apiUrl}/users/auth/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -79,14 +79,14 @@ export class RealAuthService extends AuthServiceInterface {
 
   async logout() {
     try {
-      await fetch(`${ENV.apiUrl}/auth/logout`, { method: 'POST' });
+      await fetch(`${ENV.apiUrl}/users/auth/logout`, { method: 'POST' });
     } catch (_) {}
     return { success: true };
   }
 
   async getCurrentUser() {
     try {
-      const res = await fetch(`${ENV.apiUrl}/auth/me`);
+      const res = await fetch(`${ENV.apiUrl}/users/me`);
       if (res.ok) {
         const data = await res.json();
         return data.customer;

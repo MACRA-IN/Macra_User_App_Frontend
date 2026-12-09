@@ -12,7 +12,9 @@ const delay = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
 export const authRepository = {
   requestOtp: async (phone) => {
     if (!ENV.useMocks) {
-      return authService.requestOtp(phone);
+      // User service answers { message, retryAfterSeconds } on success and errors otherwise.
+      const res = await authService.requestOtp(phone);
+      return { success: true, message: res?.message, retryAfterSeconds: res?.retryAfterSeconds };
     }
     await delay(300);
     if (!phone || phone.length < 10) {
@@ -22,19 +24,40 @@ export const authRepository = {
       success: true,
       message: 'OTP sent successfully to ' + phone,
       testOtp: '1234',
-      testOtp6: '123456',
     };
   },
 
   verifyOtp: async (phone, otp) => {
     if (!ENV.useMocks) {
-      return authService.verifyOtp(phone, otp);
+      // User service answers { user, accessToken, refreshToken, isNewUser }; screens expect
+      // { success, customer, token }. A new number is signed up by this same call.
+      const res = await authService.verifyOtp(phone, String(otp).trim());
+      const user = res?.user;
+      if (!user || !res.accessToken) {
+        return { success: false, error: 'Verification failed. Please request a new code.' };
+      }
+      const name = user.displayName && user.displayName !== 'Macra customer' ? user.displayName : '';
+      return {
+        success: true,
+        token: res.accessToken,
+        refreshToken: res.refreshToken,
+        isNewUser: Boolean(res.isNewUser),
+        customer: {
+          id: user.id,
+          name,
+          firstName: name ? name.split(' ')[0] : '',
+          lastName: name.split(' ').slice(1).join(' '),
+          phone: user.phone,
+          email: user.email || '',
+          isVerified: true,
+          isGuest: false,
+        },
+      };
     }
     await delay(400);
     const cleanOtp = String(otp).trim();
-    const isValid = cleanOtp === '123456' || cleanOtp === '1234';
-    if (!isValid) {
-      throw new Error('Invalid OTP. Use test OTP: 123456');
+    if (cleanOtp !== '1234') {
+      throw new Error('Invalid OTP. Mock mode test code: 1234');
     }
     return {
       success: true,
@@ -50,9 +73,15 @@ export const authRepository = {
     };
   },
 
+  // Saves the sign-up details on the account the OTP sign-in just created (needs the session token).
   register: async ({ name, phone, email, dietaryPreference }) => {
     if (!ENV.useMocks) {
-      return authService.registerCustomer({ name, phone, email, dietaryPreference });
+      const payload = {};
+      if (name && name.trim()) payload.displayName = name.trim();
+      if (email && email.trim()) payload.email = email.trim();
+      if (Object.keys(payload).length === 0) return { success: true };
+      const res = await authService.registerCustomer(payload);
+      return { success: true, user: res?.user };
     }
     await delay(400);
     if (!name || !phone) {

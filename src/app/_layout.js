@@ -10,6 +10,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../theme';
 import useCustomerStore from '../store/useCustomerStore';
+import { useCartStore } from '../store/useCartStore';
+import promotionsService from '../services/api/promotionsService';
 import notificationService from '../services/notifications/notificationService';
 import networkService from '../services/network/networkService';
 import AppIcon from '../components/common/AppIcon';
@@ -125,7 +127,12 @@ export default function RootLayout() {
 
         notificationService.setupListeners({
           onNotificationResponse: (data) => {
-            if (data?.orderId) {
+            if (data?.campaignId) {
+              promotionsService.recordCampaignEvent(data.campaignId, 'OPENED').catch(() => {});
+            }
+            if (data?.type === 'RIDER_MESSAGE' && data?.orderId) {
+              router.push({ pathname: '/order-tracking', params: { orderId: data.orderId, chat: '1' } });
+            } else if (data?.orderId) {
               router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
             } else if (data?.route) {
               router.push(data.route);
@@ -134,6 +141,9 @@ export default function RootLayout() {
         });
       } catch (_) {}
     }
+
+    // Fee rules set by admins (Settings > Taxes & Delivery).
+    useCartStore.getState().loadBillingConfig();
 
     // 2. Network Connectivity (Wi-Fi, Ethernet, Cellular, Offline) Monitor
     let unsubscribeNetwork = () => {};

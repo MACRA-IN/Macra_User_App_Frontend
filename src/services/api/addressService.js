@@ -7,23 +7,23 @@ import apiClient from './apiClient';
 
 export const addressService = {
   fetchAddresses: () => {
-    return apiClient.get('/customer/addresses');
+    return apiClient.get('/users/me/addresses');
   },
 
   createAddress: (addressPayload) => {
-    return apiClient.post('/customer/addresses', addressPayload);
+    return apiClient.post('/users/me/addresses', addressPayload);
   },
 
   updateAddress: (addressId, addressPayload) => {
-    return apiClient.put(`/customer/addresses/${addressId}`, addressPayload);
+    return apiClient.patch(`/users/me/addresses/${addressId}`, addressPayload);
   },
 
   deleteAddress: (addressId) => {
-    return apiClient.delete(`/customer/addresses/${addressId}`);
+    return apiClient.delete(`/users/me/addresses/${addressId}`);
   },
 
   setDefaultAddress: (addressId) => {
-    return apiClient.post(`/customer/addresses/${addressId}/set-default`);
+    return apiClient.post(`/users/me/addresses/${addressId}/default`);
   },
 };
 

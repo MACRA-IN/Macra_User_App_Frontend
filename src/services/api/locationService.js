@@ -7,7 +7,7 @@ import apiClient from './apiClient';
 
 export const locationService = {
   fetchSavedAddresses: () => {
-    return apiClient.get('/customer/addresses');
+    return apiClient.get('/users/me/addresses');
   },
 
   searchAddressQuery: (query) => {
@@ -19,7 +19,7 @@ export const locationService = {
   },
 
   saveAddress: (addressPayload) => {
-    return apiClient.post('/customer/addresses', addressPayload);
+    return apiClient.post('/users/me/addresses', addressPayload);
   },
 };
 

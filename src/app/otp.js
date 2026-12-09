@@ -40,7 +40,8 @@ import addressService from '../services/address';
 import kitchenRepository from '../repositories/kitchenRepository';
 import networkService from '../services/network/networkService';
 
-const OTP_LENGTH = 6;
+// The user service issues 4-digit codes (macra-userserver/src/modules/auth/otp.js).
+const OTP_LENGTH = 4;
 const RESEND_TIMEOUT_SECONDS = 30;
 const OTP_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
 
@@ -52,7 +53,7 @@ export default function OtpScreen() {
   const { width, height } = useWindowDimensions();
   const isMobileViewport = width <= 480;
 
-  const [otpDigits, setOtpDigits] = useState(['1', '2', '3', '4', '5', '6']); // Pre-filled with dev test OTP (123456)
+  const [otpDigits, setOtpDigits] = useState(() => Array(OTP_LENGTH).fill(''));
   const [activeInputIndex, setActiveInputIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -143,7 +144,7 @@ export default function OtpScreen() {
     const enteredCode = otpDigits.join('');
 
     if (enteredCode.length < OTP_LENGTH) {
-      setError('Please enter the full 6-digit verification code.');
+      setError(`Please enter the full ${OTP_LENGTH}-digit verification code.`);
       return;
     }
 
@@ -159,12 +160,23 @@ export default function OtpScreen() {
       if (res.success && res.customer) {
         const enrichedCustomer = {
           ...res.customer,
-          name: params.name || res.customer.name,
-          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : 'Member'),
-          lastName: params.lastName || '',
+          name: params.name || res.customer.name || 'Member',
+          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : res.customer.firstName || 'Member'),
+          lastName: params.lastName || res.customer.lastName || '',
+          email: params.email || res.customer.email || '',
           gender: params.gender || null,
         };
-        setCustomer(enrichedCustomer);
+        // Store the session first: saving sign-up details below needs the token.
+        setCustomer(enrichedCustomer, res.token);
+
+        if (params.name || params.email) {
+          try {
+            await authRepository.register({ name: params.name, email: params.email });
+          } catch (saveError) {
+            // Signed in either way; the name can be edited from the profile later.
+            console.warn('[OTP] Could not save sign-up details:', saveError?.message);
+          }
+        }
 
         if (params.redirect) {
           router.replace(params.redirect);
@@ -233,7 +245,7 @@ export default function OtpScreen() {
         // Proceed straight to Home
         router.replace('/home');
       } else {
-        setError(res.error || 'Invalid code entered. Use 123456 for test mode.');
+        setError(res.error || 'Invalid code entered. Check the SMS and try again.');
       }
     } catch (err) {
       setError(err.message || 'Verification failed. Please retry.');
@@ -253,12 +265,6 @@ export default function OtpScreen() {
       setError('Failed to resend code. Please wait a moment.');
       setCanResend(true);
     }
-  };
-
-  const handleQuickFill = () => {
-    setOtpDigits(['1', '2', '3', '4', '5', '6']);
-    setError('');
-    inputRefs.current[OTP_LENGTH - 1]?.focus();
   };
 
   const handleBack = () => {
@@ -465,19 +471,6 @@ export default function OtpScreen() {
                     </AppText>
                   </Pressable>
 
-                  {/* Dev Test Quick Fill (__DEV__ only) */}
-                  {__DEV__ && (
-                    <Pressable onPress={handleQuickFill} hitSlop={8} style={styles.quickFillRow}>
-                      <AppIcon name="shield" size={13} color="#59675E" />
-                      <AppText variant="tiny" color="#59675E" style={{ marginLeft: 5 }}>
-                        Test code:{' '}
-                        <AppText variant="tiny" weight="bold" color={colors.primary}>
-                          123456
-                        </AppText>{' '}
-                        (Tap to auto-fill)
-                      </AppText>
-                    </Pressable>
-                  )}
             </View>
           </Animated.View>
         </View>

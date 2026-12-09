@@ -109,6 +109,9 @@ export const orderRepository = {
    * Submit or update review for an order (supports separate food and rider reviews)
    */
   submitOrderReview: async (orderId, reviewData) => {
+    if (!ENV.useMocks) {
+      return orderService.submitOrderReview(orderId, reviewData);
+    }
     await delay(150);
     const order = runtimeOrders.find((o) => o.id === orderId);
     if (!order) {
@@ -149,6 +152,10 @@ export const orderRepository = {
    * Get review for an order
    */
   getOrderReview: async (orderId) => {
+    if (!ENV.useMocks) {
+      const res = await orderService.fetchOrderDetails(orderId);
+      return { success: true, review: res?.order?.review || null };
+    }
     await delay(80);
     const order = runtimeOrders.find((o) => o.id === orderId);
     if (!order) {

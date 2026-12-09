@@ -6,6 +6,7 @@
 
 import ENV from '../config/env';
 import locationService from '../services/api/locationService';
+import promotionsService from '../services/api/promotionsService';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import { MOCK_POPULAR_LOCATIONS, MOCK_STORE_REQUESTS } from './mock/mockData';
 
@@ -189,7 +190,29 @@ export const locationRepository = {
   /**
    * Submits a customer request to open a Macra Store in an unserviced area
    */
+  /** Live mode: counts the request on the server; admins see it under Expansion. */
   submitStoreRequest: async (requestData) => {
+    if (!ENV.useMocks) {
+      try {
+        const res = await promotionsService.submitExpansionRequest({
+          pincode: requestData.pincode,
+          locality: [requestData.area, requestData.city].filter(Boolean).join(', ') || requestData.pincode,
+          addressLine: requestData.addressLine || null,
+          latitude: requestData.latitude ?? null,
+          longitude: requestData.longitude ?? null,
+          contactPhone: requestData.phone || null,
+        });
+        return {
+          success: true,
+          request: res,
+          message: res?.alreadyRequested
+            ? "You've already asked for this area. We'll let you know when we launch."
+            : "Thank you! We've logged your request for this neighbourhood.",
+        };
+      } catch (error) {
+        return { success: false, message: error?.message || 'Could not send your request.' };
+      }
+    }
     await delay(350);
     if (!requestData?.area || !requestData?.phone) {
       return {

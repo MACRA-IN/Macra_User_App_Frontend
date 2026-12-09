@@ -7,11 +7,11 @@ import apiClient from './apiClient';
 
 export const profileService = {
   fetchProfile: () => {
-    return apiClient.get('/customer/profile');
+    return apiClient.get('/users/me');
   },
 
   updateProfile: (profilePayload) => {
-    return apiClient.put('/customer/profile', profilePayload);
+    return apiClient.patch('/users/me', profilePayload);
   },
 
   uploadAvatar: (formData) => {

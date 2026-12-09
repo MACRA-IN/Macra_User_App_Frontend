@@ -7,23 +7,23 @@ import apiClient from './apiClient';
 
 export const notificationService = {
   fetchNotifications: () => {
-    return apiClient.get('/customer/notifications');
+    return apiClient.get('/users/notifications');
   },
 
   markAsRead: (notificationId) => {
-    return apiClient.patch(`/customer/notifications/${notificationId}/read`);
+    return apiClient.patch(`/users/notifications/${notificationId}/read`);
   },
 
   markAllAsRead: () => {
-    return apiClient.post('/customer/notifications/mark-all-read');
+    return apiClient.post('/users/notifications/read-all');
   },
 
   fetchPreferences: () => {
-    return apiClient.get('/customer/notifications/preferences');
+    return apiClient.get('/users/notifications/preferences');
   },
 
   updatePreferences: (preferences) => {
-    return apiClient.put('/customer/notifications/preferences', preferences);
+    return apiClient.put('/users/notifications/preferences', preferences);
   },
 };
 

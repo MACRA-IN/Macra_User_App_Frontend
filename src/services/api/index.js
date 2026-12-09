@@ -14,3 +14,4 @@ export { default as profileService } from './profileService';
 export { default as addressService } from './addressService';
 export { default as notificationService } from './notificationService';
 export { default as supportService } from './supportService';
+export { default as promotionsService } from './promotionsService';

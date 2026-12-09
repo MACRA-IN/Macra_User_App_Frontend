@@ -20,7 +20,7 @@ import useCartStore from '../store/useCartStore';
 
 export default function CouponScreen() {
   const router = useRouter();
-  const { getSubtotal, applyCoupon, appliedCoupon } = useCartStore();
+  const { getSubtotal, getDeliveryFee, applyCoupon, appliedCoupon } = useCartStore();
 
   const [inputCode, setInputCode] = useState('');
   const [availableCoupons, setAvailableCoupons] = useState([]);
@@ -56,7 +56,7 @@ export default function CouponScreen() {
     try {
       setValidating(true);
       setFeedback(null);
-      const res = await couponRepository.validateCoupon(code, subtotal);
+      const res = await couponRepository.validateCoupon(code, subtotal, getDeliveryFee());
 
       if (res.isValid) {
         applyCoupon(res.coupon);

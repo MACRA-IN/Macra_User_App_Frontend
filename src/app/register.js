@@ -60,13 +60,8 @@ export default function RegisterScreen() {
 
     try {
       setLoading(true);
-      const res = await authRepository.register({
-        name: fullName,
-        phone: cleanedPhone,
-        email: email.trim(),
-        gender: gender || null,
-        dietaryPreference: 'Calibrated Nutrition',
-      });
+      // Send the code first; the name and email are saved on the account right after the OTP is verified.
+      const res = await authRepository.requestOtp(cleanedPhone);
 
       if (res.success) {
         router.push({
@@ -77,6 +72,7 @@ export default function RegisterScreen() {
             firstName: cleanFirst,
             lastName: cleanLast,
             gender: gender || '',
+            email: email.trim(),
             isNewUser: 'true',
           },
         });

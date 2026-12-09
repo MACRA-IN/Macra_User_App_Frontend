@@ -193,7 +193,7 @@ export default function OrderDetailsScreen() {
         <View style={styles.addressRow}>
           <AppIcon name="map-pin" size={18} color={colors.accent} style={{ marginRight: spacing.sm }} />
           <AppText variant="body" color={colors.textPrimary} style={{ flex: 1 }}>
-            {order.deliveryAddress || 'Hyderabad delivery location'}
+            {order.deliveryAddress || 'Delivery address'}
           </AppText>
         </View>
       </View>

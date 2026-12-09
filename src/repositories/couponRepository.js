@@ -7,6 +7,7 @@
  */
 
 import ENV from '../config/env';
+import promotionsService from '../services/api/promotionsService';
 
 const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -63,6 +64,13 @@ export const MOCK_AVAILABLE_COUPONS = [
 
 export const couponRepository = {
   getAvailableCoupons: async () => {
+    if (!ENV.useMocks) {
+      try {
+        return { success: true, coupons: await promotionsService.getCoupons() };
+      } catch (error) {
+        return { success: false, coupons: [], error: error?.message || 'Could not load coupons.' };
+      }
+    }
     await delay(150);
     return {
       success: true,
@@ -70,7 +78,26 @@ export const couponRepository = {
     };
   },
 
-  validateCoupon: async (code, subtotal) => {
+  /** Live mode: the server checks validity, limits and the customer's history. */
+  validateCoupon: async (code, subtotal, deliveryFee) => {
+    if (!ENV.useMocks) {
+      const cleanCode = String(code || '').trim().toUpperCase();
+      if (!cleanCode) return { isValid: false, error: 'Please enter a valid coupon code.' };
+      try {
+        const [result, coupons] = await Promise.all([
+          promotionsService.validateCoupon(cleanCode, subtotal, deliveryFee),
+          promotionsService.getCoupons().catch(() => []),
+        ]);
+        const details = coupons.find((c) => c.code === cleanCode) || { code: cleanCode, title: cleanCode };
+        return {
+          isValid: true,
+          coupon: { ...details, code: cleanCode, computedDiscount: result.discount },
+          message: result.message,
+        };
+      } catch (error) {
+        return { isValid: false, error: error?.message || `Coupon "${cleanCode}" could not be applied.` };
+      }
+    }
     await delay(250);
     if (!code || code.trim() === '') {
       return {

@@ -2,18 +2,42 @@
  * Zustand Cart Store
  * Manages customer basket, quantities, nutritional macro aggregates, and pricing breakdowns.
  *
- * NOTE: Tax rates, delivery charges, packaging fees, and free delivery thresholds
- * are abstracted via DEMO_BILLING_CONFIG and marked as demo estimates.
+ * Fee rules (GST, delivery, packaging, free-delivery threshold) are loaded from the server's
+ * GET /pricing/config, so the cart shows what checkout will charge.
  * Macro metrics are calculated dynamically only for items that provide them.
  */
 
 import { create } from 'zustand';
-import DEMO_BILLING_CONFIG from '../config/billingConfig';
+import ENV from '../config/env';
+import { DEFAULT_BILLING_CONFIG } from '../config/billingConfig';
+import promotionsService from '../services/api/promotionsService';
 
 export const useCartStore = create((set, get) => ({
   items: [], // Array of { id: string, cartItemId: string, product: object, quantity: number, customizations: array, unitPrice: number }
   cartKitchenId: 'kitchen_hyd_01', // Kitchen hub from which items in cart originated
-  appliedCoupon: null, // { code, discountValue, discountType, maxDiscount, minOrderAmount, computedDiscount, title }
+  appliedCoupon: null, // { code, type, discountValue, discountType, maxDiscount, minOrderAmount, computedDiscount, title }
+  billing: DEFAULT_BILLING_CONFIG, // live fee rules from GET /pricing/config
+
+  /** Loads the fee rules admins set in Settings. Safe to call repeatedly. */
+  loadBillingConfig: async () => {
+    if (ENV.useMocks) return;
+    try {
+      const config = await promotionsService.getPricingConfig();
+      if (config && typeof config.deliveryFee === 'number') {
+        set({
+          billing: {
+            deliveryFee: config.deliveryFee,
+            freeDeliveryThreshold: config.freeDeliveryThreshold,
+            packagingFee: config.packagingFee,
+            gstRate: config.gstRate,
+            currencySymbol: '₹',
+          },
+        });
+      }
+    } catch {
+      // Keep the last known rules; the server recomputes the bill at checkout anyway.
+    }
+  },
 
   // Actions
   setCartKitchenId: (kitchenId) => set({ cartKitchenId: kitchenId }),
@@ -195,8 +219,12 @@ export const useCartStore = create((set, get) => ({
     const subtotal = get().getSubtotal();
     if (subtotal < (coupon.minOrderAmount || 0)) return 0;
 
+    if (coupon.type === 'FREE_DELIVERY') {
+      const fee = get().getDeliveryFee();
+      return coupon.maxDiscount ? Math.min(fee, coupon.maxDiscount) : fee;
+    }
     if (coupon.discountType === 'FLAT') {
-      return coupon.discountValue || 0;
+      return Math.min(coupon.discountValue || 0, subtotal);
     }
     if (coupon.discountType === 'PERCENTAGE') {
       let discount = Math.round((subtotal * coupon.discountValue) / 100);
@@ -212,20 +240,19 @@ export const useCartStore = create((set, get) => ({
   getDeliveryFee: () => {
     const subtotal = get().getSubtotal();
     if (subtotal === 0) return 0;
-    return subtotal >= DEMO_BILLING_CONFIG.demoFreeDeliveryThreshold
-      ? 0
-      : DEMO_BILLING_CONFIG.demoDeliveryFee;
+    const { billing } = get();
+    return subtotal >= billing.freeDeliveryThreshold ? 0 : billing.deliveryFee;
   },
 
   getTaxes: () => {
     const subtotal = get().getSubtotal();
-    const discountedSubtotal = Math.max(0, subtotal - get().getDiscountAmount());
-    return Math.round(discountedSubtotal * DEMO_BILLING_CONFIG.demoGstRate);
+    // GST is charged on the item subtotal (same rule as the server).
+    return Math.round(subtotal * get().billing.gstRate * 100) / 100;
   },
 
   getPackagingFee: () => {
     const count = get().getItemCount();
-    return count > 0 ? DEMO_BILLING_CONFIG.demoPackagingFee : 0;
+    return count > 0 ? get().billing.packagingFee : 0;
   },
 
   getGrandTotal: () => {

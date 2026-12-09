@@ -1,53 +1,37 @@
 /**
- * Demo Billing & Pricing Configuration
+ * Checkout fee rules.
  *
- * IMPORTANT ARCHITECTURAL NOTICE:
- * The fee, threshold, and tax rates below are DEMO / SAMPLE values provided for
- * mobile foundation preview and testing. They are NOT finalized business rules.
- *
- * In production:
- * - GST rates, packaging fees, delivery charges, and surge fees are calculated
- *   dynamically and centrally by the Macra Admin backend order pricing engine.
- * - The mobile client must not enforce hardcoded tax or delivery fee business rules.
+ * The live values come from the server (GET /pricing/config, set by admins in Settings > Taxes &
+ * Delivery) and are loaded into the cart store at startup. The values below are only used until
+ * that first response arrives, and in mock mode; they match the server's defaults.
+ * The server recomputes every amount when the order is placed.
  */
 
-export const DEMO_BILLING_CONFIG = {
-  // Demo estimates (configurable / overridable by backend response)
-  demoDeliveryFee: 35,
-  demoFreeDeliveryThreshold: 499,
-  demoGstRate: 0.05, // 5% sample estimate
-  demoPackagingFee: 20,
+export const DEFAULT_BILLING_CONFIG = {
+  deliveryFee: 35,
+  freeDeliveryThreshold: 299,
+  packagingFee: 15,
+  gstRate: 0.05,
   currencySymbol: '₹',
-
-  /**
-   * Helper to compute demo bill breakdown for preview before backend API is connected.
-   */
-  calculateDemoBill: (items = []) => {
-    const subtotal = items.reduce(
-      (sum, item) => sum + (item.product?.price || item.price || 0) * (item.quantity || 1),
-      0
-    );
-
-    const deliveryFee =
-      subtotal === 0 || subtotal >= DEMO_BILLING_CONFIG.demoFreeDeliveryThreshold
-        ? 0
-        : DEMO_BILLING_CONFIG.demoDeliveryFee;
-
-    const packagingFee = items.length > 0 ? DEMO_BILLING_CONFIG.demoPackagingFee : 0;
-    const taxes = Math.round(subtotal * DEMO_BILLING_CONFIG.demoGstRate);
-    const grandTotal = subtotal + deliveryFee + packagingFee + taxes;
-
-    return {
-      subtotal,
-      deliveryFee,
-      packagingFee,
-      taxes,
-      grandTotal,
-      currency: DEMO_BILLING_CONFIG.currencySymbol,
-      isDemoEstimate: true,
-    };
-  },
 };
 
-export default DEMO_BILLING_CONFIG;
+/** Bill estimate for a list of cart items, using the given fee rules. */
+export function calculateBill(items = [], config = DEFAULT_BILLING_CONFIG) {
+  const subtotal = items.reduce(
+    (sum, item) => sum + (item.unitPrice ?? item.product?.price ?? item.price ?? 0) * (item.quantity || 1),
+    0
+  );
+  const deliveryFee = subtotal === 0 || subtotal >= config.freeDeliveryThreshold ? 0 : config.deliveryFee;
+  const packagingFee = items.length > 0 ? config.packagingFee : 0;
+  const taxes = Math.round(subtotal * config.gstRate * 100) / 100;
+  return {
+    subtotal,
+    deliveryFee,
+    packagingFee,
+    taxes,
+    grandTotal: subtotal + deliveryFee + packagingFee + taxes,
+    currency: config.currencySymbol || '₹',
+  };
+}
 
+export default DEFAULT_BILLING_CONFIG;

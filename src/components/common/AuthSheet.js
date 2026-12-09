@@ -36,13 +36,13 @@ import useCustomerStore from '../../store/useCustomerStore';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
-export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = '9876543210' }) {
+export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = '' }) {
   const { setCustomer } = useCustomerStore();
 
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
   const [step, setStep] = useState('phone'); // 'phone' | 'otp' | 'details'
   const [phone, setPhone] = useState(initialPhone);
-  const [otp, setOtp] = useState('1234');
+  const [otp, setOtp] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [gender, setGender] = useState('');
@@ -56,15 +56,24 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
     if (onClose) onClose();
   };
 
-  const handlePhoneContinue = () => {
+  const handlePhoneContinue = async () => {
+    if (loading) return;
     setError('');
     const cleanPhone = phone.trim().replace(/\D/g, '');
     if (cleanPhone.length < 10) {
       setError('Please enter a valid 10-digit mobile number.');
       return;
     }
-    setStep('otp');
-    setOtp('1234');
+    try {
+      setLoading(true);
+      await authRepository.requestOtp(cleanPhone);
+      setOtp('');
+      setStep('otp');
+    } catch (err) {
+      setError(err.message || 'Could not send the verification code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleOtpVerify = async () => {
@@ -76,21 +85,21 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
     try {
       setLoading(true);
-      const cleanPhone = phone.trim().replace(/\D/g, '') || '9876543210';
+      const cleanPhone = phone.trim().replace(/\D/g, '');
       const res = await authRepository.verifyOtp(cleanPhone, otp.trim());
 
       if (res.success && res.customer) {
-        if (authMode === 'login') {
-          // Returning user: Immediately log in and proceed!
-          setCustomer(res.customer, res.token);
+        // The verified number is signed in (or its account was just created) either way.
+        setCustomer(res.customer, res.token);
+        if (authMode === 'signup' || res.isNewUser) {
+          // Collect the name and email, then save them on the account.
+          setStep('details');
+        } else {
           if (onSuccess) onSuccess(res.customer);
           handleClose();
-        } else {
-          // New user signup: Proceed to profile details
-          setStep('details');
         }
       } else {
-        setError(res.error || 'Invalid code. Use 1234 for test mode.');
+        setError(res.error || 'Invalid code. Check the SMS and try again.');
       }
     } catch (err) {
       setError(err.message || 'Verification failed. Please retry.');
@@ -99,7 +108,8 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
     }
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
+    if (loading) return;
     setError('');
     const fName = firstName.trim();
     const lName = lastName.trim();
@@ -109,24 +119,34 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
       return;
     }
 
-    const cleanPhone = phone.trim().replace(/\D/g, '') || '9876543210';
     const fullName = lName ? `${fName} ${lName}` : fName;
+    const { customer: signedIn, authToken } = useCustomerStore.getState();
+    if (!signedIn || !authToken) {
+      setError('Your session expired. Please verify your number again.');
+      setStep('phone');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await authRepository.register({ name: fullName, email: email.trim() });
+    } catch (err) {
+      setError(err.message || 'Could not save your details. Please try again.');
+      setLoading(false);
+      return;
+    }
+    setLoading(false);
 
     const customerRecord = {
-      id: `cust_${Date.now()}`,
+      ...signedIn,
       name: fullName,
       firstName: fName,
       lastName: lName,
       gender: gender || null,
-      phone: `+91 ${cleanPhone.slice(-10)}`,
-      email: email.trim() || `${fName.toLowerCase()}@example.com`,
-      dietaryPreference: 'Calibrated Nutrition',
-      memberSince: 'November 2026',
-      avatarUri: null,
+      email: email.trim() || signedIn.email || '',
       isGuest: false,
     };
-
-    setCustomer(customerRecord, `jwt_token_${Date.now()}`);
+    setCustomer(customerRecord, authToken);
 
     if (onSuccess) {
       onSuccess(customerRecord);
@@ -247,6 +267,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
               <Pressable
                 onPress={handlePhoneContinue}
+                disabled={loading}
                 style={({ pressed }) => [
                   styles.primaryCtaBtn,
                   pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
@@ -308,7 +329,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   </AppText>
                 </Pressable>
                 <AppText variant="caption" color={colors.textSecondary}>
-                  Auto-filled for instant verification
+                  Enter the 4-digit code sent by SMS
                 </AppText>
               </View>
 

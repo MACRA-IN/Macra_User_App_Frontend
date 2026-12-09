@@ -186,7 +186,7 @@ export default function OrdersScreen() {
       setSubmittingReview(true);
       const reviewPayload = {
         riderRating: modalRiderRating,
-        riderName: 'Rohan Kumar',
+        riderName: ratingModalOrder.riderName || undefined,
         riderSubmitted: true,
       };
       await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
@@ -206,7 +206,7 @@ export default function OrdersScreen() {
         )
       );
       setModalRiderSubmitted(true);
-      Alert.alert('Rider Rating Submitted!', `Thank you! You rated Rohan Kumar ${modalRiderRating} stars.`);
+      Alert.alert('Rider Rating Submitted!', `Thank you! You rated ${ratingModalOrder.riderName || 'your delivery partner'} ${modalRiderRating} stars.`);
     } catch (e) {
       Alert.alert('Error', 'Unable to submit review. Please try again.');
     } finally {
@@ -300,12 +300,16 @@ export default function OrdersScreen() {
             </View>
 
             <AppText variant="body" weight="heavy" color={colors.forest} style={{ marginTop: 2 }}>
-              {activeOrder.id}
+              {activeOrder.displayCode || activeOrder.id}
             </AppText>
 
             <AppText variant="caption" color={colors.muted}>
               {activeOrder.status === 'OUT_FOR_DELIVERY'
                 ? 'Rider picked up and on the way'
+                : activeOrder.status === 'READY_FOR_PICKUP'
+                ? 'Packed and waiting for your rider'
+                : activeOrder.status === 'CONFIRMED'
+                ? 'Waiting for the kitchen to accept'
                 : 'Kitchen is freshly preparing your meal'}
             </AppText>
           </View>
@@ -410,7 +414,7 @@ export default function OrdersScreen() {
                     <View style={styles.detailLine}>
                       <AppText variant="caption" color={colors.muted}>Destination:</AppText>
                       <AppText variant="caption" weight="medium" color={colors.forest} style={{ flex: 1, textAlign: 'right' }}>
-                        {order.deliveryAddress || 'Madhapur, Hyderabad'}
+                        {order.deliveryAddress || 'Delivery address'}
                       </AppText>
                     </View>
                     <View style={styles.detailLine}>
@@ -798,13 +802,13 @@ export default function OrdersScreen() {
                 <View style={styles.modalSectionTitleRow}>
                   <View style={styles.riderAvatarPill}>
                     <AppText variant="bodySmall" weight="heavy" color="#FFFFFF">
-                      RK
+                      {(ratingModalOrder?.riderName || 'Delivery partner').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
                     </AppText>
                   </View>
                   <View style={{ marginLeft: 10, flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <AppText variant="body" weight="heavy" color="#1E293B">
-                        Rohan Kumar
+                        {ratingModalOrder?.riderName || 'Delivery partner'}
                       </AppText>
                       <View style={styles.verifiedPartnerBadge}>
                         <AppIcon name="check-circle" size={10} color="#FFFFFF" strokeWidth={3} />
@@ -893,7 +897,7 @@ export default function OrdersScreen() {
                     </View>
 
                     <AppText variant="caption" color="#64748B" style={{ marginTop: 6 }}>
-                      Thank you for rating Rohan Kumar's delivery service.
+                      Thank you for rating {ratingModalOrder?.riderName || 'your delivery partner'}'s delivery service.
                     </AppText>
                   </View>
                 )}
