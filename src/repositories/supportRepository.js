@@ -1,35 +1,30 @@
 /**
  * Support Repository
- * Manages FAQ queries and customer support ticket submissions.
+ * Manages FAQ queries and customer support tickets via /support/*.
  */
 
-import { MOCK_FAQS, MOCK_SUPPORT_TICKETS } from './mock/mockData';
+import supportService from '../services/api/supportService';
+import useCustomerStore from '../store/useCustomerStore';
 
-let supportTickets = JSON.parse(JSON.stringify(MOCK_SUPPORT_TICKETS));
+function hasAuthenticatedSession() {
+  const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
+  return Boolean(isAuthenticated && authToken && !customer?.isGuest);
+}
 
 export const supportRepository = {
-  /**
-   * Fetch FAQs by category or all
-   */
   getFaqs: async (category = 'ALL') => {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    if (category === 'ALL') {
-      return [...MOCK_FAQS];
-    }
-    return MOCK_FAQS.filter((f) => f.category === category);
+    const res = await supportService.fetchFaqs(category && category !== 'ALL' ? category : undefined);
+    const items = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+    return items;
   },
 
-  /**
-   * Submit a new support ticket with input validation
-   * @param {Object} data { category, subject, description, orderId }
-   */
   submitTicket: async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 150));
-
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to submit a support ticket.' };
+    }
     if (!data) {
       return { success: false, error: 'Please provide ticket information.' };
     }
-
     if (!data.category) {
       return { success: false, error: 'Please select a support category.' };
     }
@@ -44,42 +39,45 @@ export const supportRepository = {
       return { success: false, error: 'Please describe your issue in more detail (at least 15 characters).' };
     }
 
-    const newTicket = {
-      id: 'TKT-MCR-' + Math.floor(1000 + Math.random() * 9000),
+    const payload = {
       category: data.category,
       subject: trimmedSubject,
       description: trimmedDesc,
-      orderId: data.orderId || null,
-      status: 'OPEN',
-      createdAt: new Date().toISOString(),
-      estimatedResponseTime: 'Within 2 hours',
-      isDemo: true,
     };
+    if (data.orderId && String(data.orderId).trim()) {
+      payload.orderId = String(data.orderId).trim();
+    }
 
-    supportTickets.unshift(newTicket);
-
-    return {
-      success: true,
-      ticket: newTicket,
-      message: 'Support ticket submitted successfully. Our Macra Care team will respond shortly.',
-    };
+    try {
+      const res = await supportService.submitTicket(payload);
+      const ticket = res?.data && !res?.id ? res.data : res;
+      return {
+        success: true,
+        ticket,
+        message: 'Support ticket submitted successfully.',
+      };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to submit support ticket.' };
+    }
   },
 
-  /**
-   * Get all tickets submitted by customer
-   */
   getMyTickets: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    return JSON.parse(JSON.stringify(supportTickets));
+    if (!hasAuthenticatedSession()) return [];
+    const res = await supportService.fetchMyTickets();
+    return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
   },
 
-  /**
-   * Reset tickets for testing
-   */
-  _reset: () => {
-    supportTickets = [];
+  getTicket: async (ticketId) => {
+    if (!hasAuthenticatedSession()) return null;
+    return supportService.fetchTicket(ticketId);
+  },
+
+  replyToTicket: async (ticketId, text) => {
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to reply to a ticket.' };
+    }
+    return supportService.replyToTicket(ticketId, text);
   },
 };
 
 export default supportRepository;
-

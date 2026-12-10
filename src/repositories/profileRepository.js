@@ -1,35 +1,38 @@
 /**
  * Profile Repository
- * Manages customer account details, personal preferences, and profile persistence.
- * Isolates UI from mockData.js and handles validation.
+ * Manages customer account details through /users/me.
  */
 
-import { MOCK_INITIAL_PROFILE } from './mock/mockData';
+import profileService from '../services/api/profileService';
+import useCustomerStore from '../store/useCustomerStore';
 
-let currentProfile = { ...MOCK_INITIAL_PROFILE };
+function mapApiUser(user) {
+  if (!user) return null;
+  const name = user.displayName && user.displayName !== 'Macra customer' ? user.displayName : '';
+  return {
+    id: String(user.id),
+    name,
+    email: user.email || '',
+    phone: user.phone || '',
+    status: user.status,
+  };
+}
 
 export const profileRepository = {
-  /**
-   * Fetch current customer profile
-   */
   getProfile: async () => {
-    // Simulated network delay
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    return { ...currentProfile };
+    const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
+    if (!isAuthenticated || !authToken || customer?.isGuest) {
+      return customer || null;
+    }
+    const res = await profileService.fetchProfile();
+    return mapApiUser(res?.user || res?.data?.user);
   },
 
-  /**
-   * Update customer profile with validation
-   * @param {Object} updates { name, email, dietaryPreference, avatarUri }
-   */
   updateProfile: async (updates) => {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-
     if (!updates) {
       return { success: false, error: 'No update data provided.' };
     }
 
-    // Name validation
     if (updates.name !== undefined) {
       const trimmed = updates.name.trim();
       if (!trimmed || trimmed.length < 2) {
@@ -37,7 +40,6 @@ export const profileRepository = {
       }
     }
 
-    // Email validation (if provided)
     if (updates.email) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(updates.email.trim())) {
@@ -45,31 +47,26 @@ export const profileRepository = {
       }
     }
 
-    // Phone number is read-only for security
-    const sanitizedUpdates = { ...updates };
-    delete sanitizedUpdates.phone; // Preserve registered mobile number
+    const payload = {};
+    if (updates.name !== undefined) payload.displayName = updates.name.trim();
+    if (updates.email !== undefined && updates.email.trim()) payload.email = updates.email.trim().toLowerCase();
 
-    currentProfile = {
-      ...currentProfile,
-      ...sanitizedUpdates,
-      name: updates.name ? updates.name.trim() : currentProfile.name,
-      email: updates.email ? updates.email.trim().toLowerCase() : currentProfile.email,
-    };
+    if (Object.keys(payload).length === 0) {
+      return { success: true, profile: useCustomerStore.getState().customer };
+    }
 
-    return {
-      success: true,
-      profile: { ...currentProfile },
-      message: 'Profile updated successfully.',
-    };
-  },
-
-  /**
-   * Reset profile to initial state (for testing)
-   */
-  _reset: () => {
-    currentProfile = { ...MOCK_INITIAL_PROFILE };
+    try {
+      const res = await profileService.updateProfile(payload);
+      const profile = mapApiUser(res?.user || res?.data?.user);
+      return {
+        success: true,
+        profile,
+        message: 'Profile updated successfully.',
+      };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to update profile.' };
+    }
   },
 };
 
 export default profileRepository;
-

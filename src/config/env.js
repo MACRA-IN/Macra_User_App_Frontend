@@ -8,16 +8,12 @@
  * - Payment intents and kitchen allocations are securely resolved server-side.
  */
 
-const useMocksEnv = process.env.EXPO_PUBLIC_USE_MOCKS;
-const enableMocksEnv = process.env.EXPO_PUBLIC_ENABLE_MOCKS;
-
 const ENV = {
   apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api/v1',
   appEnv: process.env.EXPO_PUBLIC_APP_ENV || 'development',
   isDev: (process.env.EXPO_PUBLIC_APP_ENV || 'development') === 'development',
   isProd: process.env.EXPO_PUBLIC_APP_ENV === 'production',
-  // Switched by EXPO_PUBLIC_USE_MOCKS (defaults to true in frontend development)
-  useMocks: useMocksEnv !== undefined ? useMocksEnv === 'true' : (enableMocksEnv !== 'false'),
+  useMocks: false,
   appName: process.env.EXPO_PUBLIC_APP_NAME || 'Macra Food',
   currencySymbol: process.env.EXPO_PUBLIC_CURRENCY_SYMBOL || '₹',
   defaultCity: process.env.EXPO_PUBLIC_DEFAULT_CITY || 'Hyderabad',

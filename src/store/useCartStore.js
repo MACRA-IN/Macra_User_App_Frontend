@@ -8,7 +8,6 @@
  */
 
 import { create } from 'zustand';
-import ENV from '../config/env';
 import { DEFAULT_BILLING_CONFIG } from '../config/billingConfig';
 import promotionsService from '../services/api/promotionsService';
 
@@ -20,7 +19,6 @@ export const useCartStore = create((set, get) => ({
 
   /** Loads the fee rules admins set in Settings. Safe to call repeatedly. */
   loadBillingConfig: async () => {
-    if (ENV.useMocks) return;
     try {
       const config = await promotionsService.getPricingConfig();
       if (config && typeof config.deliveryFee === 'number') {

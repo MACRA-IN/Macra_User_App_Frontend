@@ -1,73 +1,47 @@
 /**
  * Location Repository
- * Manages location search, geocoding, and saved addresses with mock fallbacks.
- * Uses configurable Hyderabad sample hubs.
+ * Manages location permissions, GPS acquisition, geo search/reverse-geocode, and expansion requests.
  */
 
-import ENV from '../config/env';
 import locationService from '../services/api/locationService';
 import promotionsService from '../services/api/promotionsService';
 import realTimeLocationService from '../services/location/realTimeLocationService';
-import { MOCK_POPULAR_LOCATIONS, MOCK_STORE_REQUESTS } from './mock/mockData';
-
-const delay = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
+import addressRepository from './addressRepository';
 
 export const locationRepository = {
-  /**
-   * Requests real GPS device location permission using expo-location.
-   * Can simulate granted or denied states for automated verification.
-   */
-  requestLocationPermission: async (simulateDenied = false) => {
-    if (simulateDenied) {
-      return {
-        granted: false,
-        status: 'denied',
-        message: 'Location permission was denied. You can search your neighbourhood manually.',
-      };
-    }
-
-    try {
-      const realResult = await realTimeLocationService.requestPermissions();
-      return {
-        granted: realResult.granted,
-        status: realResult.status,
-        message: realResult.granted ? 'Location permission granted.' : 'Location permission denied.',
-      };
-    } catch (_) {
-      return {
-        granted: true,
-        status: 'granted',
-        message: 'Location permission granted.',
-      };
-    }
-  },
-
-  getPopularLocations: async () => {
-    if (!ENV.useMocks) {
-      return locationService.fetchSavedAddresses();
-    }
-    await delay(200);
+  requestLocationPermission: async () => {
+    const realResult = await realTimeLocationService.requestPermissions();
     return {
-      success: true,
-      locations: MOCK_POPULAR_LOCATIONS,
+      granted: realResult.granted,
+      status: realResult.status,
+      message: realResult.granted
+        ? 'Location permission granted.'
+        : 'Location permission was denied. You can search your neighbourhood manually.',
     };
   },
 
+  getPopularLocations: async () => {
+    try {
+      const addresses = await addressRepository.getAddresses();
+      return { success: true, locations: addresses };
+    } catch {
+      return { success: true, locations: [] };
+    }
+  },
+
   searchLocations: async (query) => {
-    if (!ENV.useMocks) {
-      return locationService.searchAddressQuery(query);
-    }
-    await delay(250);
     if (!query || query.trim() === '') {
-      return { success: true, locations: MOCK_POPULAR_LOCATIONS };
+      return { success: true, locations: [] };
     }
-    const filtered = MOCK_POPULAR_LOCATIONS.filter(
-      (loc) =>
-        loc.label.toLowerCase().includes(query.toLowerCase()) ||
-        loc.area.toLowerCase().includes(query.toLowerCase()) ||
-        loc.addressLine.toLowerCase().includes(query.toLowerCase())
-    );
-    return { success: true, locations: filtered };
+    const res = await locationService.searchAddressQuery(query.trim());
+    const locations = Array.isArray(res?.locations)
+      ? res.locations
+      : Array.isArray(res?.results)
+      ? res.results
+      : Array.isArray(res?.data)
+      ? res.data
+      : [];
+    return { success: true, locations };
   },
 
   detectCurrentLocation: async (permissionGranted = true) => {
@@ -79,96 +53,85 @@ export const locationRepository = {
       };
     }
 
-    try {
-      // Fetch real device GPS coordinates via expo-location
-      const realGps = await realTimeLocationService.getCurrentPosition();
-      if (realGps.success && realGps.coords) {
-        const { latitude, longitude } = realGps.coords;
-        const addr = realGps.address || {};
-        return {
-          success: true,
-          location: {
-            id: 'loc_current_gps',
-            label: addr.street ? `${addr.street}, ${addr.area || addr.city}` : 'Current Location (GPS)',
-            addressLine: realGps.formattedAddress || 'Current GPS Location',
-            area: addr.area || 'Madhapur',
-            city: addr.city || 'Hyderabad',
-            pincode: addr.pincode || '500081',
-            latitude,
-            longitude,
-          },
-        };
-      }
-    } catch (_) {}
+    const realGps = await realTimeLocationService.getCurrentPosition();
+    if (realGps.success && realGps.coords) {
+      const { latitude, longitude } = realGps.coords;
+      const addr = realGps.address || {};
+      return {
+        success: true,
+        location: {
+          id: 'loc_current_gps',
+          label: addr.street ? `${addr.street}, ${addr.area || addr.city}` : 'Current Location (GPS)',
+          addressLine: realGps.formattedAddress || 'Current GPS Location',
+          area: addr.area || '',
+          city: addr.city || 'Hyderabad',
+          pincode: addr.pincode || '',
+          latitude,
+          longitude,
+        },
+      };
+    }
 
-    // Resilient fallback to safe coordinates
     return {
-      success: true,
-      location: {
-        id: 'loc_current_gps',
-        label: 'Current Location (GPS)',
-        addressLine: 'Image Gardens Road, VIP Hills, Madhapur',
-        area: 'Madhapur',
-        city: 'Hyderabad',
-        pincode: '500081',
-        latitude: 17.4483,
-        longitude: 78.3915,
-      },
+      success: false,
+      error: realGps.error || 'GPS_UNAVAILABLE',
+      message: realGps.message || 'Unable to acquire current location. Please search your area manually.',
     };
   },
 
-  /**
-   * Reverse-geocodes coordinate pins to human-readable street addresses
-   * using real-time expo-location reverse geocoding
-   */
   reverseGeocodePin: async (latitude, longitude) => {
     try {
-      const realGeocode = await realTimeLocationService.reverseGeocode(latitude, longitude);
-      if (realGeocode.success && realGeocode.address) {
-        const a = realGeocode.address;
+      const apiGeo = await locationService.reverseGeocode(latitude, longitude);
+      const a = apiGeo?.address || apiGeo;
+      if (a && (a.area || a.formattedAddress || a.displayName)) {
         return {
           success: true,
           address: {
-            area: a.area || 'Madhapur',
-            street: a.street || 'Near Location Pin',
+            area: a.area || a.locality || a.suburb || '',
+            street: a.street || a.road || '',
             city: a.city || 'Hyderabad',
-            pincode: a.pincode || '500081',
+            pincode: a.pincode || a.postalCode || '',
             latitude,
             longitude,
-            fullFormattedAddress: realGeocode.formattedAddress,
+            fullFormattedAddress: a.fullFormattedAddress || a.formattedAddress || a.displayName || '',
           },
         };
       }
-    } catch (_) {}
+    } catch {
+      // Fall through to device reverse-geocode
+    }
 
-    // Resilient fallback using geographical hub coordinate resolver
-    const resolved = realTimeLocationService.resolveHyderabadCoordinate
-      ? realTimeLocationService.resolveHyderabadCoordinate(latitude, longitude)
-      : {
-          area: 'Madhapur',
-          street: '100 Feet Road, Near Metro Pillar 14',
-          city: 'Hyderabad',
-          pincode: '500081',
-          fullFormattedAddress: '100 Feet Road, Madhapur, Hyderabad - 500081',
-        };
+    const realGeocode = await realTimeLocationService.reverseGeocode(latitude, longitude);
+    if (realGeocode?.success && realGeocode.address) {
+      const a = realGeocode.address;
+      return {
+        success: true,
+        address: {
+          area: a.area || '',
+          street: a.street || '',
+          city: a.city || 'Hyderabad',
+          pincode: a.pincode || '',
+          latitude,
+          longitude,
+          fullFormattedAddress: realGeocode.formattedAddress || '',
+        },
+      };
+    }
 
     return {
-      success: true,
+      success: false,
       address: {
-        area: resolved.area,
-        street: resolved.street,
-        city: resolved.city || 'Hyderabad',
-        pincode: resolved.pincode,
+        area: '',
+        street: '',
+        city: 'Hyderabad',
+        pincode: '',
         latitude,
         longitude,
-        fullFormattedAddress: resolved.fullFormattedAddress,
+        fullFormattedAddress: '',
       },
     };
   },
 
-  /**
-   * Address field validation helper
-   */
   validateAddress: (addressData) => {
     const errors = {};
     if (!addressData?.houseNumber || addressData.houseNumber.trim() === '') {
@@ -187,60 +150,26 @@ export const locationRepository = {
     };
   },
 
-  /**
-   * Submits a customer request to open a Macra Store in an unserviced area
-   */
-  /** Live mode: counts the request on the server; admins see it under Expansion. */
   submitStoreRequest: async (requestData) => {
-    if (!ENV.useMocks) {
-      try {
-        const res = await promotionsService.submitExpansionRequest({
-          pincode: requestData.pincode,
-          locality: [requestData.area, requestData.city].filter(Boolean).join(', ') || requestData.pincode,
-          addressLine: requestData.addressLine || null,
-          latitude: requestData.latitude ?? null,
-          longitude: requestData.longitude ?? null,
-          contactPhone: requestData.phone || null,
-        });
-        return {
-          success: true,
-          request: res,
-          message: res?.alreadyRequested
-            ? "You've already asked for this area. We'll let you know when we launch."
-            : "Thank you! We've logged your request for this neighbourhood.",
-        };
-      } catch (error) {
-        return { success: false, message: error?.message || 'Could not send your request.' };
-      }
-    }
-    await delay(350);
-    if (!requestData?.area || !requestData?.phone) {
+    try {
+      const res = await promotionsService.submitExpansionRequest({
+        pincode: requestData.pincode,
+        locality: [requestData.area, requestData.city].filter(Boolean).join(', ') || requestData.pincode,
+        addressLine: requestData.addressLine || null,
+        latitude: requestData.latitude ?? null,
+        longitude: requestData.longitude ?? null,
+        contactPhone: requestData.phone || null,
+      });
       return {
-        success: false,
-        message: 'Area and phone number are required.',
+        success: true,
+        request: res,
+        message: res?.alreadyRequested
+          ? "You've already asked for this area. We'll let you know when we launch."
+          : "Thank you! We've logged your request for this neighbourhood.",
       };
+    } catch (error) {
+      return { success: false, message: error?.message || 'Could not send your request.' };
     }
-
-    const newRequest = {
-      id: `req_store_${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      name: requestData.name || 'Anonymous Customer',
-      phone: requestData.phone,
-      email: requestData.email || '',
-      area: requestData.area,
-      city: requestData.city || 'Hyderabad',
-      notes: requestData.notes || '',
-      dietaryInterests: requestData.dietaryInterests || ['High Protein', 'Keto'],
-      status: 'LOGGED',
-    };
-
-    MOCK_STORE_REQUESTS.push(newRequest);
-
-    return {
-      success: true,
-      request: newRequest,
-      message: "Thank you! We've logged your request for this neighbourhood.",
-    };
   },
 };
 

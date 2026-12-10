@@ -35,7 +35,6 @@ import CampaignPopup from '../components/common/CampaignPopup';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
 import { kitchenRepository } from '../repositories/kitchenRepository';
-import zoneService from '../services/zone';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
@@ -85,28 +84,15 @@ export default function HomeScreen() {
   // Keep serviceability & kitchen assignment in sync with deliveryLocation
   useEffect(() => {
     if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
-      try {
-        const validateFn = zoneService.isServiceable || zoneService.validateLocationInZone;
-        if (typeof validateFn === 'function') {
-          validateFn.call(zoneService, deliveryLocation.latitude, deliveryLocation.longitude)
-            .then((res) => {
-              setIsServiceable(Boolean(res?.isServiceable));
-            })
-            .catch(() => setIsServiceable(true));
-        }
-      } catch (_) {}
-
-      try {
-        if (kitchenRepository?.assignKitchen) {
-          kitchenRepository.assignKitchen(deliveryLocation)
-            .then((kRes) => {
-              if (kRes?.assignedKitchen) {
-                useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
-              }
-            })
-            .catch(() => {});
-        }
-      } catch (_) {}
+      kitchenRepository
+        .assignKitchen(deliveryLocation)
+        .then((kRes) => {
+          setIsServiceable(Boolean(kRes?.isServiceable));
+          if (kRes?.assignedKitchen) {
+            useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+          }
+        })
+        .catch(() => setIsServiceable(true));
     }
   }, [deliveryLocation?.latitude, deliveryLocation?.longitude]);
 

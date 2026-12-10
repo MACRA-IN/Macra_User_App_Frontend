@@ -5,7 +5,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import realTimeLocationService from '../services/location/realTimeLocationService';
-import zoneService from '../services/zone';
+import kitchenRepository from '../repositories/kitchenRepository';
 
 export function useLocation(autoFetch = false) {
   const [coords, setCoords] = useState(null);
@@ -34,20 +34,20 @@ export function useLocation(autoFetch = false) {
         setCoords(res.coords);
         setAddress(res.address);
 
-        // Check delivery zone serviceability
-        const zoneCheck = await zoneService.validateLocationInZone(
-          res.coords.latitude,
-          res.coords.longitude
-        );
+        // Check delivery kitchen coverage
+        const zoneCheck = await kitchenRepository.assignKitchen({
+          latitude: res.coords.latitude,
+          longitude: res.coords.longitude,
+        });
         setIsServiceable(zoneCheck.isServiceable);
-        setAssignedZone(zoneCheck.zone || null);
+        setAssignedZone(zoneCheck.assignedKitchen || null);
 
         return {
           coords: res.coords,
           address: res.address,
           formattedAddress: res.formattedAddress,
           isServiceable: zoneCheck.isServiceable,
-          zone: zoneCheck.zone,
+          zone: zoneCheck.assignedKitchen,
         };
       } else {
         setError(res.message || 'Unable to acquire location.');

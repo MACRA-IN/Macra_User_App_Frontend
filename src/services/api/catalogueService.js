@@ -6,16 +6,18 @@
 import apiClient from './apiClient';
 
 export const catalogueService = {
-  fetchCategories: () => {
-    return apiClient.get('/catalogue/categories');
+  fetchCategories: (params = {}) => {
+    return apiClient.get('/catalogue/categories', { params });
   },
 
   fetchProducts: (params = {}) => {
     return apiClient.get('/catalogue/products', { params });
   },
 
-  fetchProductById: (productId) => {
-    return apiClient.get(`/catalogue/products/${productId}`);
+  fetchProductById: (productId, kitchenId = null) => {
+    return apiClient.get(`/catalogue/products/${productId}`, {
+      params: kitchenId ? { kitchenId } : undefined,
+    });
   },
 
   searchProducts: (query) => {
@@ -24,4 +26,3 @@ export const catalogueService = {
 };
 
 export default catalogueService;
-

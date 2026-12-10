@@ -36,7 +36,7 @@ import {
   RealMapView,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
-import zoneService from '../services/zone';
+import kitchenRepository from '../repositories/kitchenRepository';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
@@ -106,16 +106,9 @@ export default function PinDeliverySpotScreen() {
     })();
   }, []);
 
-  // 2. Load active delivery zone polygons from ZoneService
+  // 2. Initialize active zones empty until kitchen assignment resolves coverage
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await zoneService.getActiveZones();
-        if (res.success && res.zones) {
-          setActiveZones(res.zones);
-        }
-      } catch (_) {}
-    })();
+    setActiveZones([]);
   }, []);
 
   // 3. Clear timers on unmount
@@ -137,15 +130,15 @@ export default function PinDeliverySpotScreen() {
         setResolvedAddress(res.address);
       }
 
-      // B) Point-in-polygon delivery zone verification
-      const zoneCheck = await zoneService.validateLocationInZone(lat, lng);
+      // B) Live kitchen coverage verification
+      const zoneCheck = await kitchenRepository.assignKitchen({ latitude: lat, longitude: lng });
       setZoneStatus({
         isServiceable: zoneCheck.isServiceable,
-        zone: zoneCheck.zone || null,
-        kitchenName: zoneCheck.kitchenName || 'Macra Cloud Kitchen',
-        deliveryFee: zoneCheck.deliveryFee || 35,
-        etaMinutes: zoneCheck.etaMinutes || 25,
-        message: zoneCheck.message || '',
+        zone: zoneCheck.assignedKitchen || null,
+        kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
+        deliveryFee: 35,
+        etaMinutes: zoneCheck.estimatedDeliveryMinutes || 25,
+        message: zoneCheck.assignmentReason || '',
       });
     } catch (_) {
     } finally {

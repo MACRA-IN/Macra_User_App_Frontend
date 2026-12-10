@@ -38,8 +38,7 @@ import {
 } from '../components';
 import MiniMapView from '../components/common/MiniMapView';
 import addressRepository from '../repositories/addressRepository';
-import addressService from '../services/address';
-import zoneService from '../services/zone';
+import kitchenRepository from '../repositories/kitchenRepository';
 import placesSearchService from '../services/location/placesSearchService';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
@@ -154,16 +153,12 @@ export default function AddressEditScreen() {
   // Check serviceability whenever coordinates change
   useEffect(() => {
     if (latitude && longitude) {
-      try {
-        const validateFn = zoneService.isServiceable || zoneService.validateLocationInZone;
-        if (typeof validateFn === 'function') {
-          validateFn.call(zoneService, latitude, longitude)
-            .then((res) => {
-              setIsServiceable(Boolean(res?.isServiceable));
-            })
-            .catch(() => setIsServiceable(true));
-        }
-      } catch (_) {}
+      kitchenRepository
+        .assignKitchen({ latitude, longitude })
+        .then((res) => {
+          setIsServiceable(Boolean(res?.isServiceable));
+        })
+        .catch(() => setIsServiceable(true));
     }
   }, [latitude, longitude]);
 
@@ -293,14 +288,8 @@ export default function AddressEditScreen() {
       let result;
       if (isEditing) {
         result = await addressRepository.updateAddress(addressId, payload);
-        try {
-          await addressService.updateAddress(customer?.id || 'default', addressId, payload);
-        } catch (_) {}
       } else {
         result = await addressRepository.addAddress(payload);
-        try {
-          await addressService.addAddress(customer?.id || 'default', payload);
-        } catch (_) {}
       }
 
       if (result.success) {

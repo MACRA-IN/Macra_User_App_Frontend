@@ -36,7 +36,7 @@ class NotificationService {
    */
   async registerForPushNotificationsAsync() {
     if (Platform.OS === 'web') {
-      return { success: true, pushToken: 'mock_web_push_token', fcmToken: null };
+      return { success: false, pushToken: null, fcmToken: null };
     }
 
     // Push notifications require a physical device or supported simulator

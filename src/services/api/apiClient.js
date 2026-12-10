@@ -1,8 +1,7 @@
 /**
  * Axios API Client Configuration
- * Pre-configured HTTP client for future backend integration.
+ * Pre-configured HTTP client for live backend integration.
  * Includes request auth injection, structured error handling, and timeout configurations.
- * Real network calls are bypassed when ENV.useMocks is true.
  */
 
 import axios from 'axios';

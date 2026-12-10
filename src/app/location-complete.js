@@ -15,7 +15,7 @@ import {
   PrimaryButton,
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
-import addressService from '../services/address';
+import addressRepository from '../repositories/addressRepository';
 import useCustomerStore from '../store/useCustomerStore';
 
 const ADDRESS_LABELS = [
@@ -113,9 +113,12 @@ export default function CompleteAddressScreen() {
     setSelectedAddress(fullAddress);
     addSavedAddress(fullAddress);
 
-    // Persist via AddressService
+    // Persist to customer address book when signed in
     try {
-      await addressService.addAddress(customer?.id || 'default', fullAddress);
+      const saved = await addressRepository.addAddress(fullAddress);
+      if (saved?.success && saved.address) {
+        setSelectedAddress(saved.address);
+      }
     } catch (_) {}
 
     // Navigate to Checking Neighbourhood

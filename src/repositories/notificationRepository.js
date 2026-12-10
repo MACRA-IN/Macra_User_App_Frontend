@@ -1,42 +1,115 @@
 /**
  * Notification Repository
- * Manages notification items and customer notification channel preferences.
+ * Manages notification feed and customer notification channel preferences via backend APIs.
  */
 
-import { MOCK_NOTIFICATION_PREFERENCES, MOCK_NOTIFICATIONS } from './mock/mockData';
+import notificationService from '../services/api/notificationService';
+import useCustomerStore from '../store/useCustomerStore';
 
-let preferences = { ...MOCK_NOTIFICATION_PREFERENCES };
-let notifications = JSON.parse(JSON.stringify(MOCK_NOTIFICATIONS));
+function hasAuthenticatedSession() {
+  const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
+  return Boolean(isAuthenticated && authToken && !customer?.isGuest);
+}
+
+const DEFAULT_PREFERENCES = {
+  orderUpdates: true,
+  paymentUpdates: true,
+  deliveryUpdates: true,
+  offersAndPromotions: false,
+  generalAnnouncements: true,
+};
+
+function topicToUiType(topic) {
+  switch (topic) {
+    case 'ORDER_UPDATES':
+      return 'ORDER';
+    case 'PROMOTIONS':
+      return 'PROMO';
+    case 'ACCOUNT_SECURITY':
+      return 'PAYMENT';
+    default:
+      return 'SYSTEM';
+  }
+}
+
+function mapApiNotification(n) {
+  return {
+    id: String(n.id),
+    title: n.title || 'Notification',
+    message: n.body || n.message || '',
+    type: n.type || topicToUiType(n.topic),
+    topic: n.topic,
+    isRead: Boolean(n.readAt || n.isRead),
+    orderId: n.data?.orderId || null,
+    createdAt: n.createdAt,
+  };
+}
+
+function mapApiPreferences(items = []) {
+  const byTopic = new Map(items.map((item) => [item.topic, Boolean(item.enabled)]));
+  const orderEnabled = byTopic.has('ORDER_UPDATES') ? byTopic.get('ORDER_UPDATES') : true;
+  const securityEnabled = byTopic.has('ACCOUNT_SECURITY') ? byTopic.get('ACCOUNT_SECURITY') : true;
+  const promoEnabled = byTopic.has('PROMOTIONS') ? byTopic.get('PROMOTIONS') : false;
+  return {
+    orderUpdates: orderEnabled,
+    deliveryUpdates: orderEnabled,
+    paymentUpdates: securityEnabled,
+    offersAndPromotions: promoEnabled,
+    generalAnnouncements: promoEnabled,
+  };
+}
 
 export const notificationRepository = {
-  /**
-   * Fetch customer notification preferences
-   */
   getPreferences: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    return { ...preferences };
+    if (!hasAuthenticatedSession()) return { ...DEFAULT_PREFERENCES };
+    try {
+      const res = await notificationService.fetchPreferences();
+      if (Array.isArray(res?.preferences)) {
+        return mapApiPreferences(res.preferences);
+      }
+      return { ...DEFAULT_PREFERENCES };
+    } catch {
+      return { ...DEFAULT_PREFERENCES };
+    }
   },
 
-  /**
-   * Update notification preferences
-   */
   updatePreferences: async (newPrefs) => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    preferences = { ...preferences, ...newPrefs };
-    return {
-      success: true,
-      preferences: { ...preferences },
-      message: 'Notification preferences updated.',
-    };
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to update notification preferences.' };
+    }
+    try {
+      const payload = {
+        preferences: [
+          {
+            topic: 'ORDER_UPDATES',
+            enabled: Boolean(newPrefs.orderUpdates ?? newPrefs.deliveryUpdates ?? true),
+          },
+          {
+            topic: 'ACCOUNT_SECURITY',
+            enabled: Boolean(newPrefs.paymentUpdates ?? true),
+          },
+          {
+            topic: 'PROMOTIONS',
+            enabled: Boolean(newPrefs.offersAndPromotions ?? newPrefs.generalAnnouncements ?? false),
+          },
+        ],
+      };
+      const res = await notificationService.updatePreferences(payload);
+      return {
+        success: true,
+        preferences: Array.isArray(res?.preferences) ? mapApiPreferences(res.preferences) : { ...DEFAULT_PREFERENCES, ...newPrefs },
+        message: 'Notification preferences updated.',
+      };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to update preferences.' };
+    }
   },
 
-  /**
-   * Fetch notifications list with optional filter
-   * @param {'ALL' | 'ORDERS' | 'PROMOS'} filter
-   */
   getNotifications: async (filter = 'ALL') => {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    let list = JSON.parse(JSON.stringify(notifications));
+    if (!hasAuthenticatedSession()) return [];
+    const res = await notificationService.fetchNotifications();
+    const raw = Array.isArray(res?.notifications) ? res.notifications : [];
+    let list = raw.map(mapApiNotification);
 
     if (filter === 'ORDERS') {
       list = list.filter((n) => n.type === 'ORDER' || n.type === 'DELIVERY' || n.type === 'PAYMENT');
@@ -44,48 +117,26 @@ export const notificationRepository = {
       list = list.filter((n) => n.type === 'PROMO');
     }
 
-    // Sort by latest first
     list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return list;
   },
 
-  /**
-   * Mark single notification as read
-   */
   markAsRead: async (notificationId) => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const target = notifications.find((n) => n.id === notificationId);
-    if (target) {
-      target.isRead = true;
-    }
+    if (!hasAuthenticatedSession()) return { success: false };
+    await notificationService.markAsRead(notificationId);
     return { success: true };
   },
 
-  /**
-   * Mark all notifications as read
-   */
   markAllAsRead: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    notifications = notifications.map((n) => ({ ...n, isRead: true }));
+    if (!hasAuthenticatedSession()) return { success: false };
+    await notificationService.markAllAsRead();
     return { success: true };
   },
 
-  /**
-   * Get count of unread notifications
-   */
   getUnreadCount: async () => {
-    const unread = notifications.filter((n) => !n.isRead);
-    return unread.length;
-  },
-
-  /**
-   * Reset store for testing
-   */
-  _reset: () => {
-    preferences = { ...MOCK_NOTIFICATION_PREFERENCES };
-    notifications = JSON.parse(JSON.stringify(MOCK_NOTIFICATIONS));
+    const list = await notificationRepository.getNotifications('ALL');
+    return list.filter((n) => !n.isRead).length;
   },
 };
 
 export default notificationRepository;
-

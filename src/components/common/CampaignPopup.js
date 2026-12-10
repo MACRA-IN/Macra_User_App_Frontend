@@ -7,7 +7,6 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors } from '../../theme';
-import ENV from '../../config/env';
 import promotionsService from '../../services/api/promotionsService';
 import useCustomerStore from '../../store/useCustomerStore';
 import AppText from './AppText';
@@ -21,7 +20,7 @@ export default function CampaignPopup() {
   const [campaign, setCampaign] = useState(null);
 
   useEffect(() => {
-    if (ENV.useMocks || !isAuthenticated) return undefined;
+    if (!isAuthenticated) return undefined;
     let cancelled = false;
     promotionsService
       .getActiveCampaigns()

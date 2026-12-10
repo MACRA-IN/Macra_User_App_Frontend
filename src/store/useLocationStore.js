@@ -15,7 +15,6 @@ import { create } from 'zustand';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import realTimeLocationService from '../services/location/realTimeLocationService';
-import zoneService from '../services/zone';
 
 // In-memory geocode cache (5 decimal places ~ 1.1 meters precision)
 const geocodeCache = new Map();

@@ -1,41 +1,39 @@
 /**
  * Catalogue Repository
- * Retrieves categories and products controlled centrally by Macra Admin.
+ * Retrieves categories, products, and active campaigns from Macra backend APIs.
  */
 
-import ENV from '../config/env';
 import catalogueService from '../services/api/catalogueService';
-import { MOCK_CATEGORIES, MOCK_PRODUCTS, MOCK_GUEST_BANNERS, MOCK_AUTH_BANNERS } from './mock/mockData';
+import promotionsService from '../services/api/promotionsService';
+import useCustomerStore from '../store/useCustomerStore';
 
-const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
-
-let cachedCategories = null;
-let cachedProducts = null;
+function buildProductQuery({
+  categoryId = 'cat_all',
+  query = '',
+  isVeg = null,
+  kitchenId = null,
+  page = 1,
+  limit = 20,
+  sortBy = 'default',
+} = {}) {
+  const params = { page, limit };
+  if (kitchenId) params.kitchenId = kitchenId;
+  else params.includeUnavailable = true;
+  if (categoryId && categoryId !== 'cat_all') params.categoryId = categoryId;
+  if (query && query.trim() !== '') params.search = query.trim();
+  if (isVeg !== null && isVeg !== undefined) params.isVeg = isVeg;
+  if (sortBy && sortBy !== 'default') params.sortBy = sortBy;
+  return params;
+}
 
 export const catalogueRepository = {
-  getCategories: async () => {
-    if (!ENV.useMocks) {
-      try {
-        const res = await catalogueService.fetchCategories();
-        if (res?.data) cachedCategories = res.data;
-        return res;
-      } catch (err) {
-        if (cachedCategories) return { success: true, categories: cachedCategories, fromCache: true };
-      }
-    }
-    await delay(150);
-    // Enrich with dynamic item counts from MOCK_PRODUCTS
-    const enriched = MOCK_CATEGORIES.map((cat) => {
-      const count =
-        cat.id === 'cat_all'
-          ? MOCK_PRODUCTS.length
-          : MOCK_PRODUCTS.filter((p) => p.categoryId === cat.id).length;
-      return { ...cat, itemCount: count };
-    });
-    cachedCategories = enriched;
+  getCategories: async ({ kitchenId = null } = {}) => {
+    const res = await catalogueService.fetchCategories(kitchenId ? { kitchenId } : undefined);
+    const categories = Array.isArray(res?.categories) ? res.categories : [];
     return {
       success: true,
-      categories: enriched,
+      categories,
+      serviceability: res?.serviceability || null,
     };
   },
 
@@ -46,132 +44,75 @@ export const catalogueRepository = {
     kitchenId = null,
     page = 1,
     limit = 20,
-    sortBy = 'default', // 'default' | 'price_asc' | 'price_desc' | 'calories_asc'
+    sortBy = 'default',
   } = {}) => {
-    if (!ENV.useMocks) {
-      try {
-        const res = await catalogueService.fetchProducts({ categoryId, query });
-        if (res?.data) cachedProducts = res.data;
-        return res;
-      } catch (err) {
-        if (cachedProducts) return { success: true, products: cachedProducts, fromCache: true };
-      }
-    }
-    await delay(200);
-    let items = [...MOCK_PRODUCTS];
-
-    // Filter by assigned kitchen if provided
-    if (kitchenId) {
-      items = items.filter(
-        (p) => !p.availableKitchenIds || p.availableKitchenIds.includes(kitchenId)
-      );
-    }
-
-    // Filter by Category
-    if (categoryId && categoryId !== 'cat_all') {
-      items = items.filter((p) => p.categoryId === categoryId);
-    }
-
-    // Filter by Dietary (Veg / Non-Veg)
-    if (isVeg !== null) {
-      items = items.filter((p) => p.isVeg === isVeg);
-    }
-
-    // Filter by Query (Name, Description, Tag, Ingredients)
-    if (query && query.trim() !== '') {
-      const q = query.toLowerCase();
-      items = items.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          (p.tag && p.tag.toLowerCase().includes(q)) ||
-          (p.ingredients && p.ingredients.some((ing) => ing.toLowerCase().includes(q)))
-      );
-    }
-
-    // Sorting
-    if (sortBy === 'price_asc') {
-      items.sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'price_desc') {
-      items.sort((a, b) => b.price - a.price);
-    } else if (sortBy === 'calories_asc') {
-      items.sort((a, b) => (a.calories || 9999) - (b.calories || 9999));
-    }
-
-    // Pagination
-    const totalCount = items.length;
-    const startIndex = (page - 1) * limit;
-    const paginatedItems = items.slice(startIndex, startIndex + limit);
-
+    const params = buildProductQuery({ categoryId, query, isVeg, kitchenId, page, limit, sortBy });
+    const res = await catalogueService.fetchProducts(params);
+    const products = Array.isArray(res?.products) ? res.products : [];
+    const pagination = res?.pagination || {};
     return {
       success: true,
-      products: paginatedItems,
-      totalCount,
-      page,
-      hasMore: startIndex + limit < totalCount,
+      products,
+      totalCount: pagination.total ?? products.length,
+      page: pagination.page ?? page,
+      hasMore: Boolean(pagination.hasMore),
     };
   },
 
   getFeaturedProducts: async ({ kitchenId = null } = {}) => {
-    await delay(150);
-    let items = MOCK_PRODUCTS.filter((p) => p.isFeatured);
-    if (kitchenId) {
-      items = items.filter(
-        (p) => !p.availableKitchenIds || p.availableKitchenIds.includes(kitchenId)
-      );
-    }
-    return { success: true, products: items };
+    const res = await catalogueRepository.getProducts({ kitchenId, limit: 50 });
+    return {
+      success: true,
+      products: (res.products || []).filter((p) => p.isFeatured),
+    };
   },
 
   getPopularProducts: async ({ kitchenId = null } = {}) => {
-    await delay(150);
-    let items = MOCK_PRODUCTS.filter((p) => p.isPopular);
-    if (kitchenId) {
-      items = items.filter(
-        (p) => !p.availableKitchenIds || p.availableKitchenIds.includes(kitchenId)
-      );
-    }
-    return { success: true, products: items };
+    const res = await catalogueRepository.getProducts({ kitchenId, limit: 50 });
+    return {
+      success: true,
+      products: (res.products || []).filter((p) => p.isPopular),
+    };
   },
 
   getRecommendedProducts: async ({ kitchenId = null } = {}) => {
-    await delay(150);
-    let items = MOCK_PRODUCTS.filter((p) => p.isRecommended);
-    if (kitchenId) {
-      items = items.filter(
-        (p) => !p.availableKitchenIds || p.availableKitchenIds.includes(kitchenId)
-      );
-    }
-    return { success: true, products: items };
+    const res = await catalogueRepository.getProducts({ kitchenId, limit: 50 });
+    const all = res.products || [];
+    const recommended = all.filter((p) => !p.isFeatured && !p.isPopular);
+    return {
+      success: true,
+      products: recommended.length > 0 ? recommended : all,
+    };
   },
 
-  getProductById: async (productId) => {
-    if (!ENV.useMocks) {
-      return catalogueService.fetchProductById(productId);
-    }
-    await delay(150);
-    const product = MOCK_PRODUCTS.find((p) => p.id === productId);
+  getProductById: async (productId, kitchenId = null) => {
+    const resolvedKitchenId = kitchenId || useCustomerStore.getState().assignedKitchen?.id || undefined;
+    const res = await catalogueService.fetchProductById(productId, resolvedKitchenId);
+    const product = res?.product || res?.data?.product || null;
     if (!product) {
       return { success: false, error: 'Meal not found in current catalogue.' };
     }
     return { success: true, product };
   },
 
-  getFavourites: async (favouriteIds = []) => {
-    await delay(150);
+  getFavourites: async (favouriteIds = [], kitchenId = null) => {
     if (!favouriteIds || favouriteIds.length === 0) {
       return { success: true, products: [] };
     }
-    const items = MOCK_PRODUCTS.filter((p) => favouriteIds.includes(p.id));
+    const res = await catalogueRepository.getProducts({ kitchenId, limit: 100 });
+    const items = (res.products || []).filter((p) => favouriteIds.includes(p.id));
     return { success: true, products: items };
   },
 
-  getPromotionalBanners: async ({ isAuthenticated = false, dietaryPreference = null } = {}) => {
-    await delay(100);
-    const banners = isAuthenticated ? MOCK_AUTH_BANNERS : MOCK_GUEST_BANNERS;
-    return { success: true, banners };
+  getPromotionalBanners: async ({ isAuthenticated = false } = {}) => {
+    if (!isAuthenticated) return { success: true, banners: [] };
+    try {
+      const campaigns = await promotionsService.getActiveCampaigns();
+      return { success: true, banners: Array.isArray(campaigns) ? campaigns : [] };
+    } catch {
+      return { success: true, banners: [] };
+    }
   },
 };
 
 export default catalogueRepository;
-

@@ -36,7 +36,6 @@ import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
-import addressService from '../services/address';
 import kitchenRepository from '../repositories/kitchenRepository';
 import networkService from '../services/network/networkService';
 

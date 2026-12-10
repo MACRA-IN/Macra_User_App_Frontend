@@ -36,7 +36,6 @@ import { AppText, AppIcon, LoadingIndicator } from '../components';
 import DesktopHeader from '../components/layout/DesktopHeader';
 import orderRepository from '../repositories/orderRepository';
 import orderService from '../services/api/orderService';
-import ENV from '../config/env';
 import useCustomerStore from '../store/useCustomerStore';
 
 // 5 Stages matching Reference
@@ -77,15 +76,6 @@ export const LIVE_TRACKING_STAGES = [
     etaMinutes: 0,
   },
 ];
-
-const MOCK_RIDER = {
-  name: 'Rohan Kumar',
-  role: 'Delivery partner · Bike',
-  initials: 'RK',
-  phone: '+91 98765 12345',
-  rating: 4.9,
-  deliveries: '1,240+',
-};
 
 const QUICK_MESSAGES = [
   'Please leave at door',
@@ -302,7 +292,7 @@ export default function OrderTrackingScreen() {
         if (found?.status) {
           syncStageFromStatus(found.status);
         }
-        if (!ENV.useMocks && (found || res.orders[0])?.id) {
+        if ((found || res.orders[0])?.id) {
           refreshTracking((found || res.orders[0]).id);
         }
       }
@@ -326,7 +316,7 @@ export default function OrderTrackingScreen() {
 
   // Real-time: poll the tracking endpoint while the order is in progress.
   useEffect(() => {
-    if (ENV.useMocks || !order?.id) return undefined;
+    if (!order?.id) return undefined;
     if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) return undefined;
     const timer = setInterval(() => refreshTracking(order.id), 10000);
     return () => clearInterval(timer);
@@ -395,13 +385,6 @@ export default function OrderTrackingScreen() {
   const handleSendMessageToRider = async () => {
     if (!riderMessage.trim() || sendingChat) return;
     const note = riderMessage.trim();
-    if (ENV.useMocks) {
-      setShowMessageModal(false);
-      setSentMessageToast(`Message sent to ${RIDER.name}: "${note}"`);
-      setRiderMessage('');
-      setTimeout(() => setSentMessageToast(''), 4000);
-      return;
-    }
     try {
       setSendingChat(true);
       setChatError('');
@@ -417,7 +400,7 @@ export default function OrderTrackingScreen() {
 
   // Live chat with the rider: load when the sheet opens, then refresh every 5 seconds.
   useEffect(() => {
-    if (ENV.useMocks || !showMessageModal || !order?.id) return undefined;
+    if (!showMessageModal || !order?.id) return undefined;
     let cancelled = false;
     const load = async () => {
       try {
@@ -440,7 +423,7 @@ export default function OrderTrackingScreen() {
 
   // Opened from a "message from your rider" notification.
   useEffect(() => {
-    if (params.chat === '1' && order?.id && !ENV.useMocks) setShowMessageModal(true);
+    if (params.chat === '1' && order?.id) setShowMessageModal(true);
   }, [params.chat, order?.id]);
 
   const handleToggleFoodTag = (tag) => {
@@ -541,32 +524,25 @@ export default function OrderTrackingScreen() {
     order?.deliveryAddress || '';
   const etaMinutes = currentStage.etaMinutes;
 
-  // Real mode: the server's delivery code (only while the order is with the rider).
-  const deliveryOtp = ENV.useMocks
-    ? order?.deliveryOtp ||
-      String(
-        Math.abs(String(orderId).split('').reduce((acc, c) => acc * 31 + c.charCodeAt(0), 7)) % 9000 + 1000
-      )
-    : tracking?.deliveryCode || null;
+  // Server delivery verification code (issued while order is with rider).
+  const deliveryOtp = tracking?.deliveryCode || null;
 
-  const RIDER = ENV.useMocks
-    ? { ...MOCK_RIDER, subtitle: `· ${MOCK_RIDER.deliveries} deliveries · ${MOCK_RIDER.role}` }
-    : (() => {
-        const name = tracking?.rider?.name || 'Delivery partner';
-        const initials = name
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part[0].toUpperCase())
-          .join('');
-        return {
-          name,
-          initials: initials || 'DP',
-          phone: tracking?.rider?.phone || '',
-          rating: null,
-          subtitle: tracking?.rider?.name ? 'Macra delivery partner' : 'Assigning a rider…',
-        };
-      })();
+  const RIDER = (() => {
+    const name = tracking?.rider?.name || 'Delivery partner';
+    const initials = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('');
+    return {
+      name,
+      initials: initials || 'DP',
+      phone: tracking?.rider?.phone || '',
+      rating: null,
+      subtitle: tracking?.rider?.name ? 'Macra delivery partner' : 'Assigning a rider…',
+    };
+  })();
 
   const totalProtein =
     order?.items?.reduce(
@@ -885,7 +861,7 @@ export default function OrderTrackingScreen() {
                 <View style={styles.riderSecondRow}>
                   <Pressable
                     onPress={() => {
-                      if (!ENV.useMocks && !tracking?.rider?.name) {
+                      if (!tracking?.rider?.name) {
                         Alert.alert('Rider not assigned yet', 'You can message your delivery partner once one is assigned to your order.');
                         return;
                       }
@@ -1042,74 +1018,6 @@ export default function OrderTrackingScreen() {
                   );
                 })}
               </View>
-
-              {/* Dev Simulation Stepper */}
-              {__DEV__ && ENV.useMocks && (
-                <View style={styles.devSimulatorCard}>
-                  <View style={styles.devHeaderRow}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <AppIcon name="settings" size={12} color={colors.primary} />
-                      <AppText variant="tiny" weight="heavy" color={colors.primary}>
-                        [DEV SIMULATOR] STAGE {stageIndex + 1}/5
-                      </AppText>
-                    </View>
-                    {autoAdvance && (
-                      <View style={styles.autoAdvanceBadge}>
-                        <AppText variant="tiny" weight="bold" color="#B45309">
-                          Auto: {countdown}s
-                        </AppText>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={styles.devButtonsRow}>
-                    <Pressable
-                      onPress={() => setStageIndex((p) => Math.max(0, p - 1))}
-                      style={styles.devMiniBtn}
-                      disabled={stageIndex === 0}
-                      accessibilityLabel="Previous stage"
-                    >
-                      <AppText variant="tiny" weight="bold" color={stageIndex === 0 ? '#94A3B8' : colors.primary}>
-                        Prev
-                      </AppText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={handleSimulateNextStage}
-                      style={[styles.devMiniBtn, styles.devPrimaryBtn]}
-                      accessibilityLabel="Next stage"
-                    >
-                      <AppText variant="tiny" weight="bold" color="#FFFFFF">
-                        Next Stage
-                      </AppText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => setAutoAdvance(!autoAdvance)}
-                      style={[styles.devMiniBtn, autoAdvance && styles.devActiveToggle]}
-                      accessibilityLabel="Toggle auto advance demo"
-                    >
-                      <AppText variant="tiny" weight="bold" color={autoAdvance ? '#B45309' : '#475569'}>
-                        {autoAdvance ? 'Pause Auto' : 'Auto 10s'}
-                      </AppText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => {
-                        setStageIndex(0);
-                        setAutoAdvance(false);
-                        setCountdown(10);
-                      }}
-                      style={styles.devMiniBtn}
-                      accessibilityLabel="Reset stages"
-                    >
-                      <AppText variant="tiny" weight="bold" color="#EF4444">
-                        Reset
-                      </AppText>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
             </View>
 
             {/* Expandable Order Summary & Macro Breakdown Drawer */}
@@ -1627,32 +1535,30 @@ export default function OrderTrackingScreen() {
             </View>
 
             {/* Conversation (live mode) */}
-            {!ENV.useMocks ? (
-              <ScrollView
-                ref={chatScrollRef}
-                style={styles.chatThread}
-                contentContainerStyle={{ paddingVertical: 8 }}
-                onContentSizeChange={() => chatScrollRef.current?.scrollToEnd?.({ animated: true })}
-              >
-                {!chat ? (
-                  <AppText variant="caption" color="#59675E">Loading messages…</AppText>
-                ) : chat.messages.length === 0 ? (
-                  <AppText variant="caption" color="#59675E">No messages yet. Say hello or share a landmark.</AppText>
-                ) : (
-                  chat.messages.map((m) => (
-                    <View key={m.id} style={[styles.chatBubble, m.from === 'me' ? styles.chatBubbleMine : styles.chatBubbleTheirs]}>
-                      <AppText variant="bodySmall" color={m.from === 'me' ? '#FFFFFF' : colors.primary}>
-                        {m.text}
-                      </AppText>
-                      <AppText variant="tiny" color={m.from === 'me' ? '#E8F0EA' : '#59675E'} style={{ marginTop: 2 }}>
-                        {new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
-                        {m.from === 'me' && m.status === 'read' ? ' · Seen' : ''}
-                      </AppText>
-                    </View>
-                  ))
-                )}
-              </ScrollView>
-            ) : null}
+            <ScrollView
+              ref={chatScrollRef}
+              style={styles.chatThread}
+              contentContainerStyle={{ paddingVertical: 8 }}
+              onContentSizeChange={() => chatScrollRef.current?.scrollToEnd?.({ animated: true })}
+            >
+              {!chat ? (
+                <AppText variant="caption" color="#59675E">Loading messages…</AppText>
+              ) : chat.messages.length === 0 ? (
+                <AppText variant="caption" color="#59675E">No messages yet. Say hello or share a landmark.</AppText>
+              ) : (
+                chat.messages.map((m) => (
+                  <View key={m.id} style={[styles.chatBubble, m.from === 'me' ? styles.chatBubbleMine : styles.chatBubbleTheirs]}>
+                    <AppText variant="bodySmall" color={m.from === 'me' ? '#FFFFFF' : colors.primary}>
+                      {m.text}
+                    </AppText>
+                    <AppText variant="tiny" color={m.from === 'me' ? '#E8F0EA' : '#59675E'} style={{ marginTop: 2 }}>
+                      {new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+                      {m.from === 'me' && m.status === 'read' ? ' · Seen' : ''}
+                    </AppText>
+                  </View>
+                ))
+              )}
+            </ScrollView>
             {chatError ? (
               <AppText variant="caption" color="#B42318" style={{ marginTop: 6 }}>{chatError}</AppText>
             ) : null}

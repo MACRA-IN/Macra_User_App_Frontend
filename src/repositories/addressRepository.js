@@ -1,222 +1,177 @@
 /**
  * Address Repository
- * Manages customer saved delivery addresses with validation and automatic kitchen mapping.
+ * Manages customer saved delivery addresses through /users/me/addresses.
  */
 
-import { MOCK_SAVED_ADDRESSES } from './mock/mockData';
-import { kitchenRepository } from './kitchenRepository';
+import addressService from '../services/api/addressService';
+import useCustomerStore from '../store/useCustomerStore';
 
-let savedAddresses = JSON.parse(JSON.stringify(MOCK_SAVED_ADDRESSES));
+function hasAuthenticatedSession() {
+  const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
+  return Boolean(isAuthenticated && authToken && !customer?.isGuest);
+}
+
+function mapApiAddress(addr) {
+  if (!addr) return null;
+  const line1 = addr.addressLine1 || '';
+  const line2 = addr.addressLine2 || '';
+  const parts = [line1, line2, addr.landmark, addr.city, addr.postalCode].filter(Boolean);
+  return {
+    id: String(addr.id),
+    label: addr.label || 'Home',
+    recipientName: addr.recipientName || '',
+    recipientPhone: addr.recipientPhone || '',
+    addressLine1: line1,
+    addressLine2: line2,
+    houseNumber: line1,
+    buildingName: line2,
+    area: line2 || addr.city || '',
+    landmark: addr.landmark || '',
+    city: addr.city || 'Hyderabad',
+    state: addr.state || 'Telangana',
+    pincode: addr.postalCode || '',
+    postalCode: addr.postalCode || '',
+    latitude: addr.latitude != null ? Number(addr.latitude) : null,
+    longitude: addr.longitude != null ? Number(addr.longitude) : null,
+    deliveryInstructions: addr.deliveryInstructions || '',
+    isDefault: Boolean(addr.isDefault),
+    formattedAddress: parts.join(', '),
+    createdAt: addr.createdAt,
+    updatedAt: addr.updatedAt,
+  };
+}
+
+function buildApiPayload(data, partial = false) {
+  const { customer } = useCustomerStore.getState();
+  const payload = {};
+
+  if (data.label !== undefined) payload.label = String(data.label).trim() || 'Home';
+  else if (!partial) payload.label = 'Home';
+
+  const recipientName = data.recipientName || data.receiverName || customer?.name || 'Customer';
+  if (data.recipientName !== undefined || data.receiverName !== undefined || !partial) {
+    payload.recipientName = String(recipientName).trim();
+  }
+
+  const recipientPhone = data.recipientPhone ?? data.receiverPhone ?? customer?.phone;
+  if (recipientPhone) {
+    payload.recipientPhone = String(recipientPhone).trim();
+  }
+
+  const addressLine1 =
+    data.addressLine1 ||
+    [data.houseNumber, data.buildingName].map((s) => (s || '').trim()).filter(Boolean).join(', ');
+  if (addressLine1 || !partial) {
+    payload.addressLine1 = addressLine1;
+  }
+
+  const addressLine2 = data.addressLine2 ?? data.area;
+  if (addressLine2 !== undefined) {
+    payload.addressLine2 = String(addressLine2).trim() || null;
+  }
+
+  if (data.landmark !== undefined) payload.landmark = String(data.landmark).trim() || null;
+  if (data.city !== undefined || !partial) payload.city = (data.city || 'Hyderabad').trim();
+  if (data.state !== undefined || !partial) payload.state = (data.state || 'Telangana').trim();
+
+  const postalCode = data.postalCode ?? data.pincode;
+  if (postalCode !== undefined) payload.postalCode = String(postalCode).trim();
+
+  if (data.deliveryInstructions !== undefined) {
+    payload.deliveryInstructions = String(data.deliveryInstructions).trim() || null;
+  }
+  if (data.placeId !== undefined) {
+    payload.placeId = data.placeId ? String(data.placeId).trim() : null;
+  }
+
+  const lat = data.latitude ?? data.lat;
+  const lng = data.longitude ?? data.lng;
+  if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
+    payload.latitude = Number(lat);
+    payload.longitude = Number(lng);
+  }
+
+  if (data.isDefault !== undefined) {
+    payload.isDefault = Boolean(data.isDefault);
+  }
+
+  return payload;
+}
 
 export const addressRepository = {
-  /**
-   * Fetch all saved addresses for current customer
-   */
   getAddresses: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    return JSON.parse(JSON.stringify(savedAddresses));
+    if (!hasAuthenticatedSession()) return [];
+    const res = await addressService.fetchAddresses();
+    const list = Array.isArray(res?.addresses) ? res.addresses : [];
+    return list.map(mapApiAddress).filter(Boolean);
   },
 
-  /**
-   * Get single address by ID
-   */
   getAddressById: async (addressId) => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const found = savedAddresses.find((a) => a.id === addressId);
-    return found ? JSON.parse(JSON.stringify(found)) : null;
+    const list = await addressRepository.getAddresses();
+    return list.find((a) => a.id === String(addressId)) || null;
   },
 
-  /**
-   * Add a new saved address
-   */
   addAddress: async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-
-    // Validations
-    if (!data.houseNumber || !data.houseNumber.trim()) {
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to save delivery addresses.' };
+    }
+    if (!data?.houseNumber?.trim() && !data?.addressLine1?.trim()) {
       return { success: false, error: 'House/Flat number is required.' };
     }
-    if (!data.buildingName || !data.buildingName.trim()) {
-      return { success: false, error: 'Building or Society name is required.' };
-    }
-    if (!data.area || !data.area.trim()) {
+    if (!data?.area?.trim() && !data?.addressLine2?.trim()) {
       return { success: false, error: 'Area/Locality is required.' };
     }
-    if (!data.pincode || !/^\d{6}$/.test(data.pincode.trim())) {
-      return { success: false, error: 'Valid 6-digit Hyderabad pincode is required.' };
+    const pincode = String(data?.postalCode ?? data?.pincode ?? '').trim();
+    if (!/^\d{6}$/.test(pincode)) {
+      return { success: false, error: 'Valid 6-digit pincode is required.' };
     }
 
-    const label = data.label || 'Home';
-    const city = data.city || 'Hyderabad';
-    const landmark = data.landmark ? data.landmark.trim() : '';
-    const deliveryInstructions = data.deliveryInstructions ? data.deliveryInstructions.trim() : '';
-
-    // Determine coordinates (sample Hyderabad coords or provided)
-    const lat = data.latitude || 17.4483;
-    const lng = data.longitude || 78.3915;
-
-    // Automatic kitchen assignment based on coordinates
-    const kitchenAssignment = await kitchenRepository.assignKitchen({
-      latitude: lat,
-      longitude: lng,
-    });
-
-    const formatted = `${data.houseNumber.trim()}, ${data.buildingName.trim()}${
-      landmark ? ', ' + landmark : ''
-    }, ${data.area.trim()}, ${city} - ${data.pincode.trim()}`;
-
-    const newId = 'addr_' + Date.now();
-    const shouldBeDefault = data.isDefault || savedAddresses.length === 0;
-
-    if (shouldBeDefault) {
-      savedAddresses = savedAddresses.map((a) => ({ ...a, isDefault: false }));
+    try {
+      const res = await addressService.createAddress(buildApiPayload(data, false));
+      const created = mapApiAddress(res?.address || res?.data?.address);
+      return { success: true, address: created, message: 'Address saved successfully.' };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to save address.' };
     }
-
-    const newAddress = {
-      id: newId,
-      label,
-      houseNumber: data.houseNumber.trim(),
-      buildingName: data.buildingName.trim(),
-      landmark,
-      area: data.area.trim(),
-      city,
-      pincode: data.pincode.trim(),
-      latitude: lat,
-      longitude: lng,
-      deliveryInstructions,
-      isDefault: shouldBeDefault,
-      assignedKitchenId: kitchenAssignment.assignedKitchen?.id || 'kitchen_hyd_01',
-      assignedKitchenName: kitchenAssignment.assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)',
-      formattedAddress: formatted,
-    };
-
-    savedAddresses.push(newAddress);
-    return {
-      success: true,
-      address: newAddress,
-      assignedKitchen: kitchenAssignment.assignedKitchen,
-    };
   },
 
-  /**
-   * Update an existing address
-   */
-  updateAddress: async (addressId, data) => {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-
-    const index = savedAddresses.findIndex((a) => a.id === addressId);
-    if (index === -1) {
-      return { success: false, error: 'Address not found.' };
+  updateAddress: async (addressId, updates) => {
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to update addresses.' };
     }
-
-    if (!data.houseNumber || !data.houseNumber.trim()) {
-      return { success: false, error: 'House/Flat number is required.' };
+    try {
+      const res = await addressService.updateAddress(addressId, buildApiPayload(updates, true));
+      const updated = mapApiAddress(res?.address || res?.data?.address);
+      return { success: true, address: updated, message: 'Address updated successfully.' };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to update address.' };
     }
-    if (!data.buildingName || !data.buildingName.trim()) {
-      return { success: false, error: 'Building or Society name is required.' };
-    }
-    if (!data.area || !data.area.trim()) {
-      return { success: false, error: 'Area/Locality is required.' };
-    }
-    if (!data.pincode || !/^\d{6}$/.test(data.pincode.trim())) {
-      return { success: false, error: 'Valid 6-digit Hyderabad pincode is required.' };
-    }
-
-    const existing = savedAddresses[index];
-    const lat = data.latitude || existing.latitude;
-    const lng = data.longitude || existing.longitude;
-
-    const kitchenAssignment = await kitchenRepository.assignKitchen({
-      latitude: lat,
-      longitude: lng,
-    });
-
-    const landmark = data.landmark !== undefined ? data.landmark.trim() : existing.landmark;
-    const city = data.city || existing.city;
-    const formatted = `${data.houseNumber.trim()}, ${data.buildingName.trim()}${
-      landmark ? ', ' + landmark : ''
-    }, ${data.area.trim()}, ${city} - ${data.pincode.trim()}`;
-
-    if (data.isDefault) {
-      savedAddresses = savedAddresses.map((a) => ({ ...a, isDefault: false }));
-    }
-
-    const updated = {
-      ...existing,
-      ...data,
-      houseNumber: data.houseNumber.trim(),
-      buildingName: data.buildingName.trim(),
-      landmark,
-      area: data.area.trim(),
-      pincode: data.pincode.trim(),
-      deliveryInstructions:
-        data.deliveryInstructions !== undefined
-          ? data.deliveryInstructions.trim()
-          : existing.deliveryInstructions,
-      assignedKitchenId: kitchenAssignment.assignedKitchen?.id || existing.assignedKitchenId,
-      assignedKitchenName: kitchenAssignment.assignedKitchen?.name || existing.assignedKitchenName,
-      formattedAddress: formatted,
-    };
-
-    savedAddresses[index] = updated;
-    return {
-      success: true,
-      address: updated,
-      assignedKitchen: kitchenAssignment.assignedKitchen,
-    };
   },
 
-  /**
-   * Delete an address
-   */
   deleteAddress: async (addressId) => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    if (savedAddresses.length <= 1) {
-      return { success: false, error: 'You must maintain at least one delivery address.' };
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to delete addresses.' };
     }
-
-    const target = savedAddresses.find((a) => a.id === addressId);
-    if (!target) {
-      return { success: false, error: 'Address not found.' };
+    try {
+      await addressService.deleteAddress(addressId);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to delete address.' };
     }
-
-    savedAddresses = savedAddresses.filter((a) => a.id !== addressId);
-
-    // If deleted was default, make the first one default
-    if (target.isDefault && savedAddresses.length > 0) {
-      savedAddresses[0].isDefault = true;
-    }
-
-    return { success: true, message: 'Address deleted successfully.' };
   },
 
-  /**
-   * Set address as default
-   */
   setDefaultAddress: async (addressId) => {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-
-    const found = savedAddresses.find((a) => a.id === addressId);
-    if (!found) {
-      return { success: false, error: 'Address not found.' };
+    if (!hasAuthenticatedSession()) {
+      return { success: false, error: 'Please sign in to update default address.' };
     }
-
-    savedAddresses = savedAddresses.map((a) => ({
-      ...a,
-      isDefault: a.id === addressId,
-    }));
-
-    return { success: true, address: { ...found, isDefault: true } };
-  },
-
-  /**
-   * Reset saved addresses for testing
-   */
-  _reset: () => {
-    savedAddresses = JSON.parse(JSON.stringify(MOCK_SAVED_ADDRESSES));
+    try {
+      const res = await addressService.setDefaultAddress(addressId);
+      const updated = mapApiAddress(res?.address || res?.data?.address);
+      return { success: true, address: updated };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to set default address.' };
+    }
   },
 };
 
 export default addressRepository;
-
