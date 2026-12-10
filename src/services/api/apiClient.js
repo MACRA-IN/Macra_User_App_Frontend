@@ -62,8 +62,11 @@ apiClient.interceptors.response.use(
     };
 
     if (formattedError.statusCode === 401) {
-      // Auto logout on token expiration
-      useCustomerStore.getState().logout();
+      // Auto logout on token expiration only if an authenticated session existed
+      const { isAuthenticated, authToken } = useCustomerStore.getState();
+      if (isAuthenticated || authToken) {
+        useCustomerStore.getState().logout();
+      }
     }
 
     return Promise.reject(formattedError);

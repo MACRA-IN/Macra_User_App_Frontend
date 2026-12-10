@@ -136,12 +136,14 @@ export default function HomeScreen() {
   const loadDashboardData = useCallback(async () => {
     try {
       setError(null);
+      const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
+      const canFetchOrders = Boolean(isAuthenticated && authToken && !customer?.isGuest);
       const [catRes, featRes, popRes, recRes, ordersRes] = await Promise.all([
         catalogueRepository.getCategories(),
         catalogueRepository.getFeaturedProducts({ kitchenId: activeKitchenId }),
         catalogueRepository.getPopularProducts({ kitchenId: activeKitchenId }),
         catalogueRepository.getRecommendedProducts({ kitchenId: activeKitchenId }),
-        orderRepository.getOrderHistory(),
+        canFetchOrders ? orderRepository.getOrderHistory() : Promise.resolve({ success: true, orders: [] }),
       ]);
 
       if (catRes.success) setCategories(catRes.categories);
