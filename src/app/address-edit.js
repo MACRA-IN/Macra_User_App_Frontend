@@ -289,7 +289,7 @@ export default function AddressEditScreen() {
 
     // 5. Service zone coverage check
     if (!isServiceable) {
-      setErrorMsg("We don't deliver to this location yet. Please choose an address within our service zones.");
+      setErrorMsg("Macra isn't available at your location yet. Choose an address inside a delivery area.");
       return;
     }
 
@@ -471,7 +471,7 @@ export default function AddressEditScreen() {
           <View style={styles.uncoveredBadge}>
             <AppIcon name="alert" size={14} color="#DC2626" />
             <AppText variant="caption" weight="bold" color="#DC2626" style={{ marginLeft: 6 }}>
-              We don't deliver here yet. Please move the pin to an active delivery zone.
+              Macra isn't available at your location yet. Move the pin to a delivery area.
             </AppText>
           </View>
         )}

@@ -51,16 +51,20 @@ class NotificationService {
           name: 'Macra Orders',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
+          enableVibrate: true,
           lightColor: '#FF2B85',
           sound: 'default',
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
         });
 
         await Notifications.setNotificationChannelAsync('order-updates', {
           name: 'Order Updates',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
+          enableVibrate: true,
           lightColor: '#B8004A',
           sound: 'default',
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
         });
 
         await Notifications.setNotificationChannelAsync('promotions', {
@@ -149,10 +153,57 @@ class NotificationService {
     });
   }
 
+  playAlertChime() {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = this._audioCtx || new Ctx();
+      this._audioCtx = ctx;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      [[784, 0, 0.14], [1046.5, 0.16, 0.22]].forEach(([freq, startOffset, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.12, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.02);
+      });
+    } catch {}
+  }
+
+  unlockWebAudio() {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!this._audioCtx) this._audioCtx = new Ctx();
+      if (this._audioCtx.state === 'suspended') this._audioCtx.resume().catch(() => {});
+    } catch {}
+  }
+
+  async sendAlert({ title, body, data = {}, channelId = 'order-updates' }) {
+    if (Platform.OS === 'web') {
+      this.playAlertChime();
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new window.Notification(title, { body, icon: '/favicon.ico', data });
+        } catch {}
+      }
+      return true;
+    }
+    return this.sendLocalNotification({ title, body, data, channelId, seconds: 0 });
+  }
+
   /**
    * Schedule a local notification (e.g. for mock order milestones: Preparing, Dispatched, Delivered).
    */
-  async sendLocalNotification({ title, body, data = {}, channelId = 'order-updates', seconds = 1 }) {
+  async sendLocalNotification({ title, body, data = {}, channelId = 'order-updates', seconds = 0 }) {
     try {
       return await Notifications.scheduleNotificationAsync({
         content: {
@@ -161,6 +212,7 @@ class NotificationService {
           data,
           sound: 'default',
           color: '#B8004A',
+          ...(Platform.OS === 'android' ? { channelId } : {}),
         },
         trigger: seconds > 0 ? { seconds } : null,
       });

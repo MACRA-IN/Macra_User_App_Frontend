@@ -41,7 +41,7 @@ const withOrder = (res) => (res && res.order ? { ...res, order: normalizeOrder(r
 
 export const orderService = {
   createOrder: (orderPayload) => {
-    return apiClient.post('/orders', orderPayload).then(withOrder);
+    return apiClient.post('/orders', orderPayload, { timeout: 35000 }).then(withOrder);
   },
 
   fetchOrderHistory: () => {

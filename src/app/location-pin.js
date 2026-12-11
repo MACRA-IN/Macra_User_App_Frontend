@@ -419,7 +419,7 @@ export default function PinDeliverySpotScreen() {
           <AppIcon name="alert" size={16} color="#DC2626" />
           <View style={{ flex: 1, marginLeft: 8 }}>
             <AppText variant="caption" weight="bold" color="#DC2626">
-              We don't deliver here yet
+              Macra isn't available at your location yet.
             </AppText>
             <AppText variant="tiny" color="#991B1B">
               Please adjust your pin to an active Macra delivery zone.

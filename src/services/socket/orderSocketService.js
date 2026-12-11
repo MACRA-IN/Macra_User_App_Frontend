@@ -6,6 +6,7 @@
  */
 
 import { io } from 'socket.io-client';
+import ENV from '../../config/env';
 import { API_BASE_URL } from '../api/apiClient';
 import useCustomerStore from '../../store/useCustomerStore';
 
@@ -18,7 +19,9 @@ const statusListeners = new Set();
 let connectionState = 'disconnected'; // 'disconnected' | 'connecting' | 'connected'
 
 function socketOrigin() {
-  return String(API_BASE_URL || '').replace(/\/api\/v\d+\/?$/i, '');
+  const base = String(API_BASE_URL || ENV.apiUrl || '').trim();
+  if (!base) return 'https://api.8-234-72-240.sslip.io';
+  return base.replace(/\/api\/v\d+\/?$/i, '');
 }
 
 function setConnectionState(next) {
@@ -91,7 +94,7 @@ export function ensureOrderSocket() {
     setConnectionState('disconnected');
   });
 
-  for (const evt of ['order:updated', 'order:ready', 'order:cancelled', 'chat:message']) {
+  for (const evt of ['order:created', 'order:paid', 'order:updated', 'order:ready', 'order:cancelled', 'chat:message']) {
     socket.on(evt, (payload) => dispatch(evt, payload));
   }
 

@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
@@ -25,6 +25,7 @@ import networkService from '../services/network/networkService';
 
 export default function CheckoutReviewScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const { customer, selectedLocation, selectedAddress, assignedKitchen, isAuthenticated } = useCustomerStore();
   const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
   const deviceLocation = useLocationStore((state) => state.deviceLocation);
@@ -44,12 +45,13 @@ export default function CheckoutReviewScreen() {
   const [revalidating, setRevalidating] = useState(false);
   const [validationError, setValidationError] = useState(null);
 
-  // Prevent landing back on a stale completed checkout stack after cart has been cleared
+  // Prevent landing back on a stale completed checkout stack after cart has been cleared,
+  // but only redirect when this screen is actually focused (avoid hijacking payment -> tracking).
   useEffect(() => {
-    if (items.length === 0 && !revalidating) {
+    if (pathname === '/checkout' && items.length === 0 && !revalidating) {
       router.replace('/home');
     }
-  }, [items.length, revalidating, router]);
+  }, [pathname, items.length, revalidating, router]);
 
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();

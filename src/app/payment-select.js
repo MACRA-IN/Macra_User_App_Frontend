@@ -13,8 +13,8 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import { useRouter, usePathname } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
@@ -65,6 +65,7 @@ function messageFor(err) {
 
 export default function PaymentSelectScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const { items, appliedCoupon, cartKitchenId, getGrandTotal, getCheckoutKey, clearCart } = useCartStore();
   const { selectedAddress, assignedKitchen, customer } = useCustomerStore();
 
@@ -74,16 +75,17 @@ export default function PaymentSelectScreen() {
   const [error, setError] = useState(null);
   const [intent, setIntent] = useState(null); // open Razorpay checkout when set
   const pendingOrder = useRef(null);
+  const orderPlacedRef = useRef(false);
 
   const estimatedTotal = getGrandTotal();
   const kitchenId = assignedKitchen?.id || cartKitchenId;
   const addressId = selectedAddress?.addressId || selectedAddress?.id;
 
   useEffect(() => {
-    if (items.length === 0 && !placing && !intent) {
+    if (pathname === '/payment-select' && !orderPlacedRef.current && items.length === 0 && !placing && !intent) {
       router.replace('/home');
     }
-  }, [items.length, placing, intent, router]);
+  }, [pathname, items.length, placing, intent, router]);
 
   useEffect(() => {
     let alive = true;
@@ -97,18 +99,8 @@ export default function PaymentSelectScreen() {
   }, []);
 
   const goToSuccess = (order, paidMethod) => {
+    orderPlacedRef.current = true;
     clearCart();
-    let poppedToHome = false;
-    if (typeof router.dismissTo === 'function') {
-      try {
-        router.dismissTo('/home');
-        poppedToHome = true;
-      } catch (_) {}
-    } else if (typeof router.dismissAll === 'function' && router.canGoBack()) {
-      try {
-        router.dismissAll();
-      } catch (_) {}
-    }
     const target = {
       pathname: '/payment-success',
       params: {
@@ -118,11 +110,14 @@ export default function PaymentSelectScreen() {
         fromCheckout: '1',
       },
     };
-    if (poppedToHome) {
-      router.push(target);
-    } else {
-      router.replace(target);
+    if (Platform.OS !== 'web' && typeof router.dismissTo === 'function') {
+      try {
+        router.dismissTo('/home');
+        router.push(target);
+        return;
+      } catch (_) {}
     }
+    router.replace(target);
   };
 
   const handlePlaceOrder = async () => {
@@ -153,7 +148,23 @@ export default function PaymentSelectScreen() {
         idempotencyKey: `${getCheckoutKey(addressId)}${payOnline ? '-online' : ''}`,
         paymentMethod: payOnline ? 'ONLINE' : 'COD',
       });
-      const res = await orderRepository.createOrder(payload);
+      const res = await orderRepository.createOrder(payload).catch(async (firstErr) => {
+        if (!firstErr?.isNetworkError) throw firstErr;
+        // If the connection dropped right after the server committed the order, retrying with the
+        // same idempotencyKey safely returns the existing order (no duplicate) instead of failing.
+        try {
+          return await orderRepository.createOrder(payload);
+        } catch (retryErr) {
+          if (!retryErr?.isNetworkError) throw retryErr;
+          const history = await orderRepository.getOrderHistory().catch(() => null);
+          const recentMatch = (history?.orders || []).find((o) => {
+            const ageMs = o?.createdAt ? Date.now() - new Date(o.createdAt).getTime() : Infinity;
+            return ageMs >= 0 && ageMs < 90_000 && String(o?.kitchenId || o?.storeCode || '') === String(kitchenId);
+          });
+          if (recentMatch?.id) return { order: recentMatch, isDuplicate: true };
+          throw retryErr;
+        }
+      });
       const order = res?.order;
       if (!order?.id) throw { message: 'The server did not return your order. Please check My Orders before retrying.' };
       if (!payOnline) {

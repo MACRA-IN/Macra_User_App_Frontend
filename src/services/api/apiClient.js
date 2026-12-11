@@ -8,6 +8,8 @@ import axios from 'axios';
 import ENV from '../../config/env';
 import useCustomerStore from '../../store/useCustomerStore';
 
+export const API_BASE_URL = ENV.apiUrl;
+
 const apiClient = axios.create({
   baseURL: ENV.apiUrl,
   timeout: ENV.timeoutMs,

@@ -598,7 +598,7 @@ export default function HomeScreen() {
             <AppIcon name="alert" size={18} color="#DC2626" />
             <View style={{ marginLeft: 10, flex: 1 }}>
               <AppText variant="bodySmall" weight="bold" color="#991B1B">
-                We don't deliver here yet
+                Macra isn't available at your location yet.
               </AppText>
               <AppText variant="caption" color="#B91C1C">
                 Macra currently serves select hubs across Hyderabad

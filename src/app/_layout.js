@@ -3,8 +3,8 @@
  * Configures SafeAreaProvider, StatusBar, and Stack navigation.
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Text, Platform } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, Text, Platform, Pressable } from 'react-native';
 import { Stack, useRouter, usePathname } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -17,6 +17,8 @@ import networkService from '../services/network/networkService';
 import AppIcon from '../components/common/AppIcon';
 import { syncAccountData } from '../services/session/accountSync';
 import { registerDeviceForPush } from '../services/notifications/devicePushRegistration';
+import { subscribeOrderSocket } from '../services/socket/orderSocketService';
+import useNotificationStore from '../store/useNotificationStore';
 
 /**
  * Web Authentication & Session Enforcer:
@@ -113,6 +115,8 @@ export default function RootLayout() {
   }, [pathname]);
   const router = useRouter();
   const [isOffline, setIsOffline] = useState(false);
+  const [liveBanner, setLiveBanner] = useState(null);
+  const bannerTimerRef = useRef(null);
 
   function OfflineSafeBanner() {
     const insets = useSafeAreaInsets();
@@ -127,6 +131,28 @@ export default function RootLayout() {
         <AppIcon name="alert" size={13} color="#FFFFFF" />
         <Text style={layoutStyles.offlineText}>No internet connection. Waiting for network...</Text>
       </View>
+    );
+  }
+
+  function LiveOrderBanner() {
+    const insets = useSafeAreaInsets();
+    if (!liveBanner) return null;
+    return (
+      <Pressable
+        onPress={() => {
+          const targetId = liveBanner.orderId;
+          setLiveBanner(null);
+          if (targetId) router.push({ pathname: '/order-tracking', params: { orderId: targetId } });
+        }}
+        style={[layoutStyles.liveBanner, { top: Math.max(insets.top + 8, 12) }]}
+      >
+        <AppIcon name="bell" size={16} color="#FFFFFF" />
+        <View style={{ flex: 1 }}>
+          <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>{liveBanner.title}</Text>
+          <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>{liveBanner.body}</Text>
+        </View>
+        <AppIcon name="chevron-right" size={16} color="#FFFFFF" />
+      </Pressable>
     );
   }
 
@@ -224,10 +250,66 @@ export default function RootLayout() {
     };
   }, [router]);
 
-  // Link this device for push notifications once a real (non-guest) customer is signed in.
+  // Link this device for push notifications & subscribe to live order status notifications.
   const isSignedIn = useCustomerStore((state) => state.isAuthenticated && !state.customer?.isGuest);
+  const alertedMilestonesRef = useRef(new Set());
   useEffect(() => {
-    if (isSignedIn && Platform.OS !== 'web') registerDeviceForPush().catch(() => {});
+    if (!isSignedIn) return undefined;
+    if (Platform.OS !== 'web') {
+      registerDeviceForPush().catch(() => {});
+    } else if (typeof window !== 'undefined') {
+      const unlock = () => notificationService.unlockWebAudio();
+      window.addEventListener('pointerdown', unlock, { once: true });
+      window.addEventListener('keydown', unlock, { once: true });
+      if ('Notification' in window && window.Notification.permission === 'default') {
+        window.Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    const STATUS_LABELS = {
+      CONFIRMED: ['Order confirmed', 'Kitchen has received your order'],
+      ACCEPTED: ['Order accepted', 'Kitchen accepted your order'],
+      PREPARING: ['Preparing your order', 'Chef is cooking your meal fresh'],
+      READY_FOR_PICKUP: ['Order ready for pickup', 'Your meal is packed and waiting for rider'],
+      OUT_FOR_DELIVERY: ['Out for delivery', 'Your rider is on the way with your meal'],
+      DELIVERED: ['Delivered Fresh', 'Your order has been delivered'],
+      CANCELLED: ['Order cancelled', 'Your order was cancelled'],
+    };
+
+    const handleOrderEvt = (payload, fallbackEvent) => {
+      const code = payload?.orderCode || payload?.orderId;
+      const st = String(payload?.status || (fallbackEvent === 'order:ready' ? 'READY_FOR_PICKUP' : '')).toUpperCase();
+      const [title, desc] = STATUS_LABELS[st] || ['Order update', 'Your order status updated'];
+      const body = code ? `#${code} · ${desc}` : desc;
+      setLiveBanner({ title, body, orderId: payload?.orderId || payload?.orderCode });
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+
+      const dedupeKey = `${payload?.orderId || code || 'ord'}:${st || fallbackEvent}`;
+      if (!alertedMilestonesRef.current.has(dedupeKey)) {
+        alertedMilestonesRef.current.add(dedupeKey);
+        notificationService
+          .sendAlert({
+            title,
+            body,
+            data: { orderId: payload?.orderId || payload?.orderCode, status: st },
+          })
+          .catch(() => {});
+      }
+      useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
+    };
+
+    const unsubs = [
+      subscribeOrderSocket('order:created', (p) => handleOrderEvt(p, 'order:created')),
+      subscribeOrderSocket('order:paid', (p) => handleOrderEvt(p, 'order:paid')),
+      subscribeOrderSocket('order:updated', (p) => handleOrderEvt(p, 'order:updated')),
+      subscribeOrderSocket('order:ready', (p) => handleOrderEvt(p, 'order:ready')),
+      subscribeOrderSocket('order:cancelled', (p) => handleOrderEvt(p, 'order:cancelled')),
+    ];
+    return () => {
+      unsubs.forEach((u) => u?.());
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    };
   }, [isSignedIn]);
 
   return (
@@ -235,6 +317,7 @@ export default function RootLayout() {
       <WebAuthSessionGuard />
       <StatusBar style="dark" backgroundColor={colors.background} />
       <OfflineSafeBanner />
+      <LiveOrderBanner />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -312,6 +395,33 @@ const layoutStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
+  },
+  liveBanner: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    backgroundColor: '#111827',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    zIndex: 9998,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  liveBannerTitle: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  liveBannerBody: {
+    color: '#F9A8D4',
+    fontSize: 12,
+    marginTop: 1,
   },
 });
 

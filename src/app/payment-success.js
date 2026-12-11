@@ -102,20 +102,29 @@ export default function PaymentSuccessScreen() {
       const res = await orderRepository.getOrderById(orderId);
       if (res?.order) {
         setOrder(res.order);
-        setTimeout(() => {
-          router.replace({
-            pathname: '/order-tracking',
-            params: {
-              orderId: res.order.id,
-              ...(params.fromCheckout === '1' ? { fromCheckout: '1' } : {}),
-            },
-          });
-        }, 2800);
       } else {
-        setLoadError('Your order was placed. Open My Orders to track it.');
+        setLoadError('Order placed! Opening live tracking...');
       }
+      setTimeout(() => {
+        router.replace({
+          pathname: '/order-tracking',
+          params: {
+            orderId: res?.order?.id || orderId,
+            fromCheckout: '1',
+          },
+        });
+      }, 1800);
     } catch (err) {
-      setLoadError('Your order was placed. Open My Orders to track it.');
+      setLoadError('Order placed! Opening live tracking...');
+      setTimeout(() => {
+        router.replace({
+          pathname: '/order-tracking',
+          params: {
+            orderId,
+            fromCheckout: '1',
+          },
+        });
+      }, 1800);
     } finally {
       setCreatingOrder(false);
     }

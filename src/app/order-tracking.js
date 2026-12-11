@@ -120,12 +120,22 @@ export default function OrderTrackingScreen() {
   };
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || params.fromCheckout !== '1') return undefined;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.replace('/home');
-      return true;
-    });
-    return () => sub.remove();
+    if (params.fromCheckout !== '1') return undefined;
+    if (Platform.OS === 'android') {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        router.replace('/home');
+        return true;
+      });
+      return () => sub.remove();
+    }
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const onPopState = () => {
+        router.replace('/home');
+      };
+      window.addEventListener('popstate', onPopState);
+      return () => window.removeEventListener('popstate', onPopState);
+    }
+    return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.fromCheckout]);
 
@@ -691,26 +701,14 @@ export default function OrderTrackingScreen() {
               )}
             </View>
 
-            {/* Compact Support / Cancel Actions */}
+            {/* Compact Support Action */}
             <View style={styles.bottomLinksRow}>
-              <Pressable onPress={() => router.push('/support')} style={styles.supportPill}>
+              <Pressable onPress={() => router.push('/support')} style={[styles.supportPill, { flex: 1 }]}>
                 <AppIcon name="help-circle" size={14} color="#475569" />
                 <AppText variant="caption" weight="bold" color="#475569" style={{ marginLeft: 6 }}>
                   Help & Support
                 </AppText>
               </Pressable>
-
-              {canCancel && (
-                <Pressable
-                  onPress={handleCancelOrder}
-                  disabled={cancelling}
-                  style={styles.cancelPill}
-                >
-                  <AppText variant="caption" weight="bold" color="#DC2626">
-                    {cancelling ? 'Cancelling...' : 'Cancel Order'}
-                  </AppText>
-                </Pressable>
-              )}
             </View>
           </ScrollView>
         )}
