@@ -49,10 +49,11 @@ export const orderRepository = {
 
     const revalidatedItems = [];
     let priceChangesDetected = false;
-    const kitchenId = order.kitchenId || null;
+    const kitchenId = order.kitchenId || order.kitchen?.id || null;
 
     for (const item of order.items || []) {
-      const productId = item.id || item.productId;
+      // item.id is the order line id; the catalogue needs the product id.
+      const productId = item.productId || item.product?.id || item.itemSnapshot?.productId;
       if (!productId) continue;
       try {
         const liveProductRes = await catalogueRepository.getProductById(productId, kitchenId);
@@ -65,7 +66,16 @@ export const orderRepository = {
               : typeof liveProduct.price === 'number'
               ? liveProduct.price
               : 0;
-          const customizationDelta = (item.customizations || []).reduce(
+          // Customizations as the cart stores them: { groupId, id, name, price }.
+          const pastCustomizations = (item.itemSnapshot?.customizations || item.customizations || [])
+            .map((c) => ({
+              groupId: c.groupId,
+              id: c.id || c.optionId,
+              name: c.name || c.optionName || '',
+              price: Number(c.price ?? c.priceDelta ?? 0) || 0,
+            }))
+            .filter((c) => c.groupId && c.id);
+          const customizationDelta = pastCustomizations.reduce(
             (acc, opt) => acc + (opt.price || opt.priceDelta || 0),
             0
           );
@@ -79,8 +89,9 @@ export const orderRepository = {
             product: liveProduct,
             quantity: item.quantity || 1,
             unitPrice: currentUnitPrice,
-            customizations: item.customizations || [],
+            customizations: pastCustomizations,
             customizationDelta,
+            kitchenId,
           });
         }
       } catch {

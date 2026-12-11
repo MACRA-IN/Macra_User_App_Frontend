@@ -73,7 +73,7 @@ export default function RequestSuccessScreen() {
           </View>
 
           <AppText variant="body" weight="heavy" color={colors.primary} style={styles.cardArea}>
-            {area}, Hyderabad
+            {[area, params.city].filter(Boolean).join(", ")}
           </AppText>
           <AppText variant="caption" color={colors.textSecondary} style={styles.cardNote}>
             We've logged your request. Our culinary operations team reviews neighbourhood demand

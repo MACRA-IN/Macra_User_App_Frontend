@@ -6,9 +6,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, Modal, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
 import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton } from '../components';
+import { ListScreenSkeleton } from '../components/common/Skeletons';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
 import addressRepository from '../repositories/addressRepository';
@@ -16,6 +17,9 @@ import kitchenRepository from '../repositories/kitchenRepository';
 
 export default function AddressesScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  // Right after sign-up: the customer may add an address now or skip and browse first.
+  const isOnboarding = params.onboarding === '1';
   const {
     savedAddresses,
     setSavedAddresses,
@@ -34,25 +38,46 @@ export default function AddressesScreen() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [addressToDelete, setAddressToDelete] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [loadState, setLoadState] = useState('loading'); // loading | ready | error
 
   useEffect(() => {
     loadAddresses();
   }, []);
 
   const loadAddresses = async () => {
-    const list = await addressRepository.getAddresses();
-    setAddresses(list);
-    setSavedAddresses(list);
+    try {
+      const list = await addressRepository.getAddresses();
+      setAddresses(list);
+      setSavedAddresses(list);
+      setLoadState('ready');
+    } catch (err) {
+      setLoadState('error');
+      setErrorMsg(err?.message || 'Could not load your addresses.');
+    }
   };
 
   const handleSelectAddress = async (addr) => {
     setErrorMsg('');
 
+    if (addr.latitude == null || addr.longitude == null) {
+      setErrorMsg('Pin this address on the map before delivering to it.');
+      return;
+    }
     // Revalidate kitchen assignment for target address coordinates
-    const assignment = await kitchenRepository.assignKitchen({
-      latitude: addr.latitude,
-      longitude: addr.longitude,
-    });
+    let assignment;
+    try {
+      assignment = await kitchenRepository.assignKitchen({
+        latitude: addr.latitude,
+        longitude: addr.longitude,
+      });
+    } catch (err) {
+      setErrorMsg(err?.message || 'Could not check delivery for this address. Please try again.');
+      return;
+    }
+    if (!assignment?.assignedKitchen) {
+      setErrorMsg(assignment?.assignmentReason || 'Macra does not deliver to this address yet.');
+      return;
+    }
 
     const targetKitchen = assignment.assignedKitchen;
     const currentKitchenId = assignedKitchen?.id;
@@ -95,10 +120,7 @@ export default function AddressesScreen() {
   };
 
   const promptDelete = (addr) => {
-    if (addresses.length <= 1) {
-      setErrorMsg('You must maintain at least one delivery address.');
-      return;
-    }
+    // Deleting is always allowed: past orders keep their own copy of the address.
     setAddressToDelete(addr);
     setShowDeleteModal(true);
   };
@@ -122,7 +144,8 @@ export default function AddressesScreen() {
       setErrorMsg('Maximum limit of 10 saved addresses reached. Please delete an older address.');
       return;
     }
-    router.push('/location-pin');
+    // One add-address flow everywhere: the address form (map + fields), then back here or home.
+    router.push({ pathname: '/address-edit', params: isOnboarding ? { returnTo: '/home' } : {} });
   };
 
   return (
@@ -162,6 +185,30 @@ export default function AddressesScreen() {
           </AppText>
         </View>
       ) : null}
+
+      {isOnboarding && (
+        <View style={styles.countRow}>
+          <AppText variant="body" color={colors.textSecondary}>
+            Add where we should deliver. You can skip this and browse the menu; we will ask for an address at checkout.
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+            <PrimaryButton title="Add address" onPress={handleAddNewAddress} />
+            <SecondaryButton title="Skip for now" onPress={() => router.replace('/home')} />
+          </View>
+        </View>
+      )}
+
+      {loadState === 'loading' && <ListScreenSkeleton rows={3} />}
+      {loadState === 'error' && (
+        <View style={{ paddingHorizontal: 16 }}>
+          <SecondaryButton title="Retry" onPress={() => { setErrorMsg(''); setLoadState('loading'); loadAddresses(); }} />
+        </View>
+      )}
+      {loadState === 'ready' && addresses.length === 0 && !isOnboarding && (
+        <AppText variant="body" color={colors.textSecondary} style={{ paddingHorizontal: 16 }}>
+          No saved addresses yet. Tap "Add New" to add one.
+        </AppText>
+      )}
 
       {/* Address List */}
       <View style={styles.list}>
@@ -239,7 +286,7 @@ export default function AddressesScreen() {
               <View style={styles.kitchenRow}>
                 <AppIcon name="zap" size={12} color={colors.accent} />
                 <AppText variant="caption" weight="semibold" color={colors.primary} style={{ marginLeft: 4 }}>
-                  Serviced by: {addr.assignedKitchenName || 'Macra Central Hub'}
+                  {addr.assignedKitchenName ? `Serviced by: ${addr.assignedKitchenName}` : 'Delivery checked when you select it'}
                 </AppText>
               </View>
 
@@ -285,7 +332,7 @@ export default function AddressesScreen() {
       {/* Floating Add Address Bar */}
       <PrimaryButton
         title="Add Address"
-        onPress={() => router.push('/address-edit')}
+        onPress={handleAddNewAddress}
         style={styles.bottomAddBtn}
       />
 

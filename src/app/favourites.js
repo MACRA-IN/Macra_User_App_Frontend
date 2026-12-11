@@ -16,6 +16,7 @@ import {
   EmptyState,
   StaggerItem,
 } from '../components';
+import { ListScreenSkeleton } from '../components/common/Skeletons';
 import { useResponsive } from '../hooks/useResponsive';
 import catalogueRepository from '../repositories/catalogueRepository';
 import useCustomerStore from '../store/useCustomerStore';
@@ -36,7 +37,7 @@ export default function FavouritesScreen() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
   const totalCartCount = getItemCount();
   const cartSubtotal = getSubtotal();
 
@@ -45,14 +46,14 @@ export default function FavouritesScreen() {
   const loadFavourites = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await catalogueRepository.getFavourites(favouriteIds);
+      const res = await catalogueRepository.getFavourites(favouriteIds, activeKitchenId);
       if (res.success) {
         setProducts(res.products);
       }
     } finally {
       setLoading(false);
     }
-  }, [favouriteIds]);
+  }, [favouriteIds, activeKitchenId]);
 
   useEffect(() => {
     loadFavourites();
@@ -130,14 +131,14 @@ export default function FavouritesScreen() {
         <AppText variant="tiny" color={colors.textMuted}>
           Dishes prepared fresh at{' '}
           <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Madhapur Hub'}
+            {assignedKitchen?.name || 'Macra kitchen'}
           </AppText>
         </AppText>
       </View>
 
       {/* Favourites List */}
       {loading ? (
-        <LoadingIndicator style={styles.loader} />
+        <ListScreenSkeleton rows={4} />
       ) : displayedProducts.length > 0 ? (
         <View style={styles.list}>
           <AppText variant="caption" color={colors.textSecondary} style={styles.countText}>

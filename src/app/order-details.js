@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert, Image } from 'react-native';
+import { isCodOrder, paymentLabel } from '../utils/orderPayment';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -19,11 +20,13 @@ import {
 } from '../components';
 import orderRepository from '../repositories/orderRepository';
 import useCartStore from '../store/useCartStore';
+import useCustomerStore from '../store/useCustomerStore';
 
 export default function OrderDetailsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { addItem } = useCartStore();
+  const { isAuthenticated, authToken, customer } = useCustomerStore();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,9 +34,14 @@ export default function OrderDetailsScreen() {
 
   useEffect(() => {
     loadOrderDetails();
-  }, [params.orderId]);
+  }, [params.orderId, isAuthenticated, authToken]);
 
   const loadOrderDetails = async () => {
+    if (!isAuthenticated || !authToken || customer?.isGuest) {
+      setOrder(null);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await orderRepository.getOrderHistory();
@@ -43,6 +51,8 @@ export default function OrderDetailsScreen() {
           : res.orders[0];
         setOrder(found || res.orders[0]);
       }
+    } catch {
+      setOrder(null);
     } finally {
       setLoading(false);
     }
@@ -60,7 +70,14 @@ export default function OrderDetailsScreen() {
     }
 
     res.revalidatedItems.forEach((item) => {
-      addItem(item.product, item.customizations, item.quantity);
+      // addItem(product, quantity, kitchenId, customizations, unitPrice)
+      addItem(
+        item.product,
+        item.quantity,
+        item.kitchenId || null,
+        item.customizations?.length ? item.customizations : null,
+        item.unitPrice
+      );
     });
 
     if (res.priceChangesDetected) {
@@ -107,7 +124,7 @@ export default function OrderDetailsScreen() {
             <AppIcon name="arrow-left" size={20} color={colors.textPrimary} />
           </Pressable>
           <AppText variant="h3" weight="bold" color={colors.textPrimary}>
-            Order Receipt #{order.id}
+            Order Receipt #{order.displayCode || order.orderCode || order.id}
           </AppText>
           <View style={{ width: 40 }} />
         </View>
@@ -133,7 +150,7 @@ export default function OrderDetailsScreen() {
         <View style={styles.statusRow}>
           <View style={styles.statusPill}>
             <AppText variant="tiny" weight="bold" color={colors.accent}>
-              {order.status.replace(/_/g, ' ')}
+              {(order.status || 'CONFIRMED').replace(/_/g, ' ')}
             </AppText>
           </View>
           <AppText variant="caption" color={colors.textMuted}>
@@ -218,25 +235,25 @@ export default function OrderDetailsScreen() {
 
         <View style={styles.billRow}>
           <AppText variant="caption" color={colors.textSecondary}>Delivery Partner Fee</AppText>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{order.deliveryFee || 35}</AppText>
+          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{Number(order.deliveryFee || 0)}</AppText>
         </View>
 
         <View style={styles.billRow}>
           <AppText variant="caption" color={colors.textSecondary}>Taxes & Food Packaging</AppText>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{(order.taxes || 20) + (order.packagingFee || 15)}</AppText>
+          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{Number(order.taxes || 0) + Number(order.packagingFee || 0)}</AppText>
         </View>
 
         <View style={styles.divider} />
 
         <View style={styles.billRow}>
-          <AppText variant="body" weight="heavy" color={colors.primary}>Grand Total Paid</AppText>
+          <AppText variant="body" weight="heavy" color={colors.primary}>{isCodOrder(order) && order.paymentStatus !== 'COLLECTED' ? 'Total' : 'Grand Total Paid'}</AppText>
           <AppText variant="h3" weight="heavy" color={colors.accent}>₹{order.totalAmount}</AppText>
         </View>
 
         <View style={styles.txnRow}>
           <AppIcon name="shield" size={14} color={colors.success} style={{ marginRight: 6 }} />
           <AppText variant="tiny" color={colors.textMuted}>
-            Paid via {order.paymentMethod || 'Online UPI'} • Ref #{order.transactionId || 'TXN_VERIFIED'}
+            {paymentLabel(order)}
           </AppText>
         </View>
       </View>
@@ -250,7 +267,7 @@ export default function OrderDetailsScreen() {
                 ORDER REVIEW & FEEDBACK
               </AppText>
               <AppText variant="body" weight="heavy" color={colors.forest}>
-                {order.review ? `Rated ${order.review.overallRating || 5}.0 Stars` : 'Meal Delivered'}
+                {order.review ? `Rated ${order.review.overallRating ?? order.review.foodRating ?? '-'} Stars` : 'Meal Delivered'}
               </AppText>
             </View>
 
@@ -273,7 +290,7 @@ export default function OrderDetailsScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
                     <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
-                      {order.review.foodRating || 5}.0
+                      {order.review.foodRating ?? '-'}
                     </AppText>
                   </View>
                 </View>
@@ -281,15 +298,39 @@ export default function OrderDetailsScreen() {
                 <View style={styles.reviewScoreDivider} />
 
                 <View style={styles.reviewScoreItem}>
-                  <AppText variant="tiny" color={colors.muted}>Delivery (Rohan)</AppText>
+                  <AppText variant="tiny" color={colors.muted}>
+                    Delivery ({order.review.riderName || order.riderName || 'Rider'})
+                  </AppText>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
                     <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
-                      {order.review.riderRating || 5}.0
+                      {order.review.riderRating ?? '-'}
                     </AppText>
                   </View>
                 </View>
               </View>
+
+              {Array.isArray(order.review.foodTags) && order.review.foodTags.length > 0 ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                  {order.review.foodTags.map((tag) => (
+                    <View
+                      key={tag}
+                      style={{
+                        backgroundColor: '#FFF7ED',
+                        borderWidth: 1,
+                        borderColor: '#FED7AA',
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <AppText variant="tiny" weight="bold" color="#C2410C">
+                        {tag}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
 
               {order.review.feedbackMessage ? (
                 <View style={styles.reviewQuoteRow}>
@@ -302,7 +343,7 @@ export default function OrderDetailsScreen() {
             </View>
           ) : (
             <AppText variant="caption" color={colors.muted} style={{ marginTop: 4 }}>
-              Help Rohan and the culinary team by sharing your rating and feedback.
+              Help {order.riderName || 'your rider'} and the culinary team by sharing your rating and feedback.
             </AppText>
           )}
         </View>

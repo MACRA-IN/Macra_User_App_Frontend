@@ -20,23 +20,30 @@ export default function DeliveryUnavailableScreen() {
   const params = useLocalSearchParams();
 
   const isTemporarilyBusy = params.scenario === 'TEMPORARILY_UNAVAILABLE';
+  const isCheckFailed = params.scenario === 'CHECK_FAILED';
+  const isClosed = params.reason === 'KITCHEN_CLOSED';
   const area = params.area || 'your area';
   const title =
     params.title ||
-    (isTemporarilyBusy
-      ? 'Kitchens Currently at Peak Capacity'
-      : `Delivery Unavailable in ${area}`);
-  const message =
+    (isCheckFailed
+      ? 'Could not check your location'
+      : isTemporarilyBusy
+        ? (isClosed ? 'Kitchen Closed Right Now' : 'Kitchens Currently at Peak Capacity')
+        : `Delivery Unavailable in ${area}`);
+  const baseMessage =
     params.message ||
-    (isTemporarilyBusy
-      ? 'Macra kitchens servicing this zone are temporarily at maximum cooking capacity to preserve meal quality. Please check back in a few minutes.'
-      : "Macra doesn't deliver to this neighbourhood yet. We are actively expanding across Hyderabad.");
+    (isCheckFailed
+      ? 'We could not verify delivery for this location right now. Please try again.'
+      : isTemporarilyBusy
+        ? 'The Macra kitchen for this area is not taking orders right now. Please check back shortly.'
+        : "Macra doesn't deliver to this neighbourhood yet. Tell us and we'll prioritise it as we expand.");
+  const message = baseMessage; // opening time, when known, is shown in the card below
 
   const handleRetry = () => {
     router.replace({
       pathname: '/location-checking',
       params: {
-        area,
+        area: params.area || '',
         lat: params.lat,
         lng: params.lng,
       },
@@ -46,7 +53,7 @@ export default function DeliveryUnavailableScreen() {
   const handleRequestStore = () => {
     router.push({
       pathname: '/location-request',
-      params: { area, city: 'Hyderabad' },
+      params: { area: params.area || '', lat: params.lat || '', lng: params.lng || '' },
     });
   };
 
@@ -61,10 +68,10 @@ export default function DeliveryUnavailableScreen() {
       contentContainerStyle={styles.container}
       footer={
         <View style={styles.footer}>
-          {isTemporarilyBusy ? (
+          {isTemporarilyBusy || isCheckFailed ? (
             <View style={styles.actionCol}>
               <PrimaryButton
-                title="Retry Checking Capacity"
+                title={isCheckFailed ? "Try Again" : "Check Again"}
                 onPress={handleRetry}
                 size="large"
                 style={styles.primaryBtn}
@@ -117,59 +124,30 @@ export default function DeliveryUnavailableScreen() {
         {message}
       </AppText>
 
-      {/* Contextual Card */}
-      {isTemporarilyBusy ? (
+      {/* Contextual Card (only facts the server returned; no invented ETAs or hub lists) */}
+      {isCheckFailed ? null : isTemporarilyBusy ? (
         <View style={styles.statusCardBusy}>
           <View style={styles.statusHeaderRow}>
             <AppIcon name="clock" size={16} color="#92400E" />
             <AppText variant="body" weight="bold" color="#92400E" style={styles.statusHeaderText}>
-              Peak Kitchen Cooking Load
+              {isClosed ? 'Kitchen closed' : 'Ordering paused'}
             </AppText>
           </View>
           <AppText variant="caption" color={colors.textPrimary} style={styles.statusCardBody}>
-            Macra chefs cook each meal fresh. To guarantee food safety and hot delivery, kitchens
-            pause incoming tickets when maximum cooking slots are reached.
+            Your address is inside our delivery area. The kitchen is not taking new orders right now.
           </AppText>
-          <View style={styles.etaPill}>
-            <AppText variant="tiny" weight="bold" color="#92400E">
-              Estimated next slot opening: ~10-15 mins
-            </AppText>
-          </View>
+          {params.opensAt ? (
+            <View style={styles.etaPill}>
+              <AppText variant="tiny" weight="bold" color="#92400E">
+                Opens at {params.opensAt}
+              </AppText>
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={styles.statusCardUncovered}>
-          <AppText variant="caption" weight="heavy" color={colors.primary} style={styles.coverageTitle}>
-            ACTIVE HYDERABAD LAUNCH HUBS:
-          </AppText>
-          <View style={styles.hubGrid}>
-            <View style={styles.hubChip}>
-              <AppIcon name="map-pin" size={12} color={colors.accent} />
-              <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-                Madhapur Hub
-              </AppText>
-            </View>
-            <View style={styles.hubChip}>
-              <AppIcon name="map-pin" size={12} color={colors.accent} />
-              <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-                Jubilee Hills Hub
-              </AppText>
-            </View>
-            <View style={styles.hubChip}>
-              <AppIcon name="map-pin" size={12} color={colors.accent} />
-              <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-                Gachibowli Hub
-              </AppText>
-            </View>
-            <View style={styles.hubChip}>
-              <AppIcon name="map-pin" size={12} color={colors.accent} />
-              <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-                Banjara Hills Zone
-              </AppText>
-            </View>
-          </View>
-
           <AppText variant="tiny" color={colors.textMuted} style={styles.expansionNotice}>
-            Help us prioritize our next hub! Vote for your locality and we'll notify you when we open.
+            Help us prioritise our next kitchen: request your locality and we'll notify you when we open.
           </AppText>
         </View>
       )}

@@ -41,34 +41,85 @@ const flattenEnvelope = (body) => {
   if (!body || typeof body !== 'object' || !('success' in body) || !('data' in body)) return body;
   const payload = body.data;
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return body;
-  return { ...payload, success: body.success, message: body.message, data: payload };
+  // A payload's own message (e.g. "Macra does not deliver here yet.") wins over the envelope's
+  // generic "OK"; otherwise screens would show "OK" as an error.
+  const message = typeof payload.message === 'string' && payload.message ? payload.message : body.message;
+  return { ...payload, success: body.success, message, envelopeMessage: body.message, data: payload };
 };
 
-// Response Interceptor: Standardize error payloads
+// ---------------------------------------------------------------- token refresh
+// Access tokens live 15 minutes. On a 401 we refresh once (refresh tokens are single-use and rotate, so
+// concurrent 401s share one in-flight refresh) and replay the request. Only a rejected refresh signs out.
+let refreshInFlight = null;
+
+function refreshAccessToken() {
+  if (refreshInFlight) return refreshInFlight;
+  const { refreshToken } = useCustomerStore.getState();
+  if (!refreshToken) return Promise.reject(new Error('NO_REFRESH_TOKEN'));
+  refreshInFlight = axios
+    .post(`${ENV.apiUrl}/users/auth/refresh`, { refreshToken }, { timeout: ENV.timeoutMs })
+    .then((response) => {
+      const body = response.data?.data && typeof response.data.data === 'object' ? response.data.data : response.data;
+      if (!body?.accessToken || !body?.refreshToken) throw new Error('REFRESH_RESPONSE_INVALID');
+      useCustomerStore.getState().setTokens(body.accessToken, body.refreshToken);
+      return body.accessToken;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+const isAuthEndpoint = (url = '') => /\/users\/auth\/(otp|refresh)/.test(url);
+
+function formatError(error) {
+  return {
+    message:
+      error.response?.data?.error?.message ||
+      error.response?.data?.message ||
+      // The user service returns { error: "text" } for validation failures.
+      (typeof error.response?.data?.error === 'string' ? error.response.data.error : null) ||
+      (error.code === 'ECONNABORTED' ? 'The request timed out. Check your connection and try again.' : null) ||
+      (!error.response ? 'Unable to reach Macra. Check your internet connection.' : null) ||
+      error.message ||
+      'An unexpected error occurred while communicating with Macra servers.',
+    // 0 = no response (offline / timeout): screens show a retry state instead of a server error.
+    statusCode: error.response?.status ?? 0,
+    code: error.response?.data?.error?.code || error.response?.data?.code || (error.response ? 'SERVER_ERROR' : 'NETWORK_ERROR'),
+    details: error.response?.data?.error?.details,
+    isNetworkError: !error.response,
+    rawError: error,
+  };
+}
+
+// Response Interceptor: unwrap envelopes, refresh expired tokens, standardize error payloads
 apiClient.interceptors.response.use(
   (response) => flattenEnvelope(response.data),
-  (error) => {
-    const formattedError = {
-      message:
-        error.response?.data?.error?.message ||
-        error.response?.data?.message ||
-        error.message ||
-        'An unexpected error occurred while communicating with Macra servers.',
-      statusCode: error.response?.status || 500,
-      code: error.response?.data?.error?.code || error.response?.data?.code || 'NETWORK_OR_SERVER_ERROR',
-      details: error.response?.data?.error?.details,
-      rawError: error,
-    };
+  async (error) => {
+    const original = error.config || {};
+    const status = error.response?.status;
+    const { isAuthenticated, refreshToken } = useCustomerStore.getState();
 
-    if (formattedError.statusCode === 401) {
-      // Auto logout on token expiration only if an authenticated session existed
-      const { isAuthenticated, authToken } = useCustomerStore.getState();
-      if (isAuthenticated || authToken) {
-        useCustomerStore.getState().logout();
+    if (status === 401 && isAuthenticated && refreshToken && !original._retried && !isAuthEndpoint(original.url)) {
+      original._retried = true;
+      try {
+        const token = await refreshAccessToken();
+        original.headers = { ...(original.headers || {}), Authorization: `Bearer ${token}` };
+        return apiClient(original);
+      } catch (refreshError) {
+        // Only an explicit rejection of the refresh token ends the session; a network blip does not.
+        const refreshStatus = refreshError?.response?.status;
+        if (refreshStatus === 401 || refreshStatus === 403 || refreshError?.message === 'REFRESH_RESPONSE_INVALID') {
+          useCustomerStore.getState().logout();
+        }
+        return Promise.reject(formatError(error));
       }
     }
 
-    return Promise.reject(formattedError);
+    if (status === 401 && isAuthenticated && !refreshToken) {
+      useCustomerStore.getState().logout();
+    }
+    return Promise.reject(formatError(error));
   }
 );
 

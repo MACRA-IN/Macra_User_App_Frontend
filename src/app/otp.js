@@ -20,9 +20,11 @@ import {
   Image,
   Animated,
   KeyboardAvoidingView,
+  Keyboard,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import colors from '../theme/colors';
@@ -38,6 +40,7 @@ import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import kitchenRepository from '../repositories/kitchenRepository';
 import networkService from '../services/network/networkService';
+import { syncAccountData } from '../services/session/accountSync';
 
 // The user service issues 4-digit codes (macra-userserver/src/modules/auth/otp.js).
 const OTP_LENGTH = 4;
@@ -47,13 +50,21 @@ const OTP_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
 export default function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const phone = params.phone || '9876543210';
+  const phone = typeof params.phone === 'string' ? params.phone : '';
 
+  // Opened without a phone number (deep link, web refresh): start sign-in again.
+  useEffect(() => {
+    if (!phone) router.replace('/login');
+  }, [phone, router]);
+
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef(null);
   const { width, height } = useWindowDimensions();
   const isMobileViewport = width <= 480;
 
-  const [otpDigits, setOtpDigits] = useState(() => Array(OTP_LENGTH).fill(''));
-  const [activeInputIndex, setActiveInputIndex] = useState(0);
+  const [otpCode, setOtpCode] = useState('');
+  const [inputFocused, setInputFocused] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_TIMEOUT_SECONDS);
@@ -61,14 +72,24 @@ export default function OtpScreen() {
 
   const slideAnim = useRef(new Animated.Value(40)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const inputRefs = useRef([]);
+  const otpInputRef = useRef(null);
+  const verifyingRef = useRef(false);
+  const lastAutoSubmittedRef = useRef('');
 
-  // Auto-read SMS hook / listener placeholder for Android (SMS Retriever API)
-  // Ready to receive OTP from approved DLT template
   useEffect(() => {
-    if (Platform.OS === 'android') {
-      console.log('[OTP] Android SMS Retriever listener registered for approved DLT template.');
-    }
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = () => {
+      setKeyboardVisible(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd?.({ animated: true }), 80);
+    };
+    const onHide = () => setKeyboardVisible(false);
+    const subShow = Keyboard.addListener(showEvent, onShow);
+    const subHide = Keyboard.addListener(hideEvent, onHide);
+    return () => {
+      subShow?.remove?.();
+      subHide?.remove?.();
+    };
   }, []);
   const setCustomer = useCustomerStore((state) => state.setCustomer);
   const setSelectedLocation = useCustomerStore((state) => state.setSelectedLocation);
@@ -108,39 +129,25 @@ export default function OtpScreen() {
     };
   }, [secondsRemaining]);
 
-  // Handle typing inside individual OTP cell
-  const handleDigitChange = (text, index) => {
+  // Handle complete OTP string (manual entry, paste, and OS SMS autofill with leading zeroes preserved)
+  const handleOtpChange = (text) => {
     setError('');
-    const cleanText = text.replace(/\D/g, '');
-
-    // Case 1: user pasted complete OTP
-    if (cleanText.length >= OTP_LENGTH) {
-      const newDigits = cleanText.slice(0, OTP_LENGTH).split('');
-      setOtpDigits(newDigits);
-      inputRefs.current[OTP_LENGTH - 1]?.focus();
+    const cleanText = String(text || '').replace(/\D/g, '').slice(0, OTP_LENGTH);
+    setOtpCode(cleanText);
+    if (cleanText.length < OTP_LENGTH) {
+      lastAutoSubmittedRef.current = '';
       return;
     }
-
-    const updatedDigits = [...otpDigits];
-    updatedDigits[index] = cleanText.slice(-1);
-    setOtpDigits(updatedDigits);
-
-    // Auto-advance cursor to next cell if digit entered
-    if (cleanText.length > 0 && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
+    if (cleanText.length === OTP_LENGTH && cleanText !== lastAutoSubmittedRef.current && !verifyingRef.current) {
+      lastAutoSubmittedRef.current = cleanText;
+      handleVerify(cleanText);
     }
   };
 
-  // Handle backspace navigation between cells
-  const handleKeyPress = (e, index) => {
-    if (e.nativeEvent.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleVerify = async () => {
+  const handleVerify = async (codeOverride) => {
+    if (verifyingRef.current || loading) return;
     setError('');
-    const enteredCode = otpDigits.join('');
+    const enteredCode = typeof codeOverride === 'string' ? codeOverride : otpCode;
 
     if (enteredCode.length < OTP_LENGTH) {
       setError(`Please enter the full ${OTP_LENGTH}-digit verification code.`);
@@ -152,6 +159,7 @@ export default function OtpScreen() {
       return;
     }
 
+    verifyingRef.current = true;
     try {
       setLoading(true);
       const res = await authRepository.verifyOtp(phone, enteredCode);
@@ -159,14 +167,14 @@ export default function OtpScreen() {
       if (res.success && res.customer) {
         const enrichedCustomer = {
           ...res.customer,
-          name: params.name || res.customer.name || 'Member',
-          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : res.customer.firstName || 'Member'),
+          name: params.name || res.customer.name || '',
+          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : res.customer.firstName || ''),
           lastName: params.lastName || res.customer.lastName || '',
           email: params.email || res.customer.email || '',
           gender: params.gender || null,
         };
-        // Store the session first: saving sign-up details below needs the token.
-        setCustomer(enrichedCustomer, res.token);
+        // Store the session first (persisted securely): saving sign-up details below needs the token.
+        setCustomer(enrichedCustomer, res.token, res.refreshToken || null);
 
         if (params.name || params.email) {
           try {
@@ -177,19 +185,21 @@ export default function OtpScreen() {
           }
         }
 
+        // New number verified from the sign-in screen: collect the profile next, without a second OTP.
+        if (res.isNewUser && !params.name) {
+          router.replace({ pathname: '/register', params: { verified: '1', redirect: params.redirect || '' } });
+          return;
+        }
+
+        // Returning customer: their saved addresses and default address come from the backend.
+        const { defaultAddress: defaultAddr } = await syncAccountData({ applyDefaultAddress: false });
+
         if (params.redirect) {
           router.replace(params.redirect);
           return;
         }
 
-        // Step 1: Check if returning user with saved default address
-        let defaultAddr = null;
-        try {
-          const storeAddrs = useCustomerStore.getState().savedAddresses || [];
-          defaultAddr = storeAddrs.find((a) => a.isDefault);
-        } catch (_) {}
-
-        if (defaultAddr) {
+        if (defaultAddr && defaultAddr.latitude != null) {
           useLocationStore.getState().setDeliveryFromSaved(defaultAddr);
           useCustomerStore.getState().setSelectedAddress(defaultAddr);
           router.replace('/home');
@@ -220,16 +230,16 @@ export default function OtpScreen() {
               .reverseGeocodeWithCache(liveFix.latitude, liveFix.longitude);
           }
 
-          const area = addressInfo?.area || 'Hyderabad';
+          const area = addressInfo?.area || addressInfo?.city || 'Current location';
           const formattedAddress =
-            addressInfo?.formattedAddress || `${area}, Hyderabad`;
+            addressInfo?.formattedAddress || [addressInfo?.area, addressInfo?.city].filter(Boolean).join(', ') || 'Current location';
 
           useLocationStore.getState().setDeliveryLocation({
             id: 'loc_gps_' + Date.now(),
             source: 'device',
             label: 'Current Location',
             area,
-            city: addressInfo?.city || 'Hyderabad',
+            city: addressInfo?.city || '',
             pincode: addressInfo?.pincode || '',
             street: addressInfo?.street || '',
             addressLine: formattedAddress,
@@ -249,6 +259,7 @@ export default function OtpScreen() {
     } catch (err) {
       setError(err.message || 'Verification failed. Please retry.');
     } finally {
+      verifyingRef.current = false;
       setLoading(false);
     }
   };
@@ -257,6 +268,8 @@ export default function OtpScreen() {
     if (!canResend) return;
     try {
       setError('');
+      setOtpCode('');
+      lastAutoSubmittedRef.current = '';
       setCanResend(false);
       setSecondsRemaining(RESEND_TIMEOUT_SECONDS);
       await authRepository.requestOtp(phone);
@@ -287,6 +300,7 @@ export default function OtpScreen() {
         style={styles.keyboardContainer}
       >
         <ScrollView
+          ref={scrollRef}
           style={styles.rootScroll}
           contentContainerStyle={[
             styles.rootScrollContent,
@@ -303,7 +317,12 @@ export default function OtpScreen() {
             ]}
           >
             {/* Top Bar with Back Button and Brand */}
-            <View style={styles.topBar}>
+            <View
+              style={[
+                styles.topBar,
+                isMobileViewport && { paddingTop: Math.max(insets.top + 6, Platform.OS === 'ios' ? 46 : 16) },
+              ]}
+            >
               <Pressable
                 onPress={handleBack}
                 style={({ pressed }) => [
@@ -339,21 +358,26 @@ export default function OtpScreen() {
             <View style={{ width: 60 }} />
           </View>
 
-          {/* Upper Lifestyle Image Area */}
-          <View style={styles.upperImageContainer}>
-            <View style={styles.imageCard}>
-              <Image
-                source={OTP_HERO_IMAGE}
-                style={styles.image}
-                resizeMode="cover"
-              />
+          {/* Upper Lifestyle Image Area (collapses on compact viewports when keyboard opens) */}
+          {!(keyboardVisible && isMobileViewport && height < 820) && (
+            <View style={[styles.upperImageContainer, keyboardVisible && isMobileViewport && styles.upperImageCompact]}>
+              <View style={[styles.imageCard, keyboardVisible && isMobileViewport && styles.imageCardCompact]}>
+                <Image
+                  source={OTP_HERO_IMAGE}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Animated Verification Bottom Sheet pinned to Footer Side */}
           <Animated.View
             style={[
               styles.footerSheet,
+              isMobileViewport && {
+                paddingBottom: keyboardVisible ? 18 : Math.max(insets.bottom + 16, 28),
+              },
               {
                 opacity: fadeAnim,
                 transform: [{ translateY: slideAnim }],
@@ -387,39 +411,63 @@ export default function OtpScreen() {
                     </Pressable>
                   </View>
 
-                  {/* 6 Individual Digit Input Boxes */}
-                  <View style={styles.boxesContainer}>
-                    {otpDigits.map((digit, index) => {
-                      const isFocused = activeInputIndex === index;
-                      const hasValue = digit.length > 0;
+                  {/* Single logical TextInput controlling visual OTP boxes (preserves SMS autofill + leading zeroes) */}
+                  <Pressable
+                    onPress={() => otpInputRef.current?.focus?.()}
+                    style={styles.otpCompositeWrap}
+                    accessibilityLabel="Enter verification code"
+                  >
+                    <TextInput
+                      ref={otpInputRef}
+                      value={otpCode}
+                      onChangeText={handleOtpChange}
+                      onFocus={() => setInputFocused(true)}
+                      onBlur={() => setInputFocused(false)}
+                      keyboardType="number-pad"
+                      maxLength={OTP_LENGTH}
+                      textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
+                      autoComplete={
+                        Platform.OS === 'android'
+                          ? 'sms-otp'
+                          : Platform.OS === 'web'
+                          ? 'one-time-code'
+                          : undefined
+                      }
+                      editable={!loading}
+                      caretHidden
+                      autoFocus={Platform.OS === 'web'}
+                      style={styles.hiddenLogicalOtpInput}
+                    />
+                    <View style={styles.boxesContainer} pointerEvents="none">
+                      {Array.from({ length: OTP_LENGTH }).map((_, index) => {
+                        const digit = otpCode[index] || '';
+                        const activeIdx = Math.min(otpCode.length, OTP_LENGTH - 1);
+                        const isFocused = inputFocused && (index === otpCode.length || (otpCode.length === OTP_LENGTH && index === activeIdx));
+                        const hasValue = digit.length > 0;
 
-                      return (
-                        <View
-                          key={index}
-                          style={[
-                            styles.otpBox,
-                            isFocused && styles.otpBoxFocused,
-                            hasValue && styles.otpBoxFilled,
-                            Boolean(error) && styles.otpBoxError,
-                          ]}
-                        >
-                          <TextInput
-                            ref={(ref) => (inputRefs.current[index] = ref)}
-                            value={digit}
-                            onChangeText={(text) => handleDigitChange(text, index)}
-                            onKeyPress={(e) => handleKeyPress(e, index)}
-                            onFocus={() => setActiveInputIndex(index)}
-                            keyboardType="number-pad"
-                            maxLength={1}
-                            selectTextOnFocus
-                            style={styles.otpInputText}
-                            textAlign="center"
-                            autoFocus={index === 0 && Platform.OS === 'web'}
-                          />
-                        </View>
-                      );
-                    })}
-                  </View>
+                        return (
+                          <View
+                            key={index}
+                            style={[
+                              styles.otpBox,
+                              isFocused && styles.otpBoxFocused,
+                              hasValue && styles.otpBoxFilled,
+                              Boolean(error) && styles.otpBoxError,
+                            ]}
+                          >
+                            <AppText
+                              variant="title1"
+                              weight="heavy"
+                              color={hasValue ? colors.primary : '#CBD5E1'}
+                              style={styles.otpDigitLabel}
+                            >
+                              {hasValue ? digit : '•'}
+                            </AppText>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </Pressable>
 
                   {/* Error Feedback */}
                   {error ? (
@@ -451,15 +499,15 @@ export default function OtpScreen() {
 
                   {/* Primary Verify Button */}
                   <Pressable
-                    onPress={handleVerify}
-                    disabled={loading || otpDigits.join('').length < OTP_LENGTH}
+                    onPress={() => handleVerify()}
+                    disabled={loading || otpCode.length < OTP_LENGTH}
                     style={({ pressed }) => [
                       styles.verifyBtn,
-                      otpDigits.join('').length === OTP_LENGTH
+                      otpCode.length === OTP_LENGTH
                         ? styles.verifyBtnActive
                         : styles.verifyBtnDisabled,
                       pressed &&
-                        otpDigits.join('').length === OTP_LENGTH && {
+                        otpCode.length === OTP_LENGTH && {
                           opacity: 0.9,
                           transform: [{ scale: 0.98 }],
                         },
@@ -555,6 +603,10 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     justifyContent: 'center',
   },
+  upperImageCompact: {
+    flex: 0,
+    paddingVertical: 6,
+  },
   imageCard: {
     width: '100%',
     height: 180,
@@ -564,6 +616,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#EDE8DE',
     ...shadows.subtle,
+  },
+  imageCardCompact: {
+    height: 96,
+    minHeight: 96,
   },
   image: {
     width: '100%',
@@ -608,11 +664,30 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 4,
   },
+  otpCompositeWrap: {
+    position: 'relative',
+    width: '100%',
+    marginBottom: 10,
+  },
+  hiddenLogicalOtpInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.02,
+    fontSize: 22,
+    zIndex: 2,
+  },
   boxesContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    gap: 6,
+    gap: 10,
+  },
+  otpDigitLabel: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: typography.headingFontFamily,
   },
   otpBox: {
     flex: 1,
@@ -646,6 +721,7 @@ const styles = StyleSheet.create({
     height: '100%',
     textAlign: 'center',
     fontFamily: typography.headingFontFamily,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   errorBanner: {
     flexDirection: 'row',

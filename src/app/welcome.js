@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing, typography, shadows } from '../theme';
 import { AppText } from '../components';
 import useCustomerStore from '../store/useCustomerStore';
@@ -38,7 +39,7 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="dark" translucent={false} backgroundColor={colors.canvas} />
 
       <ScrollView
@@ -156,7 +157,7 @@ export default function WelcomeScreen() {
           </Pressable>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 54 : 20,
+    paddingTop: 12,
     paddingHorizontal: 24,
     paddingBottom: 8,
   },

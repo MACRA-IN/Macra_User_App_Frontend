@@ -76,7 +76,7 @@ export default function DesktopHeader({ maxWidth = 1280 }) {
                 <AppIcon name="chevron-down" size={13} color={colors.textSecondary} />
               </View>
               <AppText variant="tiny" color={colors.accent} weight="bold" numberOfLines={1}>
-                {assignedKitchen?.hubName || 'Madhapur Hub'}
+                {assignedKitchen?.hubName || assignedKitchen?.name || 'Set location'}
               </AppText>
             </View>
           </Pressable>

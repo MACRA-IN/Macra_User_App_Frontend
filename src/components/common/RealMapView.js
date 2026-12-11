@@ -12,6 +12,7 @@
  */
 
 import React, { useRef, useEffect, useState } from 'react';
+import ENV from '../../config/env';
 import { View, StyleSheet, Platform, Pressable, ActivityIndicator, Animated } from 'react-native';
 import colors from '../../theme/colors';
 import AppIcon from './AppIcon';
@@ -28,8 +29,8 @@ if (Platform.OS !== 'web') {
 }
 
 export default function RealMapView({
-  latitude = 17.4483,
-  longitude = 78.3915,
+  latitude = ENV.defaultMapCenter.latitude,
+  longitude = ENV.defaultMapCenter.longitude,
   zoom = 18.5,
   userGps = null,
   zones = [],

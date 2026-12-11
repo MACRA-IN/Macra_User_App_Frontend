@@ -1,15 +1,16 @@
 /**
  * Payment Repository
- * Online payments via backend payment endpoints (UPI, Cards, NetBanking, Wallets).
- * Cash on Delivery (COD) is strictly unsupported.
+ * Launch payment method is Cash on Delivery, placed through POST /orders (see payment-select).
+ * These online-payment helpers are kept for when ONLINE_PAYMENTS_ENABLED is turned on server-side;
+ * no screen uses them while online payment is disabled.
  */
 
 import paymentService from '../services/api/paymentService';
 import orderService from '../services/api/orderService';
 
 export const paymentRepository = {
-  createPaymentIntent: async (orderId, amount) => {
-    return paymentService.createPaymentIntent(orderId, amount);
+  createPaymentIntent: async (orderId) => {
+    return paymentService.createPaymentIntent(orderId);
   },
 
   processOnlinePayment: async (paymentDetails) => {

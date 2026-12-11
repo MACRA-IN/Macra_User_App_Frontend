@@ -89,7 +89,7 @@ export const locationRepository = {
           address: {
             area: a.area || a.locality || a.suburb || '',
             street: a.street || a.road || '',
-            city: a.city || 'Hyderabad',
+            city: a.city || '',
             pincode: a.pincode || a.postalCode || '',
             latitude,
             longitude,
@@ -109,7 +109,7 @@ export const locationRepository = {
         address: {
           area: a.area || '',
           street: a.street || '',
-          city: a.city || 'Hyderabad',
+          city: a.city || '',
           pincode: a.pincode || '',
           latitude,
           longitude,
@@ -154,7 +154,9 @@ export const locationRepository = {
     try {
       const res = await promotionsService.submitExpansionRequest({
         pincode: requestData.pincode,
-        locality: [requestData.area, requestData.city].filter(Boolean).join(', ') || requestData.pincode,
+        locality: requestData.area || requestData.pincode,
+        city: requestData.city || null,
+        state: requestData.state || null,
         addressLine: requestData.addressLine || null,
         latitude: requestData.latitude ?? null,
         longitude: requestData.longitude ?? null,

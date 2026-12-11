@@ -182,7 +182,7 @@ export default function ProfileEditScreen() {
           </View>
           <View style={styles.readOnlyField}>
             <AppText variant="body" weight="medium" color={colors.textSecondary}>
-              {customer?.phone || '+91 98765 43210'}
+              {customer?.phone || 'Not linked'}
             </AppText>
           </View>
           <AppText variant="caption" color={colors.textMuted} style={styles.readOnlyHint}>

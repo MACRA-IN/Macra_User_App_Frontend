@@ -104,7 +104,7 @@ export default function CategoriesScreen() {
         <AppText variant="tiny" color={colors.textMuted}>
           Serving live from{' '}
           <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Madhapur Hub'}
+            {assignedKitchen?.name || 'Macra kitchen'}
           </AppText>
         </AppText>
       </View>

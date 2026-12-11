@@ -27,6 +27,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppIcon } from '../components';
 import { typography } from '../theme';
 import { isReducedMotion, animeEasings } from '../theme/motion';
@@ -49,6 +50,7 @@ if (Platform.OS !== 'web') {
 
 export default function SplashScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const isAuthenticated = useCustomerStore((state) => state.isAuthenticated);
   const isGuest = useCustomerStore((state) => state.customer?.isGuest);
 
@@ -79,14 +81,26 @@ export default function SplashScreen() {
       duration: 350,
       easing: animeEasings.outExpo,
       useNativeDriver: Platform.OS !== 'web',
-    }).start(() => {
+    }).start(async () => {
+      // Wait (briefly) for the saved session so a signed-in customer is not sent to login.
+      const customerStore = useCustomerStore.getState();
+      if (!customerStore.sessionRestored) {
+        try {
+          await Promise.race([
+            customerStore.restoreSession(),
+            new Promise((resolve) => setTimeout(resolve, 3000)),
+          ]);
+        } catch (_) {}
+      }
+      const { isAuthenticated: signedIn, customer } = useCustomerStore.getState();
+      const isGuestNow = Boolean(customer?.isGuest);
       try {
         const locationState = useLocationStore.getState();
         const isPermissionGranted =
           locationState.permissionStatus === 'granted' || locationState.hasCompletedGate;
 
         if (isPermissionGranted) {
-          if (isAuthenticated || isGuest) {
+          if (signedIn || isGuestNow) {
             router.replace('/home');
           } else {
             router.replace('/login');
@@ -203,8 +217,8 @@ export default function SplashScreen() {
       }
     }
 
-    // Auto-transition timer (3.4s allows complete animation cycle while keeping app fast)
-    const transitionDelay = Platform.OS === 'web' ? 3400 : 3600;
+    // Auto-transition timer (short splash pause so startup feels responsive)
+    const transitionDelay = Platform.OS === 'web' ? 1000 : 1400;
     const timer = setTimeout(() => {
       if (isMounted) {
         navigateNext.current();
@@ -263,7 +277,13 @@ export default function SplashScreen() {
         </View>
 
         {/* Footer Container: pinned at bottom, waves land seamlessly right on top of footerRule */}
-        <View style={styles.footerContainer} pointerEvents="none">
+        <View
+          style={[
+            styles.footerContainer,
+            { paddingBottom: Math.max(insets.bottom + 12, Platform.OS === 'ios' ? 36 : 24) },
+          ]}
+          pointerEvents="none"
+        >
           <View style={styles.footerRule} />
           <AppText style={styles.bottomTagline}>Fresh meals. Everyday nourishment.</AppText>
         </View>

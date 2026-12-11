@@ -10,7 +10,7 @@
  * - Zero clipping or offscreen buttons: fully scrollable container for desktop viewports
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -19,8 +19,11 @@ import {
   TextInput,
   Platform,
   ScrollView,
+  KeyboardAvoidingView,
+  Keyboard,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import colors from '../theme/colors';
@@ -37,16 +40,35 @@ const AUTH_HERO_IMAGE = require('../../assets/food-auth-gourmet.jpg');
 
 export default function LoginScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef(null);
   const { width } = useWindowDimensions();
   const isMobileViewport = width <= 480;
 
-  const [phone, setPhone] = useState('9876543210');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   // Start background location acquisition while user types phone number
   useEffect(() => {
     useLocationStore.getState().startBackgroundAcquisition();
+  }, []);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = () => {
+      setKeyboardVisible(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd?.({ animated: true }), 80);
+    };
+    const onHide = () => setKeyboardVisible(false);
+    const subShow = Keyboard.addListener(showEvent, onShow);
+    const subHide = Keyboard.addListener(hideEvent, onHide);
+    return () => {
+      subShow?.remove?.();
+      subHide?.remove?.();
+    };
   }, []);
 
   const handleSendOtp = async () => {
@@ -94,11 +116,18 @@ export default function LoginScreen() {
 
   const isValidPhone = phone.trim().replace(/\D/g, '').length === 10;
 
+  const isCompactHero = keyboardVisible && isMobileViewport;
+
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={0}
+    >
       <StatusBar style="light" translucent backgroundColor="transparent" />
 
       <ScrollView
+        ref={scrollRef}
         style={styles.rootScroll}
         contentContainerStyle={[
           styles.rootScrollContent,
@@ -126,9 +155,14 @@ export default function LoginScreen() {
           <View style={styles.heroOverlayGradient} />
 
           {/* Upper Section: Top Bar + Creative Clean Nutrition Slogan */}
-          <View style={styles.heroSection}>
+          <View style={[styles.heroSection, isCompactHero && styles.heroSectionCompact]}>
             {/* Top Bar: Back Action / Brand + Frosted Skip Pill */}
-            <View style={styles.topBar}>
+            <View
+              style={[
+                styles.topBar,
+                isMobileViewport && { paddingTop: Math.max(insets.top + 8, Platform.OS === 'ios' ? 48 : 20) },
+              ]}
+            >
               <Pressable
                 onPress={handleBack}
                 style={styles.backButton}
@@ -180,24 +214,33 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {/* Center Creative Clean Nutrition Slogan */}
-            <View style={styles.sloganContainer}>
-              <AppText variant="hero" weight="heavy" color="#FFE500" style={styles.sloganMain}>
-                CLEAN EATING.{'\n'}FROM OUR
-              </AppText>
-              <AppText variant="title1" weight="medium" color="#FFE500" style={styles.sloganScript}>
-                dedicated kitchen
-              </AppText>
-              <View style={styles.etaPill}>
-                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.etaPillText}>
-                  IN 24 MINS
+            {/* Center Creative Clean Nutrition Slogan (collapses cleanly while typing) */}
+            {!isCompactHero && (
+              <View style={styles.sloganContainer}>
+                <AppText variant="hero" weight="heavy" color="#FFE500" style={styles.sloganMain}>
+                  CLEAN EATING.{'\n'}FROM OUR
                 </AppText>
+                <AppText variant="title1" weight="medium" color="#FFE500" style={styles.sloganScript}>
+                  dedicated kitchen
+                </AppText>
+                <View style={styles.etaPill}>
+                  <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.etaPillText}>
+                    IN 24 MINS
+                  </AppText>
+                </View>
               </View>
-            </View>
+            )}
           </View>
 
           {/* Bottom Sheet Card: Anchored Firmly to the Footer Side */}
-          <View style={styles.bottomSheetCard}>
+          <View
+            style={[
+              styles.bottomSheetCard,
+              isMobileViewport && {
+                paddingBottom: keyboardVisible ? 18 : Math.max(insets.bottom + 16, 28),
+              },
+            ]}
+          >
             <AppText variant="title1" weight="bold" color="#111827" style={styles.sheetTitle}>
               Log in with your number
             </AppText>
@@ -214,9 +257,15 @@ export default function LoginScreen() {
                   setPhone(text.replace(/\D/g, '').slice(0, 10));
                   if (error) setError('');
                 }}
-                placeholder="98765 43210"
+                placeholder="Enter 10-digit mobile number"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="phone-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  if (isValidPhone && !loading) handleSendOtp();
+                }}
                 maxLength={10}
                 autoFocus={Platform.OS === 'web'}
                 underlineColorAndroid="transparent"
@@ -278,7 +327,7 @@ export default function LoginScreen() {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -349,11 +398,16 @@ const styles = StyleSheet.create({
   },
   heroSection: {
     flex: 1,
-    minHeight: 360,
+    minHeight: 300,
     width: '100%',
     position: 'relative',
     justifyContent: 'flex-start',
     zIndex: 1,
+  },
+  heroSectionCompact: {
+    flex: 0,
+    minHeight: 0,
+    paddingBottom: 16,
   },
   topBar: {
     flexDirection: 'row',

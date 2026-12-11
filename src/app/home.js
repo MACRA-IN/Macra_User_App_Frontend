@@ -32,6 +32,7 @@ import {
 } from '../components';
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
 import CampaignPopup from '../components/common/CampaignPopup';
+import { HomeSkeleton } from '../components/common/Skeletons';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
 import { kitchenRepository } from '../repositories/kitchenRepository';
@@ -112,30 +113,53 @@ export default function HomeScreen() {
 
   const totalCartCount = getItemCount();
   const cartSubtotal = getSubtotal();
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
 
   // Dietary filter reactivity across entire dashboard
   const displayedFeatured = isVegOnly ? featuredProducts.filter((p) => p.isVeg) : featuredProducts;
   const displayedPopular = isVegOnly ? popularProducts.filter((p) => p.isVeg) : popularProducts;
   const displayedRecommended = isVegOnly ? recommendedProducts.filter((p) => p.isVeg) : recommendedProducts;
 
-  const loadDashboardData = useCallback(async () => {
+  const refreshActiveOrder = useCallback(async () => {
+    const { isAuthenticated: authed, authToken, customer: cust } = useCustomerStore.getState();
+    if (!authed || !authToken || cust?.isGuest) {
+      setActiveOrder(null);
+      return;
+    }
+    try {
+      const ordersRes = await orderRepository.getOrderHistory();
+      if (ordersRes?.success && ordersRes.orders?.length > 0) {
+        const live = ordersRes.orders.find(
+          (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'REJECTED_KITCHEN_BUSY'
+        );
+        setActiveOrder(live || null);
+      } else {
+        setActiveOrder(null);
+      }
+    } catch {
+      // keep previous activeOrder silently on transient failure
+    }
+  }, []);
+
+  const loadDashboardData = useCallback(async (forceRefresh = false) => {
     try {
       setError(null);
-      const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
-      const canFetchOrders = Boolean(isAuthenticated && authToken && !customer?.isGuest);
-      const [catRes, featRes, popRes, recRes, ordersRes] = await Promise.all([
-        catalogueRepository.getCategories(),
-        catalogueRepository.getFeaturedProducts({ kitchenId: activeKitchenId }),
-        catalogueRepository.getPopularProducts({ kitchenId: activeKitchenId }),
-        catalogueRepository.getRecommendedProducts({ kitchenId: activeKitchenId }),
+      const { isAuthenticated: authed, authToken, customer: cust } = useCustomerStore.getState();
+      const canFetchOrders = Boolean(authed && authToken && !cust?.isGuest);
+      const [catRes, prodRes, ordersRes] = await Promise.all([
+        catalogueRepository.getCategories({ kitchenId: activeKitchenId, forceRefresh }),
+        catalogueRepository.getProducts({ kitchenId: activeKitchenId, limit: 50, forceRefresh }),
         canFetchOrders ? orderRepository.getOrderHistory() : Promise.resolve({ success: true, orders: [] }),
       ]);
 
       if (catRes.success) setCategories(catRes.categories);
-      if (featRes.success) setFeaturedProducts(featRes.products);
-      if (popRes.success) setPopularProducts(popRes.products);
-      if (recRes.success) setRecommendedProducts(recRes.products);
+      if (prodRes.success) {
+        const all = prodRes.products || [];
+        setFeaturedProducts(all.filter((p) => p.isFeatured));
+        setPopularProducts(all.filter((p) => p.isPopular));
+        const rec = all.filter((p) => !p.isFeatured && !p.isPopular);
+        setRecommendedProducts(rec.length > 0 ? rec : all);
+      }
       if (ordersRes?.success && ordersRes.orders?.length > 0) {
         const live = ordersRes.orders.find(
           (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'REJECTED_KITCHEN_BUSY'
@@ -153,19 +177,36 @@ export default function HomeScreen() {
   }, [activeKitchenId]);
 
   useEffect(() => {
-    loadDashboardData();
+    loadDashboardData(false);
   }, [loadDashboardData]);
 
-  // Re-check order status and refresh active tracking whenever returning to Home
+  // Re-check active order and refresh live kitchen ETA when returning to Home
   useFocusEffect(
     useCallback(() => {
-      loadDashboardData();
-    }, [loadDashboardData])
+      refreshActiveOrder();
+      if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
+        kitchenRepository
+          .assignKitchen(deliveryLocation)
+          .then((kRes) => {
+            if (kRes?.assignedKitchen) {
+              useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+            }
+          })
+          .catch(() => {});
+      }
+    }, [refreshActiveOrder, deliveryLocation?.latitude, deliveryLocation?.longitude])
   );
+
+  // Keep Home's floating order pill ETA live while an active order is in progress
+  useEffect(() => {
+    if (!activeOrder?.id) return undefined;
+    const timer = setInterval(refreshActiveOrder, 10000);
+    return () => clearInterval(timer);
+  }, [activeOrder?.id, refreshActiveOrder]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    loadDashboardData();
+    loadDashboardData(true);
   };
 
   const handleProductPress = (product) => {
@@ -273,27 +314,30 @@ export default function HomeScreen() {
                 </View>
 
                 <View style={styles.compactTextCol}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <View style={styles.liveDotGreen} />
                     <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1} style={styles.compactStatusText}>
                       {activeOrder.status === 'OUT_FOR_DELIVERY'
                         ? 'Out for Delivery'
                         : activeOrder.status === 'READY_FOR_PICKUP'
-                        ? 'Packed · Rider on the way'
+                        ? 'Ready · Rider arriving'
                         : activeOrder.status === 'PREPARING'
-                        ? 'Cooking Meal'
+                        ? 'Preparing Meal'
                         : activeOrder.status === 'ACCEPTED'
                         ? 'Kitchen Accepted'
                         : 'Order Confirmed'}
+                    </AppText>
+                    <AppText variant="tiny" weight="bold" color="#64748B" numberOfLines={1}>
+                      #{activeOrder.displayCode || activeOrder.id}
                     </AppText>
                   </View>
                 </View>
 
                 <View style={styles.compactEtaBadge}>
                   <AppText variant="tiny" weight="heavy" color={colors.forest} style={{ fontSize: 11 }}>
-                    {activeOrder.status === 'OUT_FOR_DELIVERY'
-                      ? '12m'
-                      : `~${activeOrder.estimatedDeliveryMinutes || 25}m`}
+                    {activeOrder.estimatedDeliveryMinutes != null
+                      ? `Track · ~${activeOrder.estimatedDeliveryMinutes}m`
+                      : 'Track Order'}
                   </AppText>
                   <AppIcon name="chevron-right" size={11} color={colors.forest} style={{ marginLeft: 2 }} />
                 </View>
@@ -416,7 +460,9 @@ export default function HomeScreen() {
                   color={isDarkSlide ? '#FFFFFF' : '#000000'}
                   style={styles.etaMinutes}
                 >
-                  {assignedKitchen?.estimatedDeliveryMinutes || 25} Mins
+                  {assignedKitchen?.estimatedDeliveryMinutes != null
+                    ? `${assignedKitchen.estimatedDeliveryMinutes} Mins`
+                    : 'Live ETA'}
                 </AppText>
               </View>
 
@@ -431,9 +477,9 @@ export default function HomeScreen() {
                   {!deliveryLocation && isAcquiring
                     ? 'Finding your location...'
                     : deliveryLocation
-                    ? `${deliveryLocation.label || 'Home'} • ${deliveryLocation.area || 'Hyderabad'}`
+                    ? `${deliveryLocation.label || 'Home'} • ${deliveryLocation.area || ''}`
                     : selectedAddress?.label
-                    ? `${selectedAddress.label} • ${selectedAddress.area || 'Hyderabad'}`
+                    ? `${selectedAddress.label} • ${selectedAddress.area || ''}`
                     : selectedLocation?.label || 'Select Delivery Location'}
                 </AppText>
                 <AppIcon
@@ -744,7 +790,7 @@ export default function HomeScreen() {
                 Popular in Hyderabad
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Frequently ordered in {assignedKitchen?.hubName || 'Madhapur'}
+                Frequently ordered in {assignedKitchen?.hubName || 'your area'}
               </AppText>
             </View>
           </View>
@@ -819,7 +865,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {loading && <LoadingIndicator style={styles.loader} />}
+      {loading && <HomeSkeleton />}
 
       {error && (
         <EmptyState
@@ -845,7 +891,7 @@ export default function HomeScreen() {
                   The Macra Menu
                 </AppText>
                 <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                  Direct from {assignedKitchen?.name || 'Madhapur Kitchen #1'}
+                  Direct from {assignedKitchen?.name || 'your Macra kitchen'}
                 </AppText>
               </View>
               <Pressable

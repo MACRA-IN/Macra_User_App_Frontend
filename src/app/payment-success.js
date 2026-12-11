@@ -18,12 +18,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { isCodOrder, paymentLabel } from '../utils/orderPayment';
 import { StatusBar } from 'expo-status-bar';
 import { colors, typography, shadows } from '../theme';
 import { animeEasings, easings } from '../theme/motion';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
-import useCartStore from '../store/useCartStore';
-import useCustomerStore from '../store/useCustomerStore';
 import orderRepository from '../repositories/orderRepository';
 
 export default function PaymentSuccessScreen() {
@@ -32,21 +32,9 @@ export default function PaymentSuccessScreen() {
   const { width } = useWindowDimensions();
   const isMobile = width <= 480;
 
-  const { customer, selectedAddress, selectedLocation, assignedKitchen } = useCustomerStore();
-  const {
-    items,
-    appliedCoupon,
-    getSubtotal,
-    getDiscountAmount,
-    getDeliveryFee,
-    getTaxes,
-    getPackagingFee,
-    getGrandTotal,
-    clearCart,
-  } = useCartStore();
-
   const [order, setOrder] = useState(null);
   const [creatingOrder, setCreatingOrder] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   // Smooth entrance animations with increased, luxurious timing
   const scaleAnim = useRef(new Animated.Value(0.25)).current;
@@ -54,9 +42,10 @@ export default function PaymentSuccessScreen() {
   const slideAnim = useRef(new Animated.Value(35)).current;
   const pulseRingAnim = useRef(new Animated.Value(1)).current;
 
-  const transactionId = params.transactionId || 'txn_macra_' + Date.now();
-  const paymentMethod = params.method || 'UPI';
-  const amount = params.amount || '0';
+  // The order was already placed by the payment step; this screen only loads it.
+  const orderId = params.orderId;
+  const amount = order?.cashToCollect ?? order?.totalAmount ?? params.amount ?? '';
+  const paidOnline = order ? !isCodOrder(order) : params.method === 'ONLINE';
 
   useEffect(() => {
     // Elegant, smooth entrance timing powered by Anime.js physics
@@ -98,70 +87,42 @@ export default function PaymentSuccessScreen() {
     );
     pulseLoop.start();
 
-    placeOrderSafely();
+    loadPlacedOrder();
 
     return () => pulseLoop.stop();
   }, []);
 
-  const placeOrderSafely = async () => {
+  const loadPlacedOrder = async () => {
+    if (!orderId) {
+      router.replace(params.fromCheckout === '1' ? '/home' : '/orders');
+      return;
+    }
     try {
       setCreatingOrder(true);
-
-      const formattedAddress =
-        selectedAddress?.formattedAddress ||
-        selectedAddress?.addressLine ||
-        selectedLocation?.addressLine ||
-        'Madhapur, Hyderabad';
-
-      const itemSnapshots = items.map((i) => ({
-        id: i.id,
-        cartItemId: i.cartItemId,
-        name: i.product.name,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice != null ? i.unitPrice : i.product.price,
-        customizations: i.customizations || [],
-      }));
-
-      const orderPayload = {
-        transactionId,
-        kitchenId: assignedKitchen?.id || 'kitchen_hyd_01',
-        kitchenName: assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)',
-        customerName: customer?.name || 'Macra Customer',
-        customerPhone: customer?.phone || '9876543210',
-        deliveryAddress: formattedAddress,
-        items: itemSnapshots,
-        subtotal: getSubtotal(),
-        discountAmount: getDiscountAmount(),
-        appliedCoupon: appliedCoupon ? appliedCoupon.code : null,
-        deliveryFee: getDeliveryFee(),
-        packagingFee: getPackagingFee(),
-        taxes: getTaxes(),
-        totalAmount: parseFloat(amount) || getGrandTotal(),
-        paymentMethod,
-        paymentStatus: 'CAPTURED',
-        estimatedDeliveryMinutes: assignedKitchen?.estimatedDeliveryMinutes || 25,
-      };
-
-      const res = await orderRepository.createOrder(orderPayload);
-      if (res.success) {
+      const res = await orderRepository.getOrderById(orderId);
+      if (res?.order) {
         setOrder(res.order);
-        clearCart();
-
-        // Increased animation enjoyment timing before transitioning automatically to tracking (2.8 seconds)
         setTimeout(() => {
           router.replace({
             pathname: '/order-tracking',
-            params: { orderId: res.order?.id },
+            params: {
+              orderId: res.order.id,
+              ...(params.fromCheckout === '1' ? { fromCheckout: '1' } : {}),
+            },
           });
         }, 2800);
+      } else {
+        setLoadError('Your order was placed. Open My Orders to track it.');
       }
+    } catch (err) {
+      setLoadError('Your order was placed. Open My Orders to track it.');
     } finally {
       setCreatingOrder(false);
     }
   };
 
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="dark" translucent={false} backgroundColor="#F7F5EF" />
 
       <View
@@ -210,7 +171,7 @@ export default function PaymentSuccessScreen() {
               color={colors.primary}
               style={styles.mainHeading}
             >
-              Order confirmed
+              Order placed
             </AppText>
             <AppText
               variant="body"
@@ -218,22 +179,30 @@ export default function PaymentSuccessScreen() {
               align="center"
               style={styles.subHeading}
             >
-              Payment of ₹{amount} verified via {paymentMethod}. Your chef is firing up the kitchen!
+              {paidOnline
+                ? `Payment received${amount !== '' ? ` (₹${amount})` : ''}. The kitchen will confirm your order shortly.`
+                : amount !== ''
+                  ? `Pay ₹${amount} in cash when your order arrives. The kitchen will confirm it shortly.`
+                  : 'Pay in cash when your order arrives. The kitchen will confirm it shortly.'}
             </AppText>
 
             {creatingOrder ? (
               <LoadingIndicator style={styles.loader} />
+            ) : loadError ? (
+              <AppText variant="caption" color="#59675E" align="center">
+                {loadError}
+              </AppText>
             ) : order ? (
               <View style={styles.ticketCard}>
                 <View style={styles.ticketTopRow}>
                   <View style={styles.badgeLive}>
                     <View style={styles.greenDot} />
                     <AppText variant="tiny" weight="bold" color={colors.primary}>
-                      Kitchen preparing ticket
+                      Waiting for kitchen
                     </AppText>
                   </View>
                   <AppText variant="caption" weight="heavy" color={colors.primary}>
-                    {order.id}
+                    {order.displayCode || order.orderCode || order.id}
                   </AppText>
                 </View>
 
@@ -251,7 +220,7 @@ export default function PaymentSuccessScreen() {
                     Estimated Arrival:
                   </AppText>
                   <AppText variant="caption" weight="bold" color={colors.primary}>
-                    ~{order.estimatedDeliveryMinutes} mins
+                    {order.estimatedDeliveryMinutes ? `~${order.estimatedDeliveryMinutes} mins` : 'Shown on tracking'}
                   </AppText>
                 </View>
 
@@ -274,10 +243,10 @@ export default function PaymentSuccessScreen() {
 
                 <View style={styles.infoRow}>
                   <AppText variant="caption" color="#59675E">
-                    Transaction Ref:
+                    Payment:
                   </AppText>
                   <AppText variant="tiny" weight="bold" color="#59675E">
-                    {order.transactionId}
+                    {paymentLabel(order) || 'Cash on Delivery'}
                   </AppText>
                 </View>
 
@@ -293,7 +262,7 @@ export default function PaymentSuccessScreen() {
           </Animated.View>
         </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

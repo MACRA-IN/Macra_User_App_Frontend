@@ -36,7 +36,8 @@ export default function RequestMacraStoreScreen() {
   const [pincode, setPincode] = useState(String(params.pincode || deliveryLocation?.pincode || ''));
   const [pincodeError, setPincodeError] = useState(null);
   const [submitError, setSubmitError] = useState(null);
-  const [city] = useState(params.city || 'Hyderabad');
+  const [city, setCity] = useState(params.city || deliveryLocation?.city || '');
+  const [stateName, setStateName] = useState(params.state || deliveryLocation?.state || '');
   const [name, setName] = useState(customer?.name || '');
   const [phone, setPhone] = useState(customer?.phone || '');
   const [email, setEmail] = useState(customer?.email || '');
@@ -73,10 +74,11 @@ export default function RequestMacraStoreScreen() {
         phone,
         email,
         area,
-        city,
+        city: city.trim(),
+        state: stateName.trim(),
         pincode: pincode.trim(),
-        latitude: deliveryLocation?.latitude ?? null,
-        longitude: deliveryLocation?.longitude ?? null,
+        latitude: params.lat ? Number(params.lat) : deliveryLocation?.latitude ?? null,
+        longitude: params.lng ? Number(params.lng) : deliveryLocation?.longitude ?? null,
         addressLine: deliveryLocation?.formattedAddress || null,
         notes,
         dietaryInterests: selectedInterests,
@@ -91,6 +93,7 @@ export default function RequestMacraStoreScreen() {
           pathname: '/location-request-success',
           params: {
             area,
+            city: city.trim(),
             phone,
           },
         });
@@ -157,6 +160,20 @@ export default function RequestMacraStoreScreen() {
           value={area}
           onChangeText={setArea}
           placeholder="e.g. Shamshabad, Kompally, Uppal"
+        />
+
+        <AppInput
+          label="City"
+          value={city}
+          onChangeText={setCity}
+          placeholder="City"
+        />
+
+        <AppInput
+          label="State"
+          value={stateName}
+          onChangeText={setStateName}
+          placeholder="State"
         />
 
         <AppInput

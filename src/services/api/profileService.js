@@ -14,10 +14,8 @@ export const profileService = {
     return apiClient.patch('/users/me', profilePayload);
   },
 
-  uploadAvatar: (formData) => {
-    return apiClient.post('/customer/profile/avatar', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+  uploadAvatar: () => {
+    return Promise.reject(new Error('Avatar upload is not supported right now'));
   },
 };
 
