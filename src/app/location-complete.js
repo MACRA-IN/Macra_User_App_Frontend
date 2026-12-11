@@ -30,11 +30,14 @@ export default function CompleteAddressScreen() {
   const params = useLocalSearchParams();
   const { setSelectedAddress, addSavedAddress, savedAddresses, customer } = useCustomerStore();
 
-  const area = params.area || 'Madhapur';
-  const street = params.street || 'Image Gardens Road';
-  const pincode = params.pincode || '500081';
-  const latitude = params.lat ? parseFloat(params.lat) : 17.4483;
-  const longitude = params.lng ? parseFloat(params.lng) : 78.3915;
+  const area = params.area || '';
+  const street = params.street || '';
+  const pincode = params.pincode || '';
+  const city = params.city || '';
+  // Coordinates come from the confirmed map pin; there is no safe default.
+  const latitude = params.lat ? parseFloat(params.lat) : NaN;
+  const longitude = params.lng ? parseFloat(params.lng) : NaN;
+  const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude);
 
   const [houseNumber, setHouseNumber] = useState('');
   const [floor, setFloor] = useState('');
@@ -49,6 +52,10 @@ export default function CompleteAddressScreen() {
   const [errors, setErrors] = useState({});
 
   const handleSubmit = async () => {
+    if (!hasCoordinates) {
+      setErrors({ general: 'We could not read the map pin for this address. Go back and confirm the pin again.' });
+      return;
+    }
     // 1. Check max 10 address limit
     const currentAddresses = savedAddresses || [];
     if (currentAddresses.length >= 10) {
@@ -82,7 +89,7 @@ export default function CompleteAddressScreen() {
 
     const formattedAddress = `${houseNumber.trim()}${floor ? ', ' + floor.trim() : ''}${
       buildingName ? ', ' + buildingName.trim() : ''
-    }${landmark ? ', Near ' + landmark.trim() : ''}, ${area}, Hyderabad - ${pincode}`;
+    }${landmark ? ', Near ' + landmark.trim() : ''}, ${[area, city].filter(Boolean).join(', ')}${pincode ? ' - ' + pincode : ''}`;
 
     const fullAddress = {
       id: `addr_${Date.now()}`,
@@ -94,7 +101,7 @@ export default function CompleteAddressScreen() {
       buildingName: buildingName.trim(),
       landmark: landmark.trim(),
       area,
-      city: 'Hyderabad',
+      city,
       pincode,
       receiverName: isOrderingForOther ? receiverName.trim() : '',
       receiverPhone: isOrderingForOther ? receiverPhone.replace(/\D/g, '') : '',
@@ -178,7 +185,7 @@ export default function CompleteAddressScreen() {
             DELIVERING TO
           </AppText>
           <AppText variant="body" weight="heavy" color={colors.primary}>
-            {area}, Hyderabad
+            {[area, city].filter(Boolean).join(', ') || 'Pinned location'}
           </AppText>
           <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
             {street} • {pincode}
@@ -309,7 +316,7 @@ export default function CompleteAddressScreen() {
                 setReceiverPhone(val);
                 if (errors.receiverPhone) setErrors({ ...errors, receiverPhone: null });
               }}
-              placeholder="e.g. 9876543210"
+              placeholder="Enter 10-digit mobile number"
               keyboardType="phone-pad"
               maxLength={10}
               error={errors.receiverPhone}

@@ -8,12 +8,13 @@
  */
 
 import { create } from 'zustand';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_BILLING_CONFIG } from '../config/billingConfig';
 import promotionsService from '../services/api/promotionsService';
 
 export const useCartStore = create((set, get) => ({
   items: [], // Array of { id: string, cartItemId: string, product: object, quantity: number, customizations: array, unitPrice: number }
-  cartKitchenId: 'kitchen_hyd_01', // Kitchen hub from which items in cart originated
+  cartKitchenId: null, // Kitchen hub from which items in cart originated
   appliedCoupon: null, // { code, type, discountValue, discountType, maxDiscount, minOrderAmount, computedDiscount, title }
   billing: DEFAULT_BILLING_CONFIG, // live fee rules from GET /pricing/config
 
@@ -67,7 +68,7 @@ export const useCartStore = create((set, get) => ({
     if (!product || !product.id) return;
 
     set((state) => {
-      const activeKitchenId = kitchenId || state.cartKitchenId || 'kitchen_hyd_01';
+      const activeKitchenId = kitchenId || state.cartKitchenId || null;
       const unitPrice =
         customizedUnitPrice != null ? customizedUnitPrice : (product.price || 0);
 
@@ -187,7 +188,28 @@ export const useCartStore = create((set, get) => ({
     });
   },
 
-  clearCart: () => set({ items: [], appliedCoupon: null }),
+  clearCart: () => set({ items: [], appliedCoupon: null, checkoutAttempt: null }),
+
+  /**
+   * Idempotency key for placing this exact basket. Retrying the same basket (e.g. after a
+   * timeout) reuses the key, so the server returns the order it already created instead of
+   * a duplicate. Any change to items, coupon, kitchen or address produces a new key.
+   */
+  checkoutAttempt: null, // { fingerprint, key }
+  getCheckoutKey: (addressId) => {
+    const { items, appliedCoupon, cartKitchenId, checkoutAttempt } = get();
+    const fingerprint = JSON.stringify([
+      cartKitchenId,
+      String(addressId ?? ''),
+      appliedCoupon?.code || null,
+      items.map((i) => [i.product?.id || i.id, i.quantity, (i.customizations || []).map((c) => c.id).sort()]),
+    ]);
+    if (checkoutAttempt?.fingerprint === fingerprint) return checkoutAttempt.key;
+    const random = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+    const key = `cod-${Date.now().toString(36)}-${random}`;
+    set({ checkoutAttempt: { fingerprint, key } });
+    return key;
+  },
 
   // Selectors / Helpers
   getItemQuantity: (productId) => {
@@ -287,3 +309,40 @@ export const useCartStore = create((set, get) => ({
 }));
 
 export default useCartStore;
+
+// ---- Persistence: the basket survives app restarts and web reloads. Only the basket is saved
+// (no prices are trusted from storage: the server recalculates everything at order placement).
+const CART_KEY = 'macra.cart.v1';
+let cartHydrated = false;
+
+export async function hydrateCart() {
+  if (cartHydrated) return;
+  try {
+    const raw = await AsyncStorage.getItem(CART_KEY);
+    const saved = raw ? JSON.parse(raw) : null;
+    // Do not overwrite items added before hydration finished.
+    if (saved && Array.isArray(saved.items) && useCartStore.getState().items.length === 0) {
+      useCartStore.setState({
+        items: saved.items.filter((i) => i && i.product && i.product.id && i.quantity > 0),
+        cartKitchenId: saved.cartKitchenId ?? null,
+        appliedCoupon: saved.appliedCoupon ?? null,
+      });
+    }
+  } catch {
+    // Corrupt or unavailable storage: start with an empty basket.
+  } finally {
+    cartHydrated = true;
+  }
+}
+
+let saveTimer = null;
+useCartStore.subscribe((state, prev) => {
+  if (!cartHydrated) return;
+  if (state.items === prev.items && state.cartKitchenId === prev.cartKitchenId && state.appliedCoupon === prev.appliedCoupon) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const { items, cartKitchenId, appliedCoupon } = useCartStore.getState();
+    AsyncStorage.setItem(CART_KEY, JSON.stringify({ items, cartKitchenId, appliedCoupon })).catch(() => {});
+  }, 150);
+});
+

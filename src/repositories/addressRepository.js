@@ -6,6 +6,14 @@
 import addressService from '../services/api/addressService';
 import useCustomerStore from '../store/useCustomerStore';
 
+const PLACEHOLDER_NAMES = new Set(['member', 'customer', 'macra member', 'macra customer']);
+
+function realPersonName(value) {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed || PLACEHOLDER_NAMES.has(trimmed.toLowerCase())) return '';
+  return trimmed;
+}
+
 function hasAuthenticatedSession() {
   const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
   return Boolean(isAuthenticated && authToken && !customer?.isGuest);
@@ -19,7 +27,7 @@ function mapApiAddress(addr) {
   return {
     id: String(addr.id),
     label: addr.label || 'Home',
-    recipientName: addr.recipientName || '',
+    recipientName: realPersonName(addr.recipientName),
     recipientPhone: addr.recipientPhone || '',
     addressLine1: line1,
     addressLine2: line2,
@@ -41,6 +49,13 @@ function mapApiAddress(addr) {
   };
 }
 
+// Server faults (5xx) and network drops get a plain message; 4xx messages explain what to fix.
+function friendlyAddressError(error, fallback) {
+  if (error?.isNetworkError) return 'No internet connection. Check your connection and try again.';
+  if (!error?.statusCode || error.statusCode >= 500) return fallback;
+  return error?.message || fallback;
+}
+
 function buildApiPayload(data, partial = false) {
   const { customer } = useCustomerStore.getState();
   const payload = {};
@@ -48,7 +63,11 @@ function buildApiPayload(data, partial = false) {
   if (data.label !== undefined) payload.label = String(data.label).trim() || 'Home';
   else if (!partial) payload.label = 'Home';
 
-  const recipientName = data.recipientName || data.receiverName || customer?.name || 'Customer';
+  const recipientName =
+    realPersonName(data.recipientName) ||
+    realPersonName(data.receiverName) ||
+    realPersonName(customer?.name) ||
+    'Customer';
   if (data.recipientName !== undefined || data.receiverName !== undefined || !partial) {
     payload.recipientName = String(recipientName).trim();
   }
@@ -131,7 +150,7 @@ export const addressRepository = {
       const created = mapApiAddress(res?.address || res?.data?.address);
       return { success: true, address: created, message: 'Address saved successfully.' };
     } catch (error) {
-      return { success: false, error: error?.message || 'Failed to save address.' };
+      return { success: false, error: friendlyAddressError(error, 'We could not save this address. Please try again.') };
     }
   },
 
@@ -144,7 +163,7 @@ export const addressRepository = {
       const updated = mapApiAddress(res?.address || res?.data?.address);
       return { success: true, address: updated, message: 'Address updated successfully.' };
     } catch (error) {
-      return { success: false, error: error?.message || 'Failed to update address.' };
+      return { success: false, error: friendlyAddressError(error, 'We could not update this address. Please try again.') };
     }
   },
 

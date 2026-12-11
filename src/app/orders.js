@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, TextInput, Platform } from 'react-native';
+import { TERMINAL_ORDER_STATUSES, orderStatusLabel, paymentLabel } from '../utils/orderPayment';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -21,8 +22,10 @@ import {
   LoadingIndicator,
   EmptyState,
 } from '../components';
+import { ListScreenSkeleton } from '../components/common/Skeletons';
 import orderRepository from '../repositories/orderRepository';
 import useCartStore from '../store/useCartStore';
+import useCustomerStore from '../store/useCustomerStore';
 
 const FILTERS = [
   { id: 'ALL', label: 'All Orders' },
@@ -77,6 +80,7 @@ const getRiderSentiment = (rating) => {
 export default function OrdersScreen() {
   const router = useRouter();
   const { addItem } = useCartStore();
+  const { isAuthenticated, authToken, customer } = useCustomerStore();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -93,24 +97,33 @@ export default function OrdersScreen() {
   const [modalFoodSubmitted, setModalFoodSubmitted] = useState(false);
   const [modalRiderSubmitted, setModalRiderSubmitted] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [modalFeedback, setModalFeedback] = useState(null);
 
   useEffect(() => {
     loadOrders();
-  }, []);
+  }, [isAuthenticated, authToken]);
 
   const loadOrders = async () => {
+    if (!isAuthenticated || !authToken || customer?.isGuest) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await orderRepository.getOrderHistory();
       if (res.success) {
         setOrders(res.orders);
       }
+    } catch {
+      setOrders([]);
     } finally {
       setLoading(false);
     }
   };
 
   const handleOpenReviewModal = (order, initialStar = 0) => {
+    setModalFeedback(null);
     setRatingModalOrder(order);
     if (order.review) {
       setModalFoodRating(order.review.foodRating || 0);
@@ -138,77 +151,81 @@ export default function OrdersScreen() {
   };
 
   const handleSubmitModalFoodReview = async () => {
-    if (!ratingModalOrder) return;
+    if (!ratingModalOrder || submittingReview) return;
     if (modalFoodRating === 0) {
-      Alert.alert('Rating Required', 'Please tap on the stars to rate your food before submitting.');
+      setModalFeedback({ type: 'error', text: 'Please tap the stars to rate your food before submitting.' });
+      if (Platform.OS !== 'web') Alert.alert('Rating Required', 'Please tap on the stars to rate your food before submitting.');
       return;
     }
     try {
       setSubmittingReview(true);
+      setModalFeedback(null);
       const reviewPayload = {
         foodRating: modalFoodRating,
         foodTags: modalFoodTags,
         feedbackMessage: modalComment,
         foodSubmitted: true,
       };
-      await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
+      const res = await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
+      const mergedReview = {
+        ...(ratingModalOrder.review || {}),
+        ...(res?.review || reviewPayload),
+        reviewedAt: res?.review?.updatedAt || new Date().toISOString(),
+      };
 
+      setRatingModalOrder((prev) => (prev ? { ...prev, review: mergedReview } : prev));
       setOrders((prev) =>
-        prev.map((o) =>
-          o.id === ratingModalOrder.id
-            ? {
-                ...o,
-                review: {
-                  ...(o.review || {}),
-                  ...reviewPayload,
-                  reviewedAt: new Date().toISOString(),
-                },
-              }
-            : o
-        )
+        prev.map((o) => (o.id === ratingModalOrder.id ? { ...o, review: mergedReview } : o))
       );
       setModalFoodSubmitted(true);
-      Alert.alert('Food Review Submitted!', `Thank you! You rated the food ${modalFoodRating} stars.`);
+      setModalFeedback({ type: 'success', text: `Food review saved (${modalFoodRating}/5 stars).` });
+      if (Platform.OS !== 'web') {
+        Alert.alert('Food Review Submitted!', `Thank you! You rated the food ${modalFoodRating} stars.`);
+      }
     } catch (e) {
-      Alert.alert('Error', 'Unable to submit review. Please try again.');
+      const msg = e?.message || 'Unable to submit review. Please try again.';
+      setModalFeedback({ type: 'error', text: msg });
+      if (Platform.OS !== 'web') Alert.alert('Error', msg);
     } finally {
       setSubmittingReview(false);
     }
   };
 
   const handleSubmitModalRiderReview = async () => {
-    if (!ratingModalOrder) return;
+    if (!ratingModalOrder || submittingReview) return;
     if (modalRiderRating === 0) {
-      Alert.alert('Rating Required', 'Please tap on the stars to rate your delivery partner before submitting.');
+      setModalFeedback({ type: 'error', text: 'Please tap the stars to rate your delivery partner before submitting.' });
+      if (Platform.OS !== 'web') Alert.alert('Rating Required', 'Please tap on the stars to rate your delivery partner before submitting.');
       return;
     }
     try {
       setSubmittingReview(true);
+      setModalFeedback(null);
       const reviewPayload = {
         riderRating: modalRiderRating,
         riderName: ratingModalOrder.riderName || undefined,
         riderSubmitted: true,
       };
-      await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
+      const res = await orderRepository.submitOrderReview(ratingModalOrder.id, reviewPayload);
+      const mergedReview = {
+        ...(ratingModalOrder.review || {}),
+        ...(res?.review || reviewPayload),
+        reviewedAt: res?.review?.updatedAt || new Date().toISOString(),
+      };
 
+      setRatingModalOrder((prev) => (prev ? { ...prev, review: mergedReview } : prev));
       setOrders((prev) =>
-        prev.map((o) =>
-          o.id === ratingModalOrder.id
-            ? {
-                ...o,
-                review: {
-                  ...(o.review || {}),
-                  ...reviewPayload,
-                  reviewedAt: new Date().toISOString(),
-                },
-              }
-            : o
-        )
+        prev.map((o) => (o.id === ratingModalOrder.id ? { ...o, review: mergedReview } : o))
       );
       setModalRiderSubmitted(true);
-      Alert.alert('Rider Rating Submitted!', `Thank you! You rated ${ratingModalOrder.riderName || 'your delivery partner'} ${modalRiderRating} stars.`);
+      setModalFeedback({ type: 'success', text: `Rider rating saved (${modalRiderRating}/5 stars).` });
+      if (Platform.OS !== 'web') {
+        Alert.alert('Rider Rating Submitted!', `Thank you! You rated ${ratingModalOrder.riderName || 'your delivery partner'} ${modalRiderRating} stars.`);
+      }
     } catch (e) {
-      Alert.alert('Error', 'Unable to submit review. Please try again.');
+      const msg = e?.message || 'Unable to submit review. Please try again.';
+      setModalFeedback({ type: 'error', text: msg });
+      if (Platform.OS !== 'web') Alert.alert('Error', msg);
     } finally {
       setSubmittingReview(false);
     }
@@ -216,7 +233,7 @@ export default function OrdersScreen() {
 
   // Identify active order if currently in progress
   const activeOrder = orders.find(
-    (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'REJECTED_KITCHEN_BUSY'
+    (o) => !TERMINAL_ORDER_STATUSES.includes(o.status) && o.status !== 'REJECTED_KITCHEN_BUSY'
   );
 
   // Past orders list
@@ -225,7 +242,7 @@ export default function OrdersScreen() {
       return o.status === 'DELIVERED';
     }
     // 'ALL' shows delivered and completed historical orders
-    return o.status === 'DELIVERED' || o.status === 'CANCELLED';
+    return TERMINAL_ORDER_STATUSES.includes(o.status);
   });
 
   const handleReorder = async (order) => {
@@ -239,7 +256,14 @@ export default function OrdersScreen() {
     }
 
     res.revalidatedItems.forEach((item) => {
-      addItem(item.product, item.customizations, item.quantity);
+      // addItem(product, quantity, kitchenId, customizations, unitPrice)
+      addItem(
+        item.product,
+        item.quantity,
+        item.kitchenId || null,
+        item.customizations?.length ? item.customizations : null,
+        item.unitPrice
+      );
     });
 
     if (res.priceChangesDetected) {
@@ -300,7 +324,7 @@ export default function OrdersScreen() {
             </View>
 
             <AppText variant="body" weight="heavy" color={colors.forest} style={{ marginTop: 2 }}>
-              {activeOrder.displayCode || activeOrder.id}
+              {activeOrder.displayCode || activeOrder.orderCode || activeOrder.id}
             </AppText>
 
             <AppText variant="caption" color={colors.muted}>
@@ -311,6 +335,7 @@ export default function OrdersScreen() {
                 : activeOrder.status === 'CONFIRMED'
                 ? 'Waiting for the kitchen to accept'
                 : 'Kitchen is freshly preparing your meal'}
+              {activeOrder.estimatedDeliveryMinutes != null ? ` · ~${activeOrder.estimatedDeliveryMinutes} mins` : ''}
             </AppText>
           </View>
 
@@ -352,7 +377,7 @@ export default function OrdersScreen() {
 
       {/* Orders List */}
       {loading ? (
-        <LoadingIndicator message="Loading your past meal orders..." />
+        <ListScreenSkeleton rows={4} />
       ) : pastOrders.length === 0 ? (
         <EmptyState
           title="No Past Orders"
@@ -373,12 +398,12 @@ export default function OrdersScreen() {
                 <View style={styles.cardHeader}>
                   <View style={styles.headerLeft}>
                     <AppText variant="body" weight="heavy" color={colors.forest}>
-                      {order.id}
+                      {order ? `#${order.displayCode || order.orderCode || order.id}` : ''}
                     </AppText>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                       <AppIcon name="zap" size={11} color={colors.terracotta} />
                       <AppText variant="caption" color={colors.muted}>
-                        {order.kitchenName || 'Madhapur Hub'}
+                        {order.kitchenName || 'Macra kitchen'}
                       </AppText>
                     </View>
                   </View>
@@ -389,7 +414,7 @@ export default function OrdersScreen() {
                       weight="heavy"
                       color={isDelivered ? colors.forest : colors.muted}
                     >
-                      {order.status.replace(/_/g, ' ')}
+                      {orderStatusLabel(order.status)}
                     </AppText>
                   </View>
                 </View>
@@ -420,7 +445,7 @@ export default function OrdersScreen() {
                     <View style={styles.detailLine}>
                       <AppText variant="caption" color={colors.muted}>Payment:</AppText>
                       <AppText variant="caption" weight="bold" color={colors.forest}>
-                        {order.paymentMethod || 'UPI'} • CAPTURED
+                        {paymentLabel(order)}
                       </AppText>
                     </View>
                   </View>
@@ -445,11 +470,11 @@ export default function OrdersScreen() {
                             <View style={styles.starBadgeContainer}>
                               <AppIcon name="star" size={14} color="#D97706" fill="#F59E0B" />
                               <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 4 }}>
-                                {order.review.overallRating || order.review.foodRating || 5}.0
+                                {order.review.overallRating ?? order.review.foodRating ?? '-'}
                               </AppText>
                             </View>
                             <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginLeft: 8 }}>
-                              Food {order.review.foodRating || 5}.0 · Rider {order.review.riderRating || 5}.0
+                              Food {order.review.foodRating ?? '-'} · Rider {order.review.riderRating ?? '-'}
                             </AppText>
                           </View>
 
@@ -596,7 +621,7 @@ export default function OrdersScreen() {
                   Rate Food & Delivery
                 </AppText>
                 <AppText variant="tiny" color="#64748B">
-                  {ratingModalOrder?.id} • {ratingModalOrder?.kitchenName || 'Madhapur Hub'}
+                  {ratingModalOrder ? `#${ratingModalOrder.displayCode || ratingModalOrder.orderCode || ratingModalOrder.id}` : ''} • {ratingModalOrder?.kitchenName || 'Macra kitchen'}
                 </AppText>
               </View>
 
@@ -610,6 +635,27 @@ export default function OrdersScreen() {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} style={styles.modalScroll}>
+              {modalFeedback ? (
+                <View
+                  style={{
+                    marginBottom: 12,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    backgroundColor: modalFeedback.type === 'error' ? '#FEF2F2' : '#ECFDF5',
+                    borderWidth: 1,
+                    borderColor: modalFeedback.type === 'error' ? '#FECACA' : '#A7F3D0',
+                  }}
+                >
+                  <AppText
+                    variant="caption"
+                    weight="bold"
+                    color={modalFeedback.type === 'error' ? '#B91C1C' : '#047857'}
+                  >
+                    {modalFeedback.text}
+                  </AppText>
+                </View>
+              ) : null}
               {/* Dishes list */}
               {ratingModalOrder?.items && (
                 <View style={styles.modalItemsBox}>

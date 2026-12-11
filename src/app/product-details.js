@@ -16,6 +16,7 @@ import {
   LoadingIndicator,
   EmptyState,
 } from '../components';
+import { ProductDetailSkeleton } from '../components/common/Skeletons';
 import catalogueRepository from '../repositories/catalogueRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
@@ -31,18 +32,20 @@ export default function ProductDetailsScreen() {
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState(false);
 
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
 
   useEffect(() => {
     if (params.id) {
       loadProduct(params.id);
+    } else {
+      setLoading(false);
     }
-  }, [params.id]);
+  }, [params.id, activeKitchenId]);
 
   const loadProduct = async (id) => {
     try {
       setLoading(true);
-      const res = await catalogueRepository.getProductById(id);
+      const res = await catalogueRepository.getProductById(id, activeKitchenId);
       if (res.success) {
         setProduct(res.product);
       }
@@ -62,16 +65,15 @@ export default function ProductDetailsScreen() {
     }
 
     addItem(product, quantity, activeKitchenId);
-    setAddedNotice(true);
-    setTimeout(() => setAddedNotice(false), 2000);
+    router.push('/cart');
   };
 
   const isFav = product ? favouriteIds.includes(product.id) : false;
 
   if (loading) {
     return (
-      <ScreenContainer safeArea contentContainerStyle={styles.centerContainer}>
-        <LoadingIndicator />
+      <ScreenContainer safeArea>
+        <ProductDetailSkeleton />
       </ScreenContainer>
     );
   }
@@ -183,7 +185,7 @@ export default function ProductDetailsScreen() {
           ) : (
             <View style={styles.soldOutFooter}>
               <AppText variant="body" weight="bold" color={colors.coral}>
-                Currently Sold Out at {assignedKitchen?.hubName || 'this Hub'}
+                Currently Sold Out at {assignedKitchen?.hubName || assignedKitchen?.name || product.availability?.kitchenName || 'this Hub'}
               </AppText>
             </View>
           )}
@@ -275,7 +277,7 @@ export default function ProductDetailsScreen() {
           <AppText variant="caption" color={colors.textSecondary}>
             Cooked fresh at{' '}
             <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-              {assignedKitchen?.name || 'Madhapur Hub'}
+              {assignedKitchen?.name || product.availability?.kitchenName || 'Macra Kitchen'}
             </AppText>
           </AppText>
         </View>
@@ -373,13 +375,22 @@ export default function ProductDetailsScreen() {
             CHEF INGREDIENTS
           </AppText>
           <View style={styles.ingredientChipsRow}>
-            {product.ingredients.map((ing) => (
-              <View key={ing} style={styles.ingChip}>
-                <AppText variant="tiny" weight="medium" color={colors.primary}>
-                  {ing}
-                </AppText>
-              </View>
-            ))}
+            {product.ingredients.map((ing, idx) => {
+              const label =
+                typeof ing === 'string'
+                  ? ing
+                  : [ing?.name, ing?.quantity ? `${ing.quantity}${ing.unit ? ` ${ing.unit}` : ''}` : '']
+                      .filter(Boolean)
+                      .join(' · ');
+              if (!label) return null;
+              return (
+                <View key={`${label}-${idx}`} style={styles.ingChip}>
+                  <AppText variant="tiny" weight="medium" color={colors.primary}>
+                    {label}
+                  </AppText>
+                </View>
+              );
+            })}
           </View>
         </View>
       )}

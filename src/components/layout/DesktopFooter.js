@@ -30,12 +30,6 @@ export default function DesktopFooter({ maxWidth = 1280 }) {
     { label: 'Food Safety Standards', route: '/support' },
   ];
 
-  const hyderabadHubs = [
-    { name: 'Madhapur Flagship Hub', code: 'HYD-01', area: 'HITEC City Phase 2' },
-    { name: 'Gachibowli Central Kitchen', code: 'HYD-02', area: 'Financial District' },
-    { name: 'Kondapur Culinary Hub', code: 'HYD-03', area: 'Botanical Garden Rd' },
-    { name: 'Jubilee Hills Station', code: 'HYD-04', area: 'Road No. 36' },
-  ];
 
   return (
     <View style={styles.footerRoot}>
@@ -103,25 +97,6 @@ export default function DesktopFooter({ maxWidth = 1280 }) {
             ))}
           </View>
 
-          {/* Column 4: Hyderabad Kitchen Hubs */}
-          <View style={styles.hubsCol}>
-            <AppText variant="caption" weight="heavy" color={colors.surface} style={styles.colHeader}>
-              HYDERABAD KITCHEN HUBS
-            </AppText>
-            {hyderabadHubs.map((hub) => (
-              <View key={hub.code} style={styles.hubItem}>
-                <AppIcon name="map-pin" size={12} color={colors.accent} />
-                <View style={styles.hubDetails}>
-                  <AppText variant="caption" weight="bold" color={colors.textLight}>
-                    {hub.name}
-                  </AppText>
-                  <AppText variant="tiny" color={colors.textMuted}>
-                    {hub.area}
-                  </AppText>
-                </View>
-              </View>
-            ))}
-          </View>
         </View>
 
         {/* Divider */}
@@ -130,7 +105,7 @@ export default function DesktopFooter({ maxWidth = 1280 }) {
         {/* Bottom Section: Disclaimer & Copyright */}
         <View style={styles.bottomRow}>
           <AppText variant="tiny" color={colors.textMuted} style={styles.disclaimerText}>
-            All food orders are prepared strictly inside proprietary Macra-owned cloud kitchens. Macra Food never aggregates 3rd-party restaurants. Pricing, GST calculations and packaging fees displayed in checkout are demo estimates.
+            All food orders are prepared strictly inside proprietary Macra-owned cloud kitchens. Macra Food never aggregates 3rd-party restaurants. Prices, GST and fees are confirmed by Macra when your order is placed.
           </AppText>
           <AppText variant="tiny" color={colors.textMuted} style={styles.copyrightText}>
             © {new Date().getFullYear()} Macra Food Inc. All rights reserved.

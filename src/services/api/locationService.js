@@ -10,8 +10,13 @@ export const locationService = {
     return apiClient.get('/users/me/addresses');
   },
 
-  searchAddressQuery: (query) => {
-    return apiClient.get('/geo/search', { params: { query } });
+  searchAddressQuery: (query, coords = null) => {
+    const params = { query };
+    if (coords?.latitude != null && coords?.longitude != null) {
+      params.lat = coords.latitude;
+      params.lng = coords.longitude;
+    }
+    return apiClient.get('/geo/search', { params });
   },
 
   reverseGeocode: (latitude, longitude) => {

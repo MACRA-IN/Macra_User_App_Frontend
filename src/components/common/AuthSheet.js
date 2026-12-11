@@ -246,7 +246,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                 </View>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="98765 43210"
+                  placeholder="Enter 10-digit mobile number"
                   placeholderTextColor={colors.textPlaceholder}
                   keyboardType="phone-pad"
                   maxLength={10}
@@ -309,7 +309,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
               <View style={styles.otpInputBox}>
                 <TextInput
                   style={styles.otpTextInput}
-                  placeholder="1234"
+                  placeholder="• • • •"
                   placeholderTextColor={colors.textPlaceholder}
                   keyboardType="number-pad"
                   maxLength={4}
@@ -376,7 +376,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   </AppText>
                   <TextInput
                     style={styles.standardInput}
-                    placeholder="e.g. Alex"
+                    placeholder="Enter first name"
                     placeholderTextColor={colors.textPlaceholder}
                     value={firstName}
                     onChangeText={(val) => {
@@ -393,7 +393,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   </AppText>
                   <TextInput
                     style={styles.standardInput}
-                    placeholder="e.g. Morgan"
+                    placeholder="Enter last name"
                     placeholderTextColor={colors.textPlaceholder}
                     value={lastName}
                     onChangeText={(val) => {
@@ -451,7 +451,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                 </View>
                 <TextInput
                   style={styles.standardInput}
-                  placeholder="e.g. alex@example.com"
+                  placeholder="name@example.com"
                   placeholderTextColor={colors.textPlaceholder}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -580,6 +580,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: typography.bodyFontFamily,
     color: colors.textPrimary,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   primaryCtaBtn: {
     flexDirection: 'row',
@@ -619,6 +620,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.primary,
     width: '100%',
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   otpMetaRow: {
     flexDirection: 'row',
@@ -655,6 +657,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.bodyFontFamily,
     color: colors.textPrimary,
     backgroundColor: colors.surfaceLight,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   genderRow: {
     flexDirection: 'row',

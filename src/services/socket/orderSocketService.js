@@ -1,0 +1,134 @@
+/**
+ * Customer Real-Time Order & Chat Socket.IO Client
+ * Connects to macra-server with the authenticated customer JWT,
+ * joins the authorized order room (`order:<orderId>`), recovers on reconnect,
+ * and cleans up subscriptions automatically.
+ */
+
+import { io } from 'socket.io-client';
+import { API_BASE_URL } from '../api/apiClient';
+import useCustomerStore from '../../store/useCustomerStore';
+
+let socket = null;
+let activeToken = null;
+const joinedOrders = new Set();
+const eventSubscribers = new Map();
+const reconnectHandlers = new Set();
+const statusListeners = new Set();
+let connectionState = 'disconnected'; // 'disconnected' | 'connecting' | 'connected'
+
+function socketOrigin() {
+  return String(API_BASE_URL || '').replace(/\/api\/v\d+\/?$/i, '');
+}
+
+function setConnectionState(next) {
+  connectionState = next;
+  statusListeners.forEach((cb) => {
+    try {
+      cb(next);
+    } catch {}
+  });
+}
+
+function dispatch(eventName, payload) {
+  const listeners = eventSubscribers.get(eventName);
+  if (!listeners) return;
+  listeners.forEach((cb) => {
+    try {
+      cb(payload);
+    } catch {}
+  });
+}
+
+export function ensureOrderSocket() {
+  const { authToken, isAuthenticated, customer } = useCustomerStore.getState();
+  if (!authToken || !isAuthenticated || customer?.isGuest) {
+    return null;
+  }
+
+  if (socket && activeToken === authToken) {
+    if (!socket.connected) {
+      setConnectionState('connecting');
+      socket.connect();
+    }
+    return socket;
+  }
+
+  if (socket) {
+    socket.removeAllListeners();
+    socket.disconnect();
+    socket = null;
+  }
+
+  activeToken = authToken;
+  setConnectionState('connecting');
+
+  socket = io(socketOrigin(), {
+    auth: (cb) => cb({ token: useCustomerStore.getState().authToken }),
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 8000,
+  });
+
+  socket.on('connect', () => {
+    setConnectionState('connected');
+    joinedOrders.forEach((orderId) => {
+      socket.emit('join:order', String(orderId));
+    });
+    reconnectHandlers.forEach((cb) => {
+      try {
+        cb();
+      } catch {}
+    });
+  });
+
+  socket.on('disconnect', () => {
+    setConnectionState('disconnected');
+  });
+
+  socket.on('connect_error', () => {
+    setConnectionState('disconnected');
+  });
+
+  for (const evt of ['order:updated', 'order:ready', 'order:cancelled', 'chat:message']) {
+    socket.on(evt, (payload) => dispatch(evt, payload));
+  }
+
+  return socket;
+}
+
+export function joinOrderRoom(orderId) {
+  if (!orderId) return;
+  const cleanId = String(orderId);
+  joinedOrders.add(cleanId);
+  const s = ensureOrderSocket();
+  if (s?.connected) {
+    s.emit('join:order', cleanId);
+  }
+}
+
+export function subscribeOrderSocket(eventName, handler) {
+  ensureOrderSocket();
+  if (!eventSubscribers.has(eventName)) {
+    eventSubscribers.set(eventName, new Set());
+  }
+  eventSubscribers.get(eventName).add(handler);
+  return () => {
+    eventSubscribers.get(eventName)?.delete(handler);
+  };
+}
+
+export function onOrderSocketReconnect(handler) {
+  ensureOrderSocket();
+  reconnectHandlers.add(handler);
+  return () => reconnectHandlers.delete(handler);
+}
+
+export function subscribeSocketStatus(handler) {
+  statusListeners.add(handler);
+  try {
+    handler(connectionState);
+  } catch {}
+  return () => statusListeners.delete(handler);
+}

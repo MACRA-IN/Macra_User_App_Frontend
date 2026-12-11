@@ -107,15 +107,15 @@ export const useLocationStore = create((set, get) => ({
     if (shouldSyncDelivery) {
       // Reverse-geocode and update delivery location
       get().reverseGeocodeWithCache(location.latitude, location.longitude).then((addr) => {
-        const area = addr?.area || 'Hyderabad';
-        const formattedAddress = addr?.formattedAddress || `${area}, Hyderabad`;
+        const area = addr?.area || '';
+        const formattedAddress = addr?.formattedAddress || area;
         const updatedDelivery = {
           id: currentDelivery?.id || 'loc_device_' + Date.now(),
           source: 'device',
           latitude: location.latitude,
           longitude: location.longitude,
           area,
-          city: addr?.city || 'Hyderabad',
+          city: addr?.city || '',
           pincode: addr?.pincode || '',
           street: addr?.street || '',
           label: 'Current Location',
@@ -155,9 +155,13 @@ export const useLocationStore = create((set, get) => ({
    */
   setDeliveryFromSaved: (savedAddress) => {
     if (!savedAddress) return;
-    const lat = Number(savedAddress.latitude || savedAddress.lat || 17.4483);
-    const lng = Number(savedAddress.longitude || savedAddress.lng || 78.3915);
-    const area = savedAddress.area || 'Hyderabad';
+    const lat = Number(savedAddress.latitude ?? savedAddress.lat);
+    const lng = Number(savedAddress.longitude ?? savedAddress.lng);
+    // Never substitute coordinates: a delivery point without real ones cannot be serviced.
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || savedAddress.latitude == null && savedAddress.lat == null) {
+      return false;
+    }
+    const area = savedAddress.area || '';
     const label = savedAddress.label || 'Saved Address';
     const formattedAddress =
       savedAddress.formattedAddress ||
@@ -169,7 +173,7 @@ export const useLocationStore = create((set, get) => ({
       addressId: savedAddress.id,
       label,
       area,
-      city: savedAddress.city || 'Hyderabad',
+      city: savedAddress.city || '',
       pincode: savedAddress.pincode || '',
       latitude: lat,
       longitude: lng,
@@ -184,6 +188,7 @@ export const useLocationStore = create((set, get) => ({
 
     set({ deliveryLocation: newDelivery, isConfirmCardDismissed: true });
     persistDeliveryLocation(newDelivery);
+    return true;
   },
 
   /**
@@ -193,12 +198,12 @@ export const useLocationStore = create((set, get) => ({
     if (!searchResult) return;
     const lat = Number(searchResult.latitude || searchResult.lat);
     const lng = Number(searchResult.longitude || searchResult.lng);
-    const area = addressDetails.area || searchResult.area || searchResult.name || 'Hyderabad';
+    const area = addressDetails.area || searchResult.area || searchResult.name || '';
     const formattedAddress =
       addressDetails.formattedAddress ||
       searchResult.formattedAddress ||
       searchResult.addressLine ||
-      `${area}, Hyderabad`;
+      area;
 
     const newDelivery = {
       id: 'loc_searched_' + Date.now(),
@@ -206,7 +211,7 @@ export const useLocationStore = create((set, get) => ({
       placeId: searchResult.placeId || searchResult.id,
       label: searchResult.name || area,
       area,
-      city: addressDetails.city || searchResult.city || 'Hyderabad',
+      city: addressDetails.city || searchResult.city || '',
       pincode: addressDetails.pincode || searchResult.pincode || '',
       latitude: lat,
       longitude: lng,
@@ -231,15 +236,15 @@ export const useLocationStore = create((set, get) => ({
 
     if (loc) {
       const addr = await get().reverseGeocodeWithCache(loc.latitude, loc.longitude);
-      const area = addr?.area || 'Hyderabad';
-      const formattedAddress = addr?.formattedAddress || `${area}, Hyderabad`;
+      const area = addr?.area || '';
+      const formattedAddress = addr?.formattedAddress || area;
 
       const newDelivery = {
         id: 'loc_device_' + Date.now(),
         source: 'device',
         label: 'Current Location',
         area,
-        city: addr?.city || 'Hyderabad',
+        city: addr?.city || '',
         pincode: addr?.pincode || '',
         street: addr?.street || '',
         latitude: loc.latitude,
@@ -337,11 +342,11 @@ export const useLocationStore = create((set, get) => ({
       if (res?.success && res.address) {
         const addr = {
           street: res.address.street || '',
-          area: res.address.area || 'Hyderabad',
-          city: res.address.city || 'Hyderabad',
+          area: res.address.area || '',
+          city: res.address.city || '',
           pincode: res.address.pincode || '',
-          state: res.address.state || 'Telangana',
-          formattedAddress: res.formattedAddress || `${res.address.area}, Hyderabad`,
+          state: res.address.state || '',
+          formattedAddress: res.formattedAddress || res.address.area || '',
         };
         geocodeCache.set(cacheKey, addr);
         set({ resolvedAddress: addr });

@@ -9,12 +9,15 @@
  */
 
 import { create } from 'zustand';
-import { Platform } from 'react-native';
+import { clearSession, loadSession, saveSession } from '../services/session/sessionStore';
 
-export const useCustomerStore = create((set) => ({
+export const useCustomerStore = create((set, get) => ({
   customer: null,
   isAuthenticated: false,
   authToken: null,
+  refreshToken: null,
+  // false until the stored session (if any) has been read at launch
+  sessionRestored: false,
 
   // Selected delivery location (null until confirmed by user or live GPS)
   selectedLocation: null,
@@ -29,60 +32,52 @@ export const useCustomerStore = create((set) => ({
   assignedKitchen: null,
 
   // Customer saved favourite dishes
-  favouriteIds: ['prod_1', 'prod_3'],
+  favouriteIds: [],
 
   // App-wide Vegetarian-only dietary filter toggle
   isVegOnly: false,
 
-  // Saved addresses (empty array for real users; populated from Firestore/Address Book)
+  // Saved addresses (empty array for real users; populated from Backend/Address Book)
   savedAddresses: [],
 
   // Actions
-  setCustomer: (customerData, token = null) =>
-    set((state) => {
-      const isDev =
-        typeof __DEV__ !== 'undefined'
-          ? Boolean(__DEV__)
-          : process.env.NODE_ENV !== 'production';
+  // refreshToken === undefined keeps the current one (profile updates); pass null to drop it.
+  setCustomer: (customerData, token = null, refreshToken) => {
+    set((state) => ({
+      customer: customerData,
+      isAuthenticated: !!customerData && !customerData.isGuest,
+      authToken: token,
+      refreshToken: refreshToken === undefined ? state.refreshToken : refreshToken,
+    }));
+    const { customer, authToken, refreshToken: stored, isAuthenticated } = get();
+    if (isAuthenticated && stored) saveSession({ customer, accessToken: authToken, refreshToken: stored });
+  },
 
-      // In development test-runner environments, ensure fallback location and kitchen exist if null
-      const devFallbackLocation =
-        state.selectedLocation ||
-        (isDev
-          ? {
-              id: 'loc_dev_default',
-              label: 'Hyderabad Hub',
-              addressLine: 'Hyderabad',
-              area: 'Madhapur',
-              city: 'Hyderabad',
-              pincode: '500081',
-              latitude: 17.4483,
-              longitude: 78.3915,
-            }
-          : null);
+  /** New tokens from /auth/refresh (rotated: the old refresh token is now invalid). */
+  setTokens: (accessToken, refreshToken) => {
+    set({ authToken: accessToken, refreshToken });
+    const { customer, isAuthenticated } = get();
+    if (isAuthenticated && refreshToken) saveSession({ customer, accessToken, refreshToken });
+  },
 
-      const devFallbackKitchen =
-        state.assignedKitchen ||
-        (isDev
-          ? {
-              id: 'kitchen_hyd_01',
-              name: 'Macra Kitchen #1 (Madhapur Hub)',
-              hubName: 'Madhapur Hub',
-              distanceKm: 2.1,
-              estimatedDeliveryMinutes: 25,
-              isOpen: true,
-              status: 'OPTIMAL',
-            }
-          : null);
-
-      return {
-        customer: customerData,
-        isAuthenticated: !!customerData && !customerData.isGuest,
-        authToken: token,
-        selectedLocation: devFallbackLocation,
-        assignedKitchen: devFallbackKitchen,
-      };
-    }),
+  /**
+   * Reads the stored session at launch. Does not call the network: the first API call refreshes the
+   * access token if it has expired, and a rejected refresh signs the customer out.
+   */
+  restoreSession: async () => {
+    if (get().sessionRestored) return get().isAuthenticated;
+    const stored = await loadSession();
+    if (stored && !get().isAuthenticated) {
+      set({
+        customer: { ...stored.customer, isGuest: false },
+        isAuthenticated: true,
+        authToken: stored.accessToken || null,
+        refreshToken: stored.refreshToken,
+      });
+    }
+    set({ sessionRestored: true });
+    return get().isAuthenticated;
+  },
 
   setGuestSession: () =>
     set({
@@ -106,17 +101,27 @@ export const useCustomerStore = create((set) => ({
       isVegOnly: !state.isVegOnly,
     })),
 
-  updateProfile: (updates) =>
+  updateProfile: (updates) => {
     set((state) => ({
       customer: state.customer ? { ...state.customer, ...updates } : null,
-    })),
+    }));
+    const { customer, authToken, refreshToken, isAuthenticated } = get();
+    if (isAuthenticated && refreshToken) saveSession({ customer, accessToken: authToken, refreshToken });
+  },
 
-  logout: () =>
+  // Clears every piece of account data held on the device; the account itself stays on the server.
+  logout: () => {
+    clearSession();
     set({
       customer: null,
       isAuthenticated: false,
       authToken: null,
-    }),
+      refreshToken: null,
+      selectedAddress: null,
+      savedAddresses: [],
+      favouriteIds: [],
+    });
+  },
 
   setSelectedLocation: (location) =>
     set({
@@ -130,11 +135,12 @@ export const useCustomerStore = create((set) => ({
         id: address.id || 'loc_' + Date.now(),
         label: address.buildingName ? `${address.buildingName}, ${address.area}` : address.area,
         addressLine: address.formattedAddress || `${address.houseNumber || ''} ${address.buildingName || ''}, ${address.area}`,
-        area: address.area || 'Madhapur',
-        city: address.city || 'Hyderabad',
-        pincode: address.pincode || '500081',
-        latitude: address.latitude || 17.4483,
-        longitude: address.longitude || 78.3915,
+        // No invented fallbacks: an address without coordinates must be pinned before checkout.
+        area: address.area || '',
+        city: address.city || '',
+        pincode: address.pincode || '',
+        latitude: address.latitude ?? null,
+        longitude: address.longitude ?? null,
       },
     })),
 

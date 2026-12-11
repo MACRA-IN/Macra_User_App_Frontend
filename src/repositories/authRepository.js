@@ -3,6 +3,7 @@
  * Connects customer OTP login, registration, and logout to user service APIs.
  */
 
+import { unregisterDeviceForPush } from '../services/notifications/devicePushRegistration';
 import authService from '../services/api/authService';
 import apiClient from '../services/api/apiClient';
 
@@ -47,6 +48,8 @@ export const authRepository = {
   },
 
   logout: async () => {
+    // Stop pushes to this phone for the account being signed out.
+    await unregisterDeviceForPush();
     try {
       await apiClient.post('/users/auth/logout');
     } catch {

@@ -78,7 +78,10 @@ export default function ScreenContainer({
   );
 
   return (
-    <Container edges={safeArea && isMobile ? edges : []} style={[styles.root, style]}>
+    <Container
+      edges={safeArea && (isMobile || Platform.OS === 'ios' || Platform.OS === 'android') ? edges : []}
+      style={[styles.root, style]}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

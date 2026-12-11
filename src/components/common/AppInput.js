@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { View, TextInput, StyleSheet, Pressable } from 'react-native';
+import { View, TextInput, StyleSheet, Pressable, Platform } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import AppText from './AppText';
 
@@ -135,6 +135,9 @@ const styles = StyleSheet.create({
     fontSize: 14,                // Inter 14px
     fontFamily: typography.bodyFontFamily,
     paddingVertical: 12,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
   leftIconWrapper: {
     marginRight: 10,

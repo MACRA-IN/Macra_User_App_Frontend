@@ -29,6 +29,7 @@
     "android": {
       "package": "com.macra.food",
       "newArchEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -43,13 +44,15 @@
       }
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      "./plugins/withMacraLiveActivity"
     ],
     "experiments": {
       "typedRoutes": true

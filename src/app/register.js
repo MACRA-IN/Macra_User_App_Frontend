@@ -12,7 +12,7 @@
 
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Platform } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import colors from '../theme/colors';
 import spacing from '../theme/spacing';
 import radius from '../theme/radius';
@@ -26,6 +26,10 @@ const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  // verified=1: the phone was just verified by OTP (new number). Only the profile is collected; no second OTP.
+  const verifiedCustomer = useCustomerStore((state) => (params.verified === '1' && state.isAuthenticated ? state.customer : null));
+  const isVerifiedMode = Boolean(verifiedCustomer);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -50,13 +54,39 @@ export default function RegisterScreen() {
       return;
     }
 
+    const fullName = `${cleanFirst} ${cleanLast}`;
+    const cleanEmail = email.trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address, or leave it empty.');
+      return;
+    }
+
+    if (isVerifiedMode) {
+      try {
+        setLoading(true);
+        await authRepository.register({ name: fullName, email: cleanEmail });
+        useCustomerStore.getState().updateProfile({
+          name: fullName,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          email: cleanEmail,
+          gender: gender || null,
+        });
+        // Delivery address next; the customer may skip it and browse, but checkout will ask for one.
+        router.replace(params.redirect ? String(params.redirect) : { pathname: '/addresses', params: { onboarding: '1' } });
+      } catch (err) {
+        setError(err.message || 'Could not save your details. Please try again.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const cleanedPhone = phone.trim().replace(/\D/g, '');
     if (cleanedPhone.length < 10) {
       setError('Please enter a valid 10-digit mobile number.');
       return;
     }
-
-    const fullName = `${cleanFirst} ${cleanLast}`;
 
     try {
       setLoading(true);
@@ -96,7 +126,7 @@ export default function RegisterScreen() {
         <View style={styles.footerInner}>
           {/* Action Button */}
           <PrimaryButton
-            title="Continue to Verification"
+            title={isVerifiedMode ? 'Save and continue' : 'Continue to Verification'}
             onPress={handleRegister}
             loading={loading}
             size="large"
@@ -174,7 +204,7 @@ export default function RegisterScreen() {
                   setFirstName(text);
                   if (error) setError('');
                 }}
-                placeholder="e.g. Alex"
+                placeholder="Enter first name"
                 autoCapitalize="words"
               />
             </View>
@@ -186,7 +216,7 @@ export default function RegisterScreen() {
                   setLastName(text);
                   if (error) setError('');
                 }}
-                placeholder="e.g. Morgan"
+                placeholder="Enter last name"
                 autoCapitalize="words"
               />
             </View>
@@ -235,7 +265,21 @@ export default function RegisterScreen() {
             </View>
           </View>
 
-          {/* Mobile Number with Indian +91 Badge */}
+          {/* Mobile Number with Indian +91 Badge (already verified in verified mode) */}
+          {isVerifiedMode ? (
+            <AppInput
+              label="Mobile Number (verified)"
+              value={String(verifiedCustomer?.phone || '').replace(/^\+?91/, '')}
+              disabled
+              leftIcon={
+                <View style={styles.countryCodeBadge}>
+                  <AppText variant="body" weight="bold" color={colors.primary}>
+                    +91
+                  </AppText>
+                </View>
+              }
+            />
+          ) : (
           <AppInput
             label="Mobile Number *"
             value={phone}
@@ -243,7 +287,7 @@ export default function RegisterScreen() {
               setPhone(text);
               if (error) setError('');
             }}
-            placeholder="10-digit mobile number"
+            placeholder="Enter 10-digit mobile number"
             keyboardType="phone-pad"
             maxLength={10}
             leftIcon={
@@ -254,13 +298,14 @@ export default function RegisterScreen() {
               </View>
             }
           />
+          )}
 
           {/* Email Address (Optional) */}
           <AppInput
             label="Email Address (Optional)"
             value={email}
             onChangeText={setEmail}
-            placeholder="alex@example.com"
+            placeholder="name@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
           />

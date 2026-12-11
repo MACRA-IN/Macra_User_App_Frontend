@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { colors, spacing, radius, typography } from '../theme';
 import { AppText, AppIcon, PrimaryButton } from '../components';
@@ -123,7 +124,7 @@ export default function LocationGateScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="dark" backgroundColor="#FFFBFC" />
       <ScrollView
         contentContainerStyle={[
@@ -276,7 +277,7 @@ export default function LocationGateScreen() {
           </Pressable>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

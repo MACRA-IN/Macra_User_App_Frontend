@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import LottieBanner from './LottieBanner';
+import { LOTTIE_SOURCES } from './lottieSources';
 import AppIcon from './AppIcon';
 import { isReducedMotion } from '../../theme/motion';
 import { colors, shadows } from '../../theme';
@@ -79,34 +80,38 @@ const RAW_BANNER_CAMPAIGNS = [
   {
     id: 'campaign-your-healthy-start',
     title: 'Your Healthy Start',
-    animationData: require('../../../assets/macra-yourhealth-lottie.json'),
+    animationData: LOTTIE_SOURCES.yourHealth,
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     defaultBg: '#043B2C',
+    // Precomputed with resolveLottieTheme() from the animation file, so the JSON can load lazily.
+    theme: { backgroundColor: '#087653', isDark: false },
     actionRoute: { pathname: '/catalogue', params: { coupon: 'MACRA50' } },
     accessibilityLabel: 'Macra Your Healthy Start: 50% off on your first order with code MACRA50',
   },
   {
     id: 'campaign-perfect-bowl',
     title: 'Build Your Perfect Bowl',
-    animationData: require('../../../assets/macra-perfectbowl-lottie.json'),
+    animationData: LOTTIE_SOURCES.perfectBowl,
     fallbackSource: require('../../../assets/promo_banner_full_canopy.jpg'),
     defaultBg: '#F7F2E7',
+    theme: { backgroundColor: '#f7f2e7', isDark: false },
     actionRoute: { pathname: '/catalogue', params: { category: 'protein-bowls' } },
     accessibilityLabel: 'Build Your Perfect Bowl: Customizable high protein and low carb clean nutrition',
   },
   {
     id: 'campaign-eat-better',
     title: 'Eat Better. Feel Better.',
-    animationData: require('../../../assets/macra-eatbetter-lottie.json'),
+    animationData: LOTTIE_SOURCES.eatBetter,
     fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     defaultBg: '#0B1F3A',
+    theme: { backgroundColor: '#0b1f3a', isDark: true },
     actionRoute: { pathname: '/catalogue' },
     accessibilityLabel: 'Eat Better Feel Better: Good food every day with fresh balanced ingredients',
   },
 ];
 
 export const BANNER_CAMPAIGNS = RAW_BANNER_CAMPAIGNS.map((item) => {
-  const theme = resolveLottieTheme(item.animationData, item.defaultBg);
+  const theme = item.theme || resolveLottieTheme(typeof item.animationData === 'function' ? null : item.animationData, item.defaultBg);
   return {
     ...item,
     backgroundColor: theme.backgroundColor,

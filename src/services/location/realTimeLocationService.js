@@ -8,141 +8,7 @@
 
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
-
-/**
- * High-accuracy fallback coordinate resolver for Hyderabad delivery areas.
- * Ensures that coordinates map to the authentic neighbourhood and pin code
- * even when offline or in low-connectivity conditions.
- */
-export function resolveHyderabadCoordinate(latitude, longitude) {
-  // Ameerpet / Punjagutta / SR Nagar: ~17.43 to ~17.455, 78.435 to 78.465
-  if (latitude >= 17.43 && latitude <= 17.455 && longitude >= 78.435 && longitude <= 78.465) {
-    return {
-      street: 'Ameerpet Main Road, Near Metro Station',
-      area: 'Ameerpet',
-      city: 'Hyderabad',
-      pincode: '500016',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'Ameerpet Main Road, Ameerpet, Hyderabad - 500016',
-    };
-  }
-
-  // Banjara Hills: ~17.41 to ~17.435, 78.42 to 78.455
-  if (latitude >= 17.41 && latitude < 17.435 && longitude >= 78.42 && longitude <= 78.455) {
-    return {
-      street: 'Road No. 12, Banjara Hills',
-      area: 'Banjara Hills',
-      city: 'Hyderabad',
-      pincode: '500034',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'Road No. 12, Banjara Hills, Hyderabad - 500034',
-    };
-  }
-
-  // Jubilee Hills: ~17.42 to ~17.445, 78.395 to 78.42
-  if (latitude >= 17.42 && latitude <= 17.445 && longitude >= 78.395 && longitude < 78.42) {
-    return {
-      street: 'Road No. 36, Near Peddamma Temple',
-      area: 'Jubilee Hills',
-      city: 'Hyderabad',
-      pincode: '500033',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'Road No. 36, Jubilee Hills, Hyderabad - 500033',
-    };
-  }
-
-  // Madhapur / Hitech City: ~17.44 to ~17.465, 78.375 to 78.395
-  if (latitude >= 17.44 && latitude <= 17.465 && longitude >= 78.375 && longitude < 78.395) {
-    return {
-      street: '100 Feet Road, Near Metro Pillar 14',
-      area: 'Madhapur',
-      city: 'Hyderabad',
-      pincode: '500081',
-      latitude,
-      longitude,
-      fullFormattedAddress: '100 Feet Road, Madhapur, Hyderabad - 500081',
-    };
-  }
-
-  // Gachibowli / Financial District: ~17.425 to ~17.45, 78.34 to 78.375
-  if (latitude >= 17.425 && latitude <= 17.45 && longitude >= 78.34 && longitude < 78.375) {
-    return {
-      street: 'ISB Road, Financial District',
-      area: 'Gachibowli',
-      city: 'Hyderabad',
-      pincode: '500032',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'ISB Road, Gachibowli, Hyderabad - 500032',
-    };
-  }
-
-  // Kondapur / Kothaguda: ~17.46 to ~17.485, 78.35 to 78.38
-  if (latitude >= 17.46 && latitude <= 17.485 && longitude >= 78.35 && longitude <= 78.38) {
-    return {
-      street: 'Botanical Garden Road',
-      area: 'Kondapur',
-      city: 'Hyderabad',
-      pincode: '500084',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'Botanical Garden Road, Kondapur, Hyderabad - 500084',
-    };
-  }
-
-  // Kukatpally / KPHB: ~17.48 to ~17.52, 78.38 to 78.43
-  if (latitude >= 17.48 && latitude <= 17.52 && longitude >= 78.38 && longitude <= 78.43) {
-    return {
-      street: 'KPHB Colony Main Road',
-      area: 'Kukatpally',
-      city: 'Hyderabad',
-      pincode: '500072',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'KPHB Colony Main Road, Kukatpally, Hyderabad - 500072',
-    };
-  }
-
-  // Begumpet / Secunderabad: ~17.43 to ~17.47, 78.465 to 78.52
-  if (latitude >= 17.43 && latitude <= 17.47 && longitude >= 78.465 && longitude <= 78.52) {
-    return {
-      street: 'SP Road, Near Clock Tower',
-      area: 'Secunderabad',
-      city: 'Hyderabad',
-      pincode: '500003',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'SP Road, Secunderabad, Hyderabad - 500003',
-    };
-  }
-
-  // Outer Hyderabad
-  if (latitude < 17.3 || latitude > 17.55 || longitude < 78.25 || longitude > 78.6) {
-    return {
-      street: 'Outer Ring Road Corridor',
-      area: 'Outer Hyderabad (Out of Coverage)',
-      city: 'Hyderabad',
-      pincode: '501218',
-      latitude,
-      longitude,
-      fullFormattedAddress: 'Outer Ring Road Corridor, Outer Hyderabad - 501218',
-    };
-  }
-
-  // Central Hyderabad Default
-  return {
-    street: 'Image Gardens Road, VIP Hills',
-    area: 'Madhapur',
-    city: 'Hyderabad',
-    pincode: '500081',
-    latitude,
-    longitude,
-    fullFormattedAddress: 'Image Gardens Road, VIP Hills, Madhapur, Hyderabad - 500081',
-  };
-}
+import locationService from '../api/locationService';
 
 export const realTimeLocationService = {
   /**
@@ -494,10 +360,10 @@ export const realTimeLocationService = {
 
       if (results && results.length > 0) {
         const item = results[0];
-        const city = item.city || item.region || 'Hyderabad';
+        const city = item.city || item.region || '';
         const pincode = item.postalCode || '';
-        const state = item.region || 'Telangana';
-        const country = item.country || 'India';
+        const state = item.region || '';
+        const country = item.country || '';
 
         // Extract most specific locality/neighbourhood name
         const area =
@@ -512,7 +378,7 @@ export const realTimeLocationService = {
           item.street ||
           (item.name && item.name !== area ? item.name : '') ||
           (item.formattedAddress ? item.formattedAddress.split(',')[0] : '') ||
-          `${area} Main Road`;
+          '';
 
         const parts = [street, area, city, pincode].filter(Boolean);
         const formattedAddress = parts.join(', ');
@@ -536,12 +402,34 @@ export const realTimeLocationService = {
       console.warn('[LocationService] Reverse geocode error:', error?.message);
     }
 
-    // High accuracy fallback mapping based on Hyderabad geographical coordinates
-    const fallbackAddress = resolveHyderabadCoordinate(latitude, longitude);
+    // 2. Backend Google Maps reverse geocoding (works across web & native)
+    try {
+      const apiGeo = await locationService.reverseGeocode(latitude, longitude);
+      const a = apiGeo?.address || apiGeo;
+      if (a && (a.area || a.formattedAddress || a.fullFormattedAddress || a.city)) {
+        const formattedAddress = a.fullFormattedAddress || a.formattedAddress || a.addressLine || '';
+        return {
+          success: true,
+          address: {
+            street: a.street || '',
+            area: a.area || a.city || '',
+            city: a.city || '',
+            pincode: a.pincode || '',
+            latitude,
+            longitude,
+            fullFormattedAddress: formattedAddress,
+          },
+          formattedAddress,
+        };
+      }
+    } catch (_) {}
+
+    // Both geocoders failed: report it instead of guessing a neighbourhood from coordinates.
+    // Callers keep the coordinates and ask the customer to fill in the address text.
     return {
-      success: true,
-      address: fallbackAddress,
-      formattedAddress: fallbackAddress.fullFormattedAddress,
+      success: false,
+      address: { street: '', area: '', city: '', pincode: '', latitude, longitude, fullFormattedAddress: '' },
+      formattedAddress: '',
     };
   },
 

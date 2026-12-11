@@ -5,16 +5,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text, Platform } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Stack, useRouter, usePathname } from 'expo-router';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../theme';
 import useCustomerStore from '../store/useCustomerStore';
-import { useCartStore } from '../store/useCartStore';
+import { useCartStore, hydrateCart } from '../store/useCartStore';
 import promotionsService from '../services/api/promotionsService';
 import notificationService from '../services/notifications/notificationService';
 import networkService from '../services/network/networkService';
 import AppIcon from '../components/common/AppIcon';
+import { syncAccountData } from '../services/session/accountSync';
+import { registerDeviceForPush } from '../services/notifications/devicePushRegistration';
 
 /**
  * Web Authentication & Session Enforcer:
@@ -24,16 +26,18 @@ import AppIcon from '../components/common/AppIcon';
  */
 function WebAuthSessionGuard() {
   const router = useRouter();
+  const pathname = usePathname();
   const isAuthenticated = useCustomerStore((state) => state.isAuthenticated);
   const isGuest = useCustomerStore((state) => state.customer?.isGuest);
+  const sessionRestored = useCustomerStore((state) => state.sessionRestored);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !sessionRestored) return;
 
     const enforceAuth = () => {
-      const pathname = window.location.pathname || '';
+      const locPath = window.location.pathname || pathname || '';
       const hash = window.location.hash || '';
-      const currentPath = (pathname + hash).toLowerCase();
+      const currentPath = (locPath + hash).toLowerCase();
 
       // Protected routes that strictly require full authentication (never allowed for guest)
       const isProtectedRoute =
@@ -92,14 +96,39 @@ function WebAuthSessionGuard() {
     };
 
     enforceAuth();
-  }, [isAuthenticated, isGuest, router]);
+  }, [isAuthenticated, isGuest, sessionRestored, pathname, router]);
 
   return null;
 }
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  // Web: the screen being left is hidden (aria-hidden) while its pressed button still has focus,
+  // which browsers block and log. Drop that focus whenever the route changes.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const el = document.activeElement;
+      if (el && el !== document.body && typeof el.blur === 'function') el.blur();
+    }
+  }, [pathname]);
   const router = useRouter();
   const [isOffline, setIsOffline] = useState(false);
+
+  function OfflineSafeBanner() {
+    const insets = useSafeAreaInsets();
+    if (!isOffline) return null;
+    return (
+      <View
+        style={[
+          layoutStyles.offlineBanner,
+          Platform.OS !== 'web' && { paddingTop: Math.max(insets.top + 4, 8) },
+        ]}
+      >
+        <AppIcon name="alert" size={13} color="#FFFFFF" />
+        <Text style={layoutStyles.offlineText}>No internet connection. Waiting for network...</Text>
+      </View>
+    );
+  }
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -112,19 +141,50 @@ export default function RootLayout() {
           'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap';
         document.head.appendChild(link);
       }
+      const inputResetId = 'macra-input-focus-reset';
+      if (!document.getElementById(inputResetId)) {
+        const style = document.createElement('style');
+        style.id = inputResetId;
+        style.textContent = `
+          input, textarea, select {
+            outline: none !important;
+          }
+          input:focus, textarea:focus, select:focus,
+          input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
+          }
+          input:-webkit-autofill,
+          input:-webkit-autofill:hover,
+          input:-webkit-autofill:focus,
+          textarea:-webkit-autofill,
+          textarea:-webkit-autofill:hover,
+          textarea:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+            box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+            -webkit-text-fill-color: inherit !important;
+            transition: background-color 5000s ease-in-out 0s;
+          }
+        `;
+        document.head.appendChild(style);
+      }
     }
   }, []);
 
   useEffect(() => {
     // 1. Initialize Firebase Push Notification Service on native platforms only
+    // Restore the saved session (SecureStore on native) before the splash decides where to go.
+    useCustomerStore
+      .getState()
+      .restoreSession()
+      .then((signedIn) => {
+        if (signedIn) syncAccountData().catch(() => {});
+      })
+      .catch(() => {});
+
     if (Platform.OS !== 'web') {
       try {
-        notificationService.registerForPushNotificationsAsync().then((res) => {
-          if (res?.success && res?.pushToken) {
-            console.log('[Macra Push] Registered with token:', res.pushToken);
-          }
-        });
-
+        // Push permission + device registration happen after sign-in (see effect below).
         notificationService.setupListeners({
           onNotificationResponse: (data) => {
             if (data?.campaignId) {
@@ -141,6 +201,9 @@ export default function RootLayout() {
         });
       } catch (_) {}
     }
+
+    // Restore the saved basket (survives restarts and web reloads).
+    hydrateCart();
 
     // Fee rules set by admins (Settings > Taxes & Delivery).
     useCartStore.getState().loadBillingConfig();
@@ -161,16 +224,17 @@ export default function RootLayout() {
     };
   }, [router]);
 
+  // Link this device for push notifications once a real (non-guest) customer is signed in.
+  const isSignedIn = useCustomerStore((state) => state.isAuthenticated && !state.customer?.isGuest);
+  useEffect(() => {
+    if (isSignedIn && Platform.OS !== 'web') registerDeviceForPush().catch(() => {});
+  }, [isSignedIn]);
+
   return (
     <SafeAreaProvider>
       <WebAuthSessionGuard />
       <StatusBar style="dark" backgroundColor={colors.background} />
-      {isOffline && (
-        <View style={layoutStyles.offlineBanner}>
-          <AppIcon name="alert" size={13} color="#FFFFFF" />
-          <Text style={layoutStyles.offlineText}>No internet connection. Waiting for network...</Text>
-        </View>
-      )}
+      <OfflineSafeBanner />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -207,8 +271,15 @@ export default function RootLayout() {
         <Stack.Screen name="payment-select" />
         <Stack.Screen name="payment-processing" />
         <Stack.Screen name="payment-pending" />
-        <Stack.Screen name="payment-success" />
+        <Stack.Screen name="payment-success" options={{ gestureEnabled: false }} />
         <Stack.Screen name="payment-failed" />
+        <Stack.Screen name="order-confirmation" options={{ gestureEnabled: false }} />
+        <Stack.Screen
+          name="order-tracking"
+          options={({ route }) => ({
+            gestureEnabled: route?.params?.fromCheckout !== '1',
+          })}
+        />
         <Stack.Screen name="orders" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="profile-edit" />

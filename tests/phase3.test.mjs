@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { decodePolyline, resolveRouteCoordinates } from '../src/services/routes/routeService.js';
+import {
+  TERMINAL_ORDER_STATUSES,
+  isCodOrder,
+  orderStatusLabel,
+  paymentLabel,
+} from '../src/utils/orderPayment.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('routeService decodes encoded Google polylines and never invents straight-line routes', () => {
+  const encoded = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+  const pts = decodePolyline(encoded);
+  assert.equal(pts.length, 3);
+  assert.ok(Math.abs(pts[0].latitude - 38.5) < 0.001);
+  assert.ok(Math.abs(pts[0].longitude - -120.2) < 0.001);
+
+  assert.deepEqual(decodePolyline(''), []);
+  assert.deepEqual(resolveRouteCoordinates(null), []);
+  assert.deepEqual(resolveRouteCoordinates({ coordinates: [{ lat: 17.4, lng: 78.4 }] }), []);
+  const resolved = resolveRouteCoordinates({ encodedPolyline: encoded });
+  assert.equal(resolved.length, 3);
+});
+
+test('orderPayment formats server-derived COD & terminal status labels without fake values', () => {
+  assert.equal(isCodOrder({ paymentMethod: 'cod' }), true);
+  assert.equal(isCodOrder({ paymentMethod: 'UPI' }), false);
+  assert.equal(paymentLabel({ paymentMethod: 'COD', paymentStatus: 'COLLECTED' }), 'Cash on Delivery • Paid');
+  assert.equal(
+    paymentLabel({ paymentMethod: 'COD', paymentStatus: 'PENDING', cashToCollect: 381.45 }),
+    'Cash on Delivery • ₹381.45 due at delivery'
+  );
+  assert.equal(orderStatusLabel('READY_FOR_PICKUP'), 'Ready for pickup');
+  assert.ok(TERMINAL_ORDER_STATUSES.includes('DELIVERED'));
+});
+
+test('OTP and Login screens implement single-input autofill and keyboard avoidance', () => {
+  const loginSrc = fs.readFileSync(path.join(ROOT, 'src/app/login.js'), 'utf8');
+  const otpSrc = fs.readFileSync(path.join(ROOT, 'src/app/otp.js'), 'utf8');
+  assert.match(loginSrc, /KeyboardAvoidingView/);
+  assert.match(loginSrc, /useSafeAreaInsets/);
+  assert.match(otpSrc, /textContentType=\{Platform\.OS === 'ios' \? 'oneTimeCode' : undefined\}/);
+  assert.match(otpSrc, /'sms-otp'/);
+  assert.match(otpSrc, /maxLength=\{OTP_LENGTH\}/);
+});
+
+test('Post-order navigation resets checkout stack and tracking uses modular sheets + skeletons', () => {
+  const paymentSelect = fs.readFileSync(path.join(ROOT, 'src/app/payment-select.js'), 'utf8');
+  const trackingSrc = fs.readFileSync(path.join(ROOT, 'src/app/order-tracking.js'), 'utf8');
+  const homeSrc = fs.readFileSync(path.join(ROOT, 'src/app/home.js'), 'utf8');
+  assert.match(paymentSelect, /dismissTo\('\/home'\)/);
+  assert.match(trackingSrc, /OrderSummarySheet/);
+  assert.match(trackingSrc, /OrderDeliveredView/);
+  assert.match(trackingSrc, /FoodReviewSheet/);
+  assert.match(trackingSrc, /RiderReviewSheet/);
+  assert.match(trackingSrc, /OrderTrackingSkeleton/);
+  assert.match(homeSrc, /centeredTrackingWrapper/);
+  assert.match(homeSrc, /Track Order/);
+});
+
+test('App config enables Android resize mode and iOS Live Activities native plugin files exist', () => {
+  const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
+  assert.equal(appJson.expo.android.softwareKeyboardLayoutMode, 'resize');
+  assert.ok(appJson.expo.plugins.includes('./plugins/withMacraLiveActivity'));
+
+  const requiredFiles = [
+    'metro.config.js',
+    'plugins/withMacraLiveActivity.js',
+    'ios-widgets/MacraOrderLiveActivity/MacraOrderAttributes.swift',
+    'ios-widgets/MacraOrderLiveActivity/MacraOrderLiveActivityWidget.swift',
+    'ios-widgets/MacraOrderLiveActivity/MacraLiveActivityModule.swift',
+    'ios-widgets/MacraOrderLiveActivity/MacraLiveActivityModule.m',
+    'src/services/notifications/liveActivityService.js',
+  ];
+  for (const rel of requiredFiles) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Expected ${rel} to exist`);
+  }
+});
+
+test('Design system integrity: zero Unicode emojis inside src/', () => {
+  const EMOJI_REGEX = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
+  function walk(dir) {
+    const found = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) found.push(...walk(full));
+      else if (entry.isFile() && /\.(js|jsx|ts|tsx)$/.test(entry.name)) {
+        const lines = fs.readFileSync(full, 'utf8').split('\n');
+        lines.forEach((line, i) => {
+          if (EMOJI_REGEX.test(line)) found.push(`${full}:${i + 1}`);
+        });
+      }
+    }
+    return found;
+  }
+  const emojis = walk(path.join(ROOT, 'src'));
+  assert.deepEqual(emojis, []);
+});

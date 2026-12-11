@@ -44,6 +44,13 @@ export default function CheckoutReviewScreen() {
   const [revalidating, setRevalidating] = useState(false);
   const [validationError, setValidationError] = useState(null);
 
+  // Prevent landing back on a stale completed checkout stack after cart has been cleared
+  useEffect(() => {
+    if (items.length === 0 && !revalidating) {
+      router.replace('/home');
+    }
+  }, [items.length, revalidating, router]);
+
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
   const deliveryFee = getDeliveryFee();
@@ -57,19 +64,23 @@ export default function CheckoutReviewScreen() {
     selectedAddress?.formattedAddress ||
     selectedAddress?.addressLine ||
     selectedLocation?.addressLine ||
-    'Hyderabad, Telangana';
-
-  const receiverName =
-    deliveryLocation?.receiverName ||
-    selectedAddress?.receiverName ||
-    customer?.name ||
-    'Customer';
-
-  const receiverPhone =
-    deliveryLocation?.receiverPhone ||
-    selectedAddress?.receiverPhone ||
-    customer?.phone ||
     '';
+
+  // Placeholder names saved by older builds ("Member", "Customer") are not shown as a person.
+  const realName = (n) => {
+    const v = String(n || '').trim();
+    return ['member', 'customer', 'macra customer'].includes(v.toLowerCase()) ? '' : v;
+  };
+  const receiverName =
+    realName(deliveryLocation?.receiverName) ||
+    realName(selectedAddress?.receiverName) ||
+    realName(customer?.name) ||
+    '';
+
+  // Stored as +91XXXXXXXXXX or XXXXXXXXXX: always show the 10-digit number once.
+  const receiverPhone = String(
+    deliveryLocation?.receiverPhone || selectedAddress?.receiverPhone || customer?.phone || ''
+  ).replace(/\D/g, '').slice(-10);
 
   const distanceDiffKm = useMemo(() => {
     if (deliveryLocation?.latitude && deviceLocation?.latitude) {
@@ -90,11 +101,19 @@ export default function CheckoutReviewScreen() {
       setRevalidating(true);
       setValidationError(null);
 
-      // Revalidate kitchen serviceability and operational status
+      // A saved delivery address is required to place an order (it can be skipped until now).
+      const addressId = selectedAddress?.addressId || selectedAddress?.id;
+      if (!addressId || !/^[1-9]\d*$/.test(String(addressId))) {
+        setValidationError('Please choose or add a delivery address to continue.');
+        router.push('/checkout-address');
+        return;
+      }
+
+      // Revalidate serviceability for the address the order will be delivered to.
       const serviceRes = await kitchenRepository.evaluateKitchenServiceability({
-        latitude: deliveryLocation?.latitude || selectedAddress?.latitude || selectedLocation?.latitude,
-        longitude: deliveryLocation?.longitude || selectedAddress?.longitude || selectedLocation?.longitude,
-        area: deliveryLocation?.area || selectedAddress?.area || selectedLocation?.area,
+        latitude: selectedAddress?.latitude,
+        longitude: selectedAddress?.longitude,
+        area: selectedAddress?.area,
       });
 
       if (!serviceRes.isServiceable) {
@@ -110,7 +129,9 @@ export default function CheckoutReviewScreen() {
         return;
       }
 
-      // Proceed to Payment Method Selection
+      if (serviceRes.kitchen) useCustomerStore.getState().setAssignedKitchen(serviceRes.kitchen);
+
+      // Proceed to the Cash on Delivery step
       router.push('/payment-select');
     } catch (err) {
       setValidationError('Unable to revalidate kitchen dispatch. Please try again.');
@@ -150,7 +171,7 @@ export default function CheckoutReviewScreen() {
               Review Order
             </AppText>
             <AppText variant="caption" color={colors.textSecondary}>
-              Step 1 of 2 • Pre-Payment Verification
+              Step 1 of 2 • Review
             </AppText>
           </View>
         </View>
@@ -167,7 +188,7 @@ export default function CheckoutReviewScreen() {
           </View>
 
           <PrimaryButton
-            title={!isAuthenticated || customer?.isGuest ? 'Log In to Pay' : 'Choose Payment Method'}
+            title={!isAuthenticated || customer?.isGuest ? 'Log In to Continue' : 'Continue to Payment'}
             icon={<AppIcon name="arrow-right" size={16} color="#FFFFFF" />}
             onPress={handleProceedToPayment}
             loading={revalidating}
@@ -229,7 +250,7 @@ export default function CheckoutReviewScreen() {
         </View>
 
         <AppText variant="body" weight="bold" color={colors.primary}>
-          {deliveryLocation?.label || selectedAddress?.label || 'Home'} • {deliveryLocation?.area || selectedAddress?.area || 'Hyderabad'}
+          {deliveryLocation?.label || selectedAddress?.label || 'Home'} • {deliveryLocation?.area || selectedAddress?.area || ''}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.addressLine}>
           {formattedAddress}
@@ -239,8 +260,11 @@ export default function CheckoutReviewScreen() {
         <View style={styles.receiverLine}>
           <AppIcon name="user" size={12} color={colors.textSecondary} />
           <AppText variant="caption" weight="medium" color={colors.textPrimary} style={{ marginLeft: 6 }}>
-            Receiver: <AppText variant="caption" weight="bold" color={colors.textPrimary}>{receiverName}</AppText>
-            {receiverPhone ? ` (+91 ${receiverPhone})` : ''}
+            Receiver:{' '}
+            {receiverName ? (
+              <AppText variant="caption" weight="bold" color={colors.textPrimary}>{receiverName} </AppText>
+            ) : null}
+            {receiverPhone ? (receiverName ? `(+91 ${receiverPhone})` : `+91 ${receiverPhone}`) : ''}
           </AppText>
         </View>
 
@@ -270,10 +294,12 @@ export default function CheckoutReviewScreen() {
           </AppText>
         </View>
         <AppText variant="title3" weight="heavy" color={colors.primary} style={styles.kitchenName}>
-          {assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)'}
+          {assignedKitchen?.name || 'Macra kitchen'}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary}>
-          Estimated prep & delivery: ~{assignedKitchen?.estimatedDeliveryMinutes || 25} mins
+          {assignedKitchen?.estimatedDeliveryMinutes != null
+            ? `Estimated prep & delivery: ~${assignedKitchen.estimatedDeliveryMinutes} mins`
+            : 'Live prep & delivery estimate'}
         </AppText>
         <View style={styles.kitchenPillsRow}>
           <View style={styles.qualityPill}>
@@ -356,7 +382,7 @@ export default function CheckoutReviewScreen() {
       {/* Bill Breakdown Card */}
       <View style={styles.card}>
         <AppText variant="caption" weight="heavy" color={colors.textMuted} style={styles.billHeader}>
-          PAYMENT SUMMARY (DEMO ESTIMATE)
+          PAYMENT SUMMARY (ESTIMATE)
         </AppText>
 
         <View style={styles.billLine}>
@@ -403,7 +429,7 @@ export default function CheckoutReviewScreen() {
 
         <View style={styles.billLine}>
           <AppText variant="caption" color={colors.textPrimary}>
-            Taxes (5% GST sample)
+            Taxes (GST {Math.round((useCartStore.getState().billing?.gstRate ?? 0) * 1000) / 10}%)
           </AppText>
           <AppText variant="caption" weight="semibold">
             ₹{taxes}

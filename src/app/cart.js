@@ -93,7 +93,7 @@ export default function CartScreen() {
               Your Basket
             </AppText>
             <AppText variant="caption" color={colors.textSecondary}>
-              {items.reduce((sum, i) => sum + i.quantity, 0)} item(s) from {assignedKitchen?.hubName || 'Madhapur Hub'}
+              {items.reduce((sum, i) => sum + i.quantity, 0)} item(s) from {assignedKitchen?.hubName || assignedKitchen?.name || 'your Macra kitchen'}
             </AppText>
           </View>
           <Pressable onPress={clearCart} hitSlop={8}>
@@ -136,10 +136,12 @@ export default function CartScreen() {
         <View style={styles.kitchenDot} />
         <View style={styles.kitchenTextCol}>
           <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)'}
+            {assignedKitchen?.name || 'Macra kitchen'}
           </AppText>
           <AppText variant="tiny" color={colors.textSecondary}>
-            Cooked fresh to order • ~{assignedKitchen?.estimatedDeliveryMinutes || 25} mins delivery
+            {assignedKitchen?.estimatedDeliveryMinutes != null
+              ? `Cooked fresh to order • ~${assignedKitchen.estimatedDeliveryMinutes} mins delivery`
+              : 'Cooked fresh to order'}
           </AppText>
         </View>
         <View style={styles.onlineOnlyTag}>
@@ -368,7 +370,7 @@ export default function CartScreen() {
       {/* Bill Breakdown Card */}
       <View style={styles.billCard}>
         <AppText variant="caption" weight="heavy" color={colors.textMuted} style={styles.billTitle}>
-          BILLING BREAKDOWN (DEMO ESTIMATE)
+          BILLING BREAKDOWN (ESTIMATE)
         </AppText>
 
         <View style={styles.billRow}>
@@ -415,7 +417,7 @@ export default function CartScreen() {
 
         <View style={styles.billRow}>
           <AppText variant="caption" color={colors.textPrimary}>
-            Estimated Taxes (5% GST sample)
+            Estimated Taxes (GST {Math.round((useCartStore.getState().billing?.gstRate ?? 0) * 1000) / 10}%)
           </AppText>
           <AppText variant="caption" weight="semibold" color={colors.textPrimary}>
             ₹{taxes}

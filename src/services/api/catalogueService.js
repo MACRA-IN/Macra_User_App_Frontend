@@ -21,7 +21,7 @@ export const catalogueService = {
   },
 
   searchProducts: (query) => {
-    return apiClient.get('/catalogue/search', { params: { q: query } });
+    return apiClient.get('/catalogue/products', { params: { search: query } });
   },
 };
 

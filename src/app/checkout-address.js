@@ -130,7 +130,7 @@ export default function CheckoutAddressScreen() {
                 {addr.addressLine || `${addr.houseNumber || ''} ${addr.buildingName || ''}, ${addr.area}`}
               </AppText>
               <AppText variant="tiny" color={colors.textMuted}>
-                {addr.city || 'Hyderabad'} - {addr.pincode}
+                {[addr.city, addr.pincode].filter(Boolean).join(' - ')}
               </AppText>
             </Pressable>
           );
@@ -138,7 +138,7 @@ export default function CheckoutAddressScreen() {
 
         {/* Add New Address Button */}
         <Pressable
-          onPress={() => router.push('/location')}
+          onPress={() => router.push({ pathname: '/address-edit', params: { returnTo: '/checkout' } })}
           style={styles.addNewBtn}
         >
           <AppText variant="body" color={colors.forestGreen} style={styles.plusIcon}>

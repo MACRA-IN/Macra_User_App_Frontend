@@ -56,15 +56,30 @@ export const orderService = {
     return apiClient.get(`/orders/${orderId}`).then(withOrder);
   },
 
+  /** Cancels a COD order before the kitchen accepts it (server returns 409 afterwards). */
+  cancelOrder: (orderId, reason) => {
+    return apiClient.post(`/orders/${orderId}/cancel`, reason ? { reason } : {}).then(withOrder);
+  },
+
   /** { order, tracking: { currentStatus, steps, rider, deliveryCode, ... } } */
   trackOrder: (orderId) => {
     return apiClient.get(`/orders/${orderId}/track`).then(withOrder);
   },
 
-  /** Customer <-> rider chat: { chat: { open, rider, messages: [{ id, from: 'me'|'rider', text, createdAt }] } } */
-  getRiderChat: (orderId) => apiClient.get(`/orders/${orderId}/messages`),
+  /** Customer <-> rider chat: { chat: { open, reason, reasonMessage, rider, hasMore, nextBefore, messages } } */
+  getRiderChat: (orderId, { limit = 40, before } = {}) => {
+    const qs = new URLSearchParams();
+    if (limit) qs.set('limit', String(limit));
+    if (before) qs.set('before', String(before));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiClient.get(`/orders/${orderId}/messages${suffix}`);
+  },
 
-  sendRiderMessage: (orderId, text) => apiClient.post(`/orders/${orderId}/messages`, { text }),
+  sendRiderMessage: (orderId, text, clientMessageId = null) =>
+    apiClient.post(`/orders/${orderId}/messages`, {
+      text,
+      ...(clientMessageId ? { clientMessageId } : {}),
+    }),
 
   /** Food and rider ratings may be sent separately; the server merges them. */
   submitOrderReview: (orderId, review) => {

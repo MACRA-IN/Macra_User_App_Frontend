@@ -17,6 +17,12 @@ const ENV = {
   appName: process.env.EXPO_PUBLIC_APP_NAME || 'Macra Food',
   currencySymbol: process.env.EXPO_PUBLIC_CURRENCY_SYMBOL || '₹',
   defaultCity: process.env.EXPO_PUBLIC_DEFAULT_CITY || 'Hyderabad',
+  // Map viewport only (where the map opens before GPS/search). Never saved as an address.
+  defaultMapCenter: {
+    latitude: Number(process.env.EXPO_PUBLIC_DEFAULT_MAP_LAT || 17.385),
+    longitude: Number(process.env.EXPO_PUBLIC_DEFAULT_MAP_LNG || 78.4867),
+  },
+  googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '',
   timeoutMs: 15000,
   firebase: {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAG3hxwVcOhF8PscVRzjBHCZ7Z_C9Y6bqk',

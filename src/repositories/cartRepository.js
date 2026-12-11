@@ -6,8 +6,8 @@
 import cartService from '../services/api/cartService';
 
 export const cartRepository = {
-  validateAndCalculateBill: async (items, kitchenId) => {
-    return cartService.validateCart(items, kitchenId);
+  validateAndCalculateBill: async (items, kitchenId, options = {}) => {
+    return cartService.validateCart(items, kitchenId, options);
   },
 };
 

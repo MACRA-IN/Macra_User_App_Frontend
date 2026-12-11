@@ -9,6 +9,7 @@ import { View, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Pl
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton, AuthSheet } from '../components';
+import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useNotificationStore from '../store/useNotificationStore';
 import profileRepository from '../repositories/profileRepository';
@@ -16,7 +17,7 @@ import orderRepository from '../repositories/orderRepository';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { customer, setCustomer, assignedKitchen, selectedLocation, logout, isAuthenticated } =
+  const { customer, setCustomer, assignedKitchen, selectedLocation, logout, isAuthenticated, authToken } =
     useCustomerStore();
   const { unreadCount, fetchNotifications } = useNotificationStore();
 
@@ -24,30 +25,39 @@ export default function ProfileScreen() {
   const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
 
-  const isLoggedIn = isAuthenticated && !!customer && !customer.isGuest;
+  const isLoggedIn = isAuthenticated && !!authToken && !!customer && !customer.isGuest;
 
   useEffect(() => {
-    // Sync notifications count and check for active order on screen mount
-    fetchNotifications();
-    orderRepository.getOrderHistory().then((res) => {
-      if (res.success && res.orders) {
-        const found = res.orders.find(
-          (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
-        );
-        setActiveOrder(found || null);
-      }
-    });
-  }, []);
+    if (!isLoggedIn) {
+      setActiveOrder(null);
+      return;
+    }
+    // Sync notifications count and check for active order when signed in
+    Promise.resolve(fetchNotifications()).catch(() => {});
+    orderRepository
+      .getOrderHistory()
+      .then((res) => {
+        if (res?.success && res.orders) {
+          const found = res.orders.find(
+            (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
+          );
+          setActiveOrder(found || null);
+        }
+      })
+      .catch(() => setActiveOrder(null));
+  }, [isLoggedIn]);
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setShowLogoutModal(false);
+    // Revoke the refresh token and unlink push on the server, then clear the local session.
+    await authRepository.logout().catch(() => {});
     logout();
   };
 
   const initialLetter = customer?.name ? customer.name[0].toUpperCase() : 'A';
 
   const formatMaskedPhone = (phone) => {
-    if (!phone) return '+91 98****3210';
+    if (!phone) return '';
     const clean = String(phone).replace(/\s+/g, '');
     const digits = clean.replace(/\D/g, '');
     if (digits.length >= 10) {
@@ -183,10 +193,10 @@ export default function ProfileScreen() {
           </AppText>
         </View>
         <AppText variant="body" weight="bold" color={colors.textPrimary}>
-          {assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)'}
+          {assignedKitchen?.name || 'Not assigned yet'}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.kitchenAddress}>
-          Fulfilling directly to your delivery address: {selectedLocation?.label || 'Madhapur / HITEC City'}
+          Fulfilling directly to your delivery address: {selectedLocation?.label || 'not set'}
         </AppText>
       </View>
 
@@ -210,11 +220,20 @@ export default function ProfileScreen() {
                 <View style={{ flex: 1 }}>
                   <View style={styles.liveTagRow}>
                     <AppText variant="tiny" weight="heavy" color={colors.primary}>
-                      ORDER IN PROGRESS • {activeOrder.id}
+                      ORDER IN PROGRESS • #{activeOrder.displayCode || activeOrder.orderCode || activeOrder.id}
                     </AppText>
                   </View>
                   <AppText variant="bodySmall" weight="bold" color={colors.textPrimary} style={{ marginTop: 2 }}>
-                    Rider picked up & en route (12 mins)
+                    {activeOrder.status === 'OUT_FOR_DELIVERY'
+                      ? 'Rider picked up & en route'
+                      : activeOrder.status === 'READY_FOR_PICKUP'
+                      ? 'Packed & waiting for rider'
+                      : activeOrder.status === 'PREPARING'
+                      ? 'Kitchen is preparing your meal'
+                      : activeOrder.status === 'ACCEPTED'
+                      ? 'Kitchen accepted your order'
+                      : 'Order confirmed'}
+                    {activeOrder.estimatedDeliveryMinutes != null ? ` (~${activeOrder.estimatedDeliveryMinutes} mins)` : ''}
                   </AppText>
                 </View>
               </View>

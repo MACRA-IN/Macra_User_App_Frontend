@@ -28,10 +28,10 @@ export default function LocationSuccessScreen() {
 
   const [cartAlertDismissed, setCartAlertDismissed] = useState(false);
 
-  const kitchenName = params.kitchenName || assignedKitchen?.name || 'Macra Kitchen #1 (Madhapur Hub)';
-  const hubName = params.hubName || assignedKitchen?.hubName || 'Madhapur Hub';
-  const deliveryMins = params.deliveryMins || assignedKitchen?.estimatedDeliveryMinutes || '25';
-  const targetKitchenId = params.kitchenId || assignedKitchen?.id || 'kitchen_hyd_01';
+  const kitchenName = params.kitchenName || assignedKitchen?.name || 'Assigned Kitchen';
+  const hubName = params.hubName || assignedKitchen?.hubName || '';
+  const deliveryMins = params.deliveryMins || assignedKitchen?.estimatedDeliveryMinutes || '';
+  const targetKitchenId = params.kitchenId || assignedKitchen?.id || '';
 
   // Check if kitchen assignment conflicts with existing cart
   const cartItemCount = getItemCount();
@@ -146,7 +146,7 @@ export default function LocationSuccessScreen() {
               {selectedAddress?.formattedAddress ||
                 params.addressLine ||
                 selectedLocation?.addressLine ||
-                'Image Gardens Road, Madhapur, Hyderabad'}
+                ''}
             </AppText>
             {selectedAddress?.deliveryInstructions ? (
               <AppText variant="tiny" color={colors.textMuted} style={styles.instructionsText}>
@@ -171,7 +171,9 @@ export default function LocationSuccessScreen() {
             {kitchenName}
           </AppText>
           <AppText variant="caption" color={colors.textSecondary} style={styles.hubSubtitle}>
-            Serving {hubName} corridor • Estimated delivery ~{deliveryMins} mins
+            {[hubName ? `Serving ${hubName} corridor` : null, deliveryMins ? `Estimated delivery ~${deliveryMins} mins` : null]
+              .filter(Boolean)
+              .join(' • ')}
           </AppText>
 
           <View style={styles.featuresRow}>

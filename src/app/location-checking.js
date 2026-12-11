@@ -46,16 +46,15 @@ export default function CheckingNeighbourhoodScreen() {
     );
     pulseLoop.start();
 
-    // Step progression simulation
-    const timer1 = setTimeout(() => setActiveStep(1), 800);
-    const timer2 = setTimeout(() => setActiveStep(2), 1700);
-    const timer3 = setTimeout(() => runServiceabilityCheck(), 2500);
+    // Run serviceability check immediately; advance visual steps alongside real request
+    const timer1 = setTimeout(() => setActiveStep(1), 250);
+    const timer2 = setTimeout(() => setActiveStep(2), 550);
+    runServiceabilityCheck();
 
     return () => {
       pulseLoop.stop();
       clearTimeout(timer1);
       clearTimeout(timer2);
-      clearTimeout(timer3);
     };
   }, []);
 
@@ -72,6 +71,7 @@ export default function CheckingNeighbourhoodScreen() {
       };
 
       const result = await kitchenRepository.evaluateKitchenServiceability(locationPayload);
+      const areaLabel = locationPayload.area || '';
 
       if (result.isServiceable && result.status === 'ASSIGNED') {
         // Save assigned kitchen to store
@@ -83,31 +83,41 @@ export default function CheckingNeighbourhoodScreen() {
             kitchenId: result.kitchen.id,
             kitchenName: result.kitchen.name,
             hubName: result.kitchen.hubName,
-            deliveryMins: (result.estimatedDeliveryMinutes || 25).toString(),
-            area: locationPayload.area || 'Hyderabad',
+            // Only show an ETA the backend actually computed from the service zone.
+            deliveryMins: result.estimatedDeliveryMinutes != null ? String(result.estimatedDeliveryMinutes) : '',
+            area: areaLabel,
             addressLine: params.addressLine || selectedLocation?.addressLine,
           },
         });
       } else {
-        // Unavailable (Scenario 1: OUT_OF_COVERAGE or Scenario 2: TEMPORARILY_UNAVAILABLE)
+        // OUTSIDE_SERVICE_AREA → expansion request; KITCHEN_CLOSED / ORDERING_PAUSED → temporary.
         router.replace({
           pathname: '/location-unavailable',
           params: {
-            scenario: result.status,
+            scenario: result.temporarilyUnavailable ? 'TEMPORARILY_UNAVAILABLE' : 'OUT_OF_COVERAGE',
+            reason: result.reason || result.status || '',
             title: result.title,
             message: result.message,
-            area: locationPayload.area || 'Hyderabad',
+            opensAt: result.opensAt || '',
+            area: areaLabel,
+            lat: locationPayload.latitude != null ? String(locationPayload.latitude) : '',
+            lng: locationPayload.longitude != null ? String(locationPayload.longitude) : '',
           },
         });
       }
     } catch (err) {
+      // A failed request is not proof the area is unserviceable: offer a retry, not an expansion request.
       router.replace({
         pathname: '/location-unavailable',
         params: {
-          scenario: 'OUT_OF_COVERAGE',
-          title: 'Serviceability Check Error',
-          message: 'Unable to verify kitchen serviceability at this time. Please retry.',
-          area: params.area || 'Hyderabad',
+          scenario: 'CHECK_FAILED',
+          title: 'Could not check your location',
+          message: err?.isNetworkError
+            ? 'You appear to be offline. Check your connection and try again.'
+            : 'We could not verify delivery for this location right now. Please try again.',
+          area: params.area || '',
+          lat: params.lat || '',
+          lng: params.lng || '',
         },
       });
     }

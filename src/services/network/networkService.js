@@ -20,6 +20,22 @@ class NetworkService {
   }
 
   async init() {
+    if (Platform.OS === 'web') {
+      const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+      this._updateState({ isConnected: online, isInternetReachable: online, type: 'WIFI' });
+      if (typeof window !== 'undefined') {
+        const handleOnline = () => this._updateState({ isConnected: true, isInternetReachable: true, type: 'WIFI' });
+        const handleOffline = () => this._updateState({ isConnected: false, isInternetReachable: false, type: 'NONE' });
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('offline', handleOffline);
+        this.unsubscribeNetInfo = () => {
+          window.removeEventListener('online', handleOnline);
+          window.removeEventListener('offline', handleOffline);
+        };
+      }
+      return;
+    }
+
     try {
       // Initialize state using NetInfo
       const state = await NetInfo.fetch();
@@ -62,6 +78,19 @@ class NetworkService {
    * Check connection status on-demand (snapshot)
    */
   async getStatus() {
+    if (Platform.OS === 'web') {
+      const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+      return {
+        isConnected: online,
+        isInternetReachable: online,
+        type: online ? 'WIFI' : 'NONE',
+        isWifi: online,
+        isEthernet: false,
+        isCellular: false,
+        isOffline: !online,
+      };
+    }
+
     try {
       const netInfoState = await NetInfo.fetch();
       let expoNetworkState = null;

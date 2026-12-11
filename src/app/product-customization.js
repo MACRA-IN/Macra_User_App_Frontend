@@ -32,11 +32,13 @@ export default function ProductCustomizationScreen() {
   const [quantity, setQuantity] = useState(1);
   const [validationErrors, setValidationErrors] = useState({});
 
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
 
   useEffect(() => {
     if (params.id) {
       loadProduct(params.id);
+    } else {
+      setLoading(false);
     }
   }, [params.id]);
 

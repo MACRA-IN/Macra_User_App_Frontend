@@ -17,6 +17,7 @@ import {
   EmptyState,
   StaggerItem,
 } from '../components';
+import { ListScreenSkeleton } from '../components/common/Skeletons';
 import catalogueRepository from '../repositories/catalogueRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
@@ -57,16 +58,16 @@ export default function CatalogueScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
   const totalCartCount = getItemCount();
   const cartSubtotal = getSubtotal();
 
   // Load Categories once
   useEffect(() => {
-    catalogueRepository.getCategories().then((res) => {
+    catalogueRepository.getCategories({ kitchenId: activeKitchenId }).then((res) => {
       if (res.success) setCategories(res.categories);
     });
-  }, []);
+  }, [activeKitchenId]);
 
   // Update category when route param changes
   useEffect(() => {
@@ -174,7 +175,7 @@ export default function CatalogueScreen() {
               Macra Catalogue
             </AppText>
             <AppText variant="caption" color={colors.textSecondary}>
-              Fresh batches from {assignedKitchen?.hubName || 'Madhapur Hub'}
+              Fresh batches from {assignedKitchen?.hubName || assignedKitchen?.name || 'your Macra kitchen'}
             </AppText>
           </View>
           <Pressable
@@ -361,7 +362,7 @@ export default function CatalogueScreen() {
 
       {/* Product List */}
       {loading ? (
-        <LoadingIndicator style={styles.loader} />
+        <ListScreenSkeleton rows={5} />
       ) : products.length > 0 ? (
         <View style={styles.productList}>
           <AppText variant="caption" color={colors.textSecondary} style={styles.countText}>

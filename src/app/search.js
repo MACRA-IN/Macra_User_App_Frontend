@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
@@ -17,6 +17,7 @@ import {
   EmptyState,
   StaggerItem,
 } from '../components';
+import { ListScreenSkeleton } from '../components/common/Skeletons';
 import catalogueRepository from '../repositories/catalogueRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
@@ -39,6 +40,8 @@ const DIETARY_FILTERS = [
 
 export default function SearchScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const initialQuery = typeof params?.q === 'string' ? params.q : '';
   const { gridColumns } = useResponsive();
   const { assignedKitchen, favouriteIds, toggleFavourite, isVegOnly, toggleVegOnly } = useCustomerStore();
   const {
@@ -49,19 +52,23 @@ export default function SearchScreen() {
     getSubtotal,
   } = useCartStore();
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [dietaryFilter, setDietaryFilter] = useState('all');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
 
-  const activeKitchenId = assignedKitchen?.id || 'kitchen_hyd_01';
+  const activeKitchenId = assignedKitchen?.id || null;
   const totalCartCount = getItemCount();
   const cartSubtotal = getSubtotal();
 
   useEffect(() => {
-    performSearch(query, isVegOnly ? 'veg' : dietaryFilter);
-  }, [query, dietaryFilter, isVegOnly]);
+    const delay = query.trim() === '' ? 0 : 300;
+    const timer = setTimeout(() => {
+      performSearch(query, isVegOnly ? 'veg' : dietaryFilter);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [query, dietaryFilter, isVegOnly, activeKitchenId]);
 
   const performSearch = async (searchText, filter) => {
     try {
@@ -245,14 +252,14 @@ export default function SearchScreen() {
         <AppText variant="tiny" color={colors.textMuted}>
           Searching menu at{' '}
           <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Madhapur Hub'}
+            {assignedKitchen?.name || 'Macra kitchen'}
           </AppText>
         </AppText>
       </View>
 
       {/* Search Results */}
       {loading ? (
-        <LoadingIndicator style={styles.loader} />
+        <ListScreenSkeleton rows={4} />
       ) : results.length > 0 ? (
         <View style={styles.resultsList}>
           <AppText variant="caption" color={colors.textSecondary} style={styles.resultsCount}>

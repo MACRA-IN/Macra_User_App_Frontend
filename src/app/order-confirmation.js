@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, BackHandler, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -17,19 +17,35 @@ import {
   LoadingIndicator,
 } from '../components';
 import orderRepository from '../repositories/orderRepository';
+import useCustomerStore from '../store/useCustomerStore';
 
 export default function OrderConfirmationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { isAuthenticated, authToken, customer } = useCustomerStore();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadOrder();
-  }, [params.orderId]);
+  }, [params.orderId, isAuthenticated, authToken]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || params.fromCheckout !== '1') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.replace('/home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [params.fromCheckout, router]);
 
   const loadOrder = async () => {
+    if (!isAuthenticated || !authToken || customer?.isGuest) {
+      setOrder(null);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await orderRepository.getOrderHistory();
@@ -39,6 +55,8 @@ export default function OrderConfirmationScreen() {
           : res.orders[0];
         setOrder(found || res.orders[0]);
       }
+    } catch {
+      setOrder(null);
     } finally {
       setLoading(false);
     }
@@ -62,7 +80,12 @@ export default function OrderConfirmationScreen() {
           <PrimaryButton
             title="Track Live Order Status"
             icon={<AppIcon name="arrow-right" size={16} color={colors.surface} />}
-            onPress={() => router.replace({ pathname: '/order-tracking', params: { orderId: order?.id } })}
+            onPress={() =>
+              router.replace({
+                pathname: '/order-tracking',
+                params: { orderId: order?.id, fromCheckout: '1' },
+              })
+            }
             size="large"
             style={styles.primaryBtn}
           />
@@ -105,7 +128,7 @@ export default function OrderConfirmationScreen() {
               Assigned Kitchen Hub:
             </AppText>
             <AppText variant="caption" weight="bold" color={colors.textPrimary}>
-              {order?.kitchenName || 'Madhapur Hub'}
+              {order?.kitchenName || 'Macra kitchen'}
             </AppText>
           </View>
 
@@ -114,7 +137,7 @@ export default function OrderConfirmationScreen() {
               Estimated Delivery:
             </AppText>
             <AppText variant="caption" weight="bold" color={colors.accent}>
-              ~{order?.estimatedDeliveryMinutes || 25} Minutes
+              {order?.estimatedDeliveryMinutes != null ? `~${order.estimatedDeliveryMinutes} Minutes` : 'Live on tracking'}
             </AppText>
           </View>
 

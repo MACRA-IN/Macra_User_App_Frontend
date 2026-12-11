@@ -8,7 +8,7 @@
  * 4. Building / Society / Apartment name (required).
  * 5. Landmark (optional).
  * 6. Area and Pincode (auto-filled from pin reverse-geocode, editable, 6-digit numeric without truncation).
- * 7. Receiver details row with default my info, chevron, modal sheet to change recipient name & phone.
+ * 7. Receiver details: name and mobile inline (mobile prefilled from the signed-in account).
  * 8. "Save address as" chips (Home, Work, Friend & Family, Other) with single-line text, correct icons, wrapping row.
  * 9. Enforcement of max 10 addresses and only one Home and one Work.
  * 10. Service zone verification: disables Save button if outside coverage.
@@ -22,12 +22,12 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  Modal,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import ENV from '../config/env';
 import { colors, spacing, radius, shadows, typography } from '../theme';
 import {
   ScreenContainer,
@@ -56,7 +56,9 @@ export default function AddressEditScreen() {
   const addressId = params.id;
   const isEditing = Boolean(addressId);
 
-  const { updateSavedAddress, addSavedAddress, savedAddresses, customer } = useCustomerStore();
+  const { updateSavedAddress, addSavedAddress, savedAddresses, customer, setSelectedAddress } = useCustomerStore();
+  // Where to go after saving: explicit returnTo (/home during onboarding, /checkout from checkout).
+  const returnTo = typeof params.returnTo === 'string' && params.returnTo.startsWith('/') ? params.returnTo : null;
   const { deviceLocation, cachedLocation, reverseGeocodeWithCache } = useLocationStore();
 
   // Selected Pin Coordinates for Mini Map
@@ -64,14 +66,14 @@ export default function AddressEditScreen() {
     if (params.lat) return parseFloat(params.lat);
     if (deviceLocation?.latitude) return deviceLocation.latitude;
     if (cachedLocation?.latitude) return cachedLocation.latitude;
-    return 17.4483;
+    return ENV.defaultMapCenter.latitude;
   });
 
   const [longitude, setLongitude] = useState(() => {
     if (params.lng) return parseFloat(params.lng);
     if (deviceLocation?.longitude) return deviceLocation.longitude;
     if (cachedLocation?.longitude) return cachedLocation.longitude;
-    return 78.3915;
+    return ENV.defaultMapCenter.longitude;
   });
 
   // Form Fields
@@ -82,17 +84,29 @@ export default function AddressEditScreen() {
   const [landmark, setLandmark] = useState('');
   const [area, setArea] = useState(params.area || '');
   const [pincode, setPincode] = useState(params.pincode || '');
-  const [city, setCity] = useState('Hyderabad');
+  const [city, setCity] = useState('');
 
   // Receiver Information
-  const defaultCustomerName = customer?.name || 'Customer';
-  const defaultCustomerPhone = customer?.phone || '9876543210';
-  const [receiverName, setReceiverName] = useState(defaultCustomerName);
-  const [receiverPhone, setReceiverPhone] = useState(defaultCustomerPhone);
-  const [isReceiverModalOpen, setIsReceiverModalOpen] = useState(false);
-  const [tempReceiverName, setTempReceiverName] = useState(defaultCustomerName);
-  const [tempReceiverPhone, setTempReceiverPhone] = useState(defaultCustomerPhone);
-  const [receiverModalError, setReceiverModalError] = useState('');
+  // The account phone is stored as +91XXXXXXXXXX: keep only the 10-digit local number.
+  const toLocalMobile = (value) => {
+    const digits = String(value || '').replace(/\D/g, '');
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  };
+  // Never prefill a placeholder like "Member"/"Customer": the user types the receiver's name.
+  const realCustomerName = (() => {
+    const n = (customer?.name || '').trim();
+    return ['member', 'customer', 'macra customer'].includes(n.toLowerCase()) ? '' : n;
+  })();
+  const [receiverName, setReceiverName] = useState(realCustomerName);
+  const [receiverPhone, setReceiverPhone] = useState(toLocalMobile(customer?.phone));
+
+  // The customer profile can arrive after this screen mounts: fill empty receiver fields then.
+  useEffect(() => {
+    if (isEditing) return;
+    if (customer?.phone) setReceiverPhone((cur) => cur || toLocalMobile(customer.phone));
+    if (realCustomerName) setReceiverName((cur) => cur || realCustomerName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer?.phone, customer?.name]);
 
   // Serviceability check
   const [isServiceable, setIsServiceable] = useState(true);
@@ -123,11 +137,11 @@ export default function AddressEditScreen() {
           setBuildingName(addr.buildingName || addr.building || '');
           setLandmark(addr.landmark || '');
           setArea(addr.area || '');
-          setCity(addr.city || 'Hyderabad');
+          setCity(addr.city || '');
           setPincode(addr.pincode || '');
 
           if (addr.receiverName) setReceiverName(addr.receiverName);
-          if (addr.receiverPhone) setReceiverPhone(addr.receiverPhone);
+          if (addr.receiverPhone) setReceiverPhone(toLocalMobile(addr.receiverPhone));
           setIsDefault(Boolean(addr.isDefault));
 
           if (addr.latitude && addr.longitude) {
@@ -150,14 +164,31 @@ export default function AddressEditScreen() {
     }
   }, [addressId]);
 
+  // A new pin chosen on the full-screen map (location-pin returns here with params).
+  useEffect(() => {
+    if (!params.pinAt) return;
+    const lat = parseFloat(params.lat);
+    const lng = parseFloat(params.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      setLatitude(lat);
+      setLongitude(lng);
+    }
+    if (params.area) setArea(String(params.area));
+    if (params.pincode) setPincode(String(params.pincode));
+    if (params.city) setCity(String(params.city));
+  }, [params.pinAt]);
+
   // Check serviceability whenever coordinates change
   useEffect(() => {
     if (latitude && longitude) {
       kitchenRepository
-        .assignKitchen({ latitude, longitude })
+        .evaluateKitchenServiceability({ latitude, longitude })
         .then((res) => {
-          setIsServiceable(Boolean(res?.isServiceable));
+          // Saving only needs the address to be inside a delivery zone; a closed or paused
+          // kitchen affects ordering now, not whether the address is deliverable.
+          setIsServiceable(Boolean(res?.isServiceable || res?.withinServiceArea));
         })
+        // Network problem: do not block saving; the server re-checks at checkout.
         .catch(() => setIsServiceable(true));
     }
   }, [latitude, longitude]);
@@ -241,12 +272,16 @@ export default function AddressEditScreen() {
       return;
     }
     if (!pincode.trim() || !/^\d{6}$/.test(pincode.trim())) {
-      setErrorMsg('Please enter a valid 6-digit Hyderabad pincode.');
+      setErrorMsg('Please enter a valid 6-digit pincode.');
       return;
     }
 
     // 4. Receiver validation
-    const cleanPhone = (receiverPhone || '').replace(/\D/g, '');
+    if (!receiverName.trim()) {
+      setErrorMsg('Please enter the receiver name.');
+      return;
+    }
+    const cleanPhone = toLocalMobile(receiverPhone);
     if (cleanPhone.length !== 10 || !/^[6-9]\d{9}$/.test(cleanPhone)) {
       setErrorMsg('Please specify a valid 10-digit Indian recipient mobile number.');
       return;
@@ -254,14 +289,14 @@ export default function AddressEditScreen() {
 
     // 5. Service zone coverage check
     if (!isServiceable) {
-      setErrorMsg("We don't deliver to this location yet. Please choose an address within our Hyderabad service zones.");
+      setErrorMsg("We don't deliver to this location yet. Please choose an address within our service zones.");
       return;
     }
 
     setIsSaving(true);
     const formattedAddress = `${addressDetails.trim()}, ${buildingName.trim()}${
       landmark.trim() ? ', Near ' + landmark.trim() : ''
-    }, ${area.trim()}, ${city} - ${pincode.trim()}`;
+    }, ${[area.trim(), city.trim()].filter(Boolean).join(', ')} - ${pincode.trim()}`;
 
     const payload = {
       label: targetLabel,
@@ -271,7 +306,7 @@ export default function AddressEditScreen() {
       building: buildingName.trim(),
       landmark: landmark.trim(),
       area: area.trim(),
-      city: city.trim() || 'Hyderabad',
+      city: city.trim(),
       pincode: pincode.trim(),
       receiverName: receiverName.trim(),
       receiverPhone: cleanPhone,
@@ -298,7 +333,18 @@ export default function AddressEditScreen() {
         } else {
           addSavedAddress(result.address);
         }
-        router.back();
+        // Deliver to the address just saved (new or edited).
+        const saved = result.address;
+        if (saved && (!isEditing || useCustomerStore.getState().selectedAddress?.id === saved.id)) {
+          setSelectedAddress(saved);
+          if (saved.latitude != null && saved.longitude != null) {
+            useLocationStore.getState().setDeliveryFromSaved(saved);
+          }
+        }
+        // dismissTo pops back to that screen if it is in the stack, otherwise replaces this one.
+        if (returnTo) router.dismissTo(returnTo);
+        else if (router.canGoBack()) router.back();
+        else router.replace('/addresses');
       } else {
         setErrorMsg(result.error || 'Failed to save address.');
       }
@@ -309,30 +355,13 @@ export default function AddressEditScreen() {
     }
   };
 
-  /**
-   * Save Receiver Details Modal
-   */
-  const handleSaveReceiverModal = () => {
-    setReceiverModalError('');
-    if (!tempReceiverName.trim()) {
-      setReceiverModalError('Please enter recipient name.');
-      return;
-    }
-    const clean = tempReceiverPhone.replace(/\D/g, '');
-    if (clean.length !== 10 || !/^[6-9]\d{9}$/.test(clean)) {
-      setReceiverModalError('Please enter a valid 10-digit Indian mobile number.');
-      return;
-    }
-    setReceiverName(tempReceiverName.trim());
-    setReceiverPhone(clean);
-    setIsReceiverModalOpen(false);
-  };
-
   const isFormValid =
     Boolean(addressDetails.trim()) &&
     Boolean(buildingName.trim()) &&
     Boolean(area.trim()) &&
     /^\d{6}$/.test(pincode.trim()) &&
+    Boolean(receiverName.trim()) &&
+    /^[6-9]\d{9}$/.test(toLocalMobile(receiverPhone)) &&
     isServiceable;
 
   return (
@@ -424,6 +453,8 @@ export default function AddressEditScreen() {
                   lng: longitude.toString(),
                   area,
                   fromAddressEdit: 'true',
+                  ...(isEditing ? { id: addressId } : {}),
+                  ...(returnTo ? { returnTo } : {}),
                 },
               })
             }
@@ -440,36 +471,45 @@ export default function AddressEditScreen() {
           <View style={styles.uncoveredBadge}>
             <AppIcon name="alert" size={14} color="#DC2626" />
             <AppText variant="caption" weight="bold" color="#DC2626" style={{ marginLeft: 6 }}>
-              We don't deliver here yet. Please move pin to an active Hyderabad zone.
+              We don't deliver here yet. Please move the pin to an active delivery zone.
             </AppText>
           </View>
         )}
 
-        {/* 2. RECEIVER DETAILS ROW */}
-        <Pressable
-          onPress={() => {
-            setTempReceiverName(receiverName);
-            setTempReceiverPhone(receiverPhone);
-            setReceiverModalError('');
-            setIsReceiverModalOpen(true);
-          }}
-          style={styles.receiverRow}
-        >
-          <View style={styles.receiverLeft}>
-            <View style={styles.receiverIconCircle}>
-              <AppIcon name="user" size={16} color={colors.primary} />
-            </View>
-            <View style={{ marginLeft: 12 }}>
-              <AppText variant="bodySmall" weight="bold" color={colors.textPrimary}>
-                Receiver: {receiverName}
-              </AppText>
-              <AppText variant="caption" color={colors.textSecondary}>
-                +91 {receiverPhone} • Rider will contact this person
-              </AppText>
-            </View>
-          </View>
-          <AppIcon name="chevron-right" size={18} color={colors.textSecondary} />
-        </Pressable>
+        {/* 2. RECEIVER DETAILS (inline: name to fill, mobile prefilled from the account) */}
+        <View style={styles.receiverSection}>
+          <AppText variant="caption" weight="bold" color={colors.textSecondary} style={styles.fieldLabel}>
+            RECEIVER DETAILS
+          </AppText>
+          <AppInput
+            label="Receiver Name *"
+            value={receiverName}
+            onChangeText={(txt) => {
+              setReceiverName(txt);
+              setErrorMsg('');
+            }}
+            placeholder="Who will receive the order?"
+            autoCapitalize="words"
+            containerStyle={styles.inputContainer}
+          />
+          <AppInput
+            label="Receiver Mobile Number *"
+            value={receiverPhone}
+            onChangeText={(txt) => {
+              setReceiverPhone(txt.replace(/\D/g, '').slice(0, 10));
+              setErrorMsg('');
+            }}
+            placeholder="10-digit mobile number"
+            keyboardType="phone-pad"
+            maxLength={10}
+            helperText={
+              customer?.phone && toLocalMobile(customer.phone) === receiverPhone
+                ? 'Your registered number. The rider will call this number.'
+                : 'The rider will call this number.'
+            }
+            containerStyle={styles.inputContainer}
+          />
+        </View>
 
         {/* 3. "SAVE ADDRESS AS" CHIPS (Fixed CSS layout) */}
         <View style={styles.chipSection}>
@@ -612,65 +652,6 @@ export default function AddressEditScreen() {
           />
         </View>
 
-        {/* MODAL SHEET: EDIT RECEIVER DETAILS */}
-        <Modal
-          visible={isReceiverModalOpen}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setIsReceiverModalOpen(false)}
-        >
-          <Pressable
-            onPress={() => setIsReceiverModalOpen(false)}
-            style={styles.modalBackdrop}
-          >
-            <Pressable onPress={(e) => e.stopPropagation()} style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <AppText variant="title2" weight="bold" color={colors.textPrimary}>
-                  Recipient Details
-                </AppText>
-                <Pressable onPress={() => setIsReceiverModalOpen(false)} hitSlop={8}>
-                  <AppIcon name="x" size={18} color={colors.textSecondary} />
-                </Pressable>
-              </View>
-
-              <AppText variant="caption" color={colors.textSecondary} style={{ marginBottom: 14 }}>
-                Enter the name and mobile number of the person receiving this order.
-              </AppText>
-
-              {receiverModalError ? (
-                <View style={styles.modalError}>
-                  <AppText variant="caption" color={colors.error}>
-                    {receiverModalError}
-                  </AppText>
-                </View>
-              ) : null}
-
-              <AppInput
-                label="Recipient Name *"
-                value={tempReceiverName}
-                onChangeText={setTempReceiverName}
-                placeholder="e.g. Rahul Sharma"
-                containerStyle={{ marginBottom: 12 }}
-              />
-
-              <AppInput
-                label="Recipient 10-Digit Mobile Number *"
-                value={tempReceiverPhone}
-                onChangeText={setTempReceiverPhone}
-                placeholder="e.g. 9876543210"
-                keyboardType="phone-pad"
-                maxLength={10}
-                containerStyle={{ marginBottom: 20 }}
-              />
-
-              <PrimaryButton
-                title="Save Recipient"
-                onPress={handleSaveReceiverModal}
-                size="medium"
-              />
-            </Pressable>
-          </Pressable>
-        </Modal>
       </KeyboardAvoidingView>
     </ScreenContainer>
   );
@@ -784,6 +765,9 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: radius.md,
     marginBottom: 12,
+  },
+  receiverSection: {
+    marginBottom: 8,
   },
   receiverRow: {
     flexDirection: 'row',

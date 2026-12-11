@@ -26,6 +26,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import ENV from '../config/env';
 import { colors, spacing, radius, shadows, typography } from '../theme';
 import {
   ScreenContainer,
@@ -49,18 +50,18 @@ export default function PinDeliverySpotScreen() {
   const { setSelectedLocation } = useCustomerStore();
 
   const [latitude, setLatitude] = useState(
-    params.lat ? parseFloat(params.lat) : 17.4483
+    params.lat ? parseFloat(params.lat) : ENV.defaultMapCenter.latitude
   );
   const [longitude, setLongitude] = useState(
-    params.lng ? parseFloat(params.lng) : 78.3915
+    params.lng ? parseFloat(params.lng) : ENV.defaultMapCenter.longitude
   );
 
   const [resolvedAddress, setResolvedAddress] = useState({
-    area: params.area || 'Madhapur',
+    area: params.area || '',
     street: params.addressLine || 'Loading doorstep address...',
-    city: 'Hyderabad',
-    pincode: '500081',
-    fullFormattedAddress: params.addressLine || 'Hyderabad, Telangana',
+    city: params.city || '',
+    pincode: params.pincode || '',
+    fullFormattedAddress: params.addressLine || '',
     placeId: params.placeId || `loc_${Date.now()}`,
   });
 
@@ -137,7 +138,7 @@ export default function PinDeliverySpotScreen() {
         zone: zoneCheck.assignedKitchen || null,
         kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
         deliveryFee: 35,
-        etaMinutes: zoneCheck.estimatedDeliveryMinutes || 25,
+        etaMinutes: zoneCheck.estimatedDeliveryMinutes ?? null,
         message: zoneCheck.assignmentReason || '',
       });
     } catch (_) {
@@ -199,8 +200,11 @@ export default function PinDeliverySpotScreen() {
     setSearchResults([]);
     setIsSearchFocused(false);
 
-    const newLat = loc.latitude || 17.4483;
-    const newLng = loc.longitude || 78.3915;
+    const newLat = Number(loc.latitude);
+    const newLng = Number(loc.longitude);
+    if (loc.latitude == null || loc.longitude == null || !Number.isFinite(newLat) || !Number.isFinite(newLng)) {
+      return;
+    }
 
     setLatitude(newLat);
     setLongitude(newLng);
@@ -239,9 +243,9 @@ export default function PinDeliverySpotScreen() {
       latitude,
       longitude,
       formattedAddress: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
-      area: resolvedAddress.area || 'Hyderabad',
-      city: resolvedAddress.city || 'Hyderabad',
-      pincode: resolvedAddress.pincode || '500081',
+      area: resolvedAddress.area || '',
+      city: resolvedAddress.city || '',
+      pincode: resolvedAddress.pincode || '',
       placeId: resolvedAddress.placeId || `loc_${Date.now()}`,
       accuracyMeters: userGps?.accuracyMeters || 15,
       isKitchenBusy: params.isKitchenBusy === 'true',
@@ -258,9 +262,9 @@ export default function PinDeliverySpotScreen() {
       longitude,
       formattedAddress: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
       addressLine: resolvedAddress.fullFormattedAddress || resolvedAddress.street,
-      area: resolvedAddress.area || 'Hyderabad',
-      city: resolvedAddress.city || 'Hyderabad',
-      pincode: resolvedAddress.pincode || '500081',
+      area: resolvedAddress.area || '',
+      city: resolvedAddress.city || '',
+      pincode: resolvedAddress.pincode || '',
       label: params.name || resolvedAddress.area || 'Confirmed Pin',
       accuracyMeters: userGps?.accuracyMeters || 15,
       isServiceable: zoneStatus.isServiceable,
@@ -268,13 +272,18 @@ export default function PinDeliverySpotScreen() {
     });
 
     if (params.fromAddressEdit === 'true') {
-      router.replace({
+      // Go back to the form that opened this screen (keeps what the customer typed) with the new pin.
+      router.dismissTo({
         pathname: '/address-edit',
         params: {
+          ...(params.id ? { id: params.id } : {}),
+          ...(params.returnTo ? { returnTo: params.returnTo } : {}),
           lat: latitude.toString(),
           lng: longitude.toString(),
-          area: resolvedAddress.area,
-          pincode: resolvedAddress.pincode,
+          area: resolvedAddress.area || '',
+          pincode: resolvedAddress.pincode || '',
+          city: resolvedAddress.city || '',
+          pinAt: String(Date.now()),
         },
       });
       return;
@@ -294,6 +303,7 @@ export default function PinDeliverySpotScreen() {
         area: resolvedAddress.area,
         street: resolvedAddress.street,
         pincode: resolvedAddress.pincode,
+        city: resolvedAddress.city || '',
         formattedAddress: resolvedAddress.fullFormattedAddress,
         placeId: resolvedAddress.placeId,
         accuracyMeters: (userGps?.accuracyMeters || 15).toString(),
@@ -338,7 +348,7 @@ export default function PinDeliverySpotScreen() {
             value={searchQuery}
             onChangeText={handleSearchChange}
             onFocus={() => setIsSearchFocused(true)}
-            placeholder="Search society, building, or area in Hyderabad..."
+            placeholder="Search society, building, or area ..."
             placeholderTextColor="#8C9389"
             style={styles.searchInput}
             clearButtonMode="while-editing"
@@ -412,7 +422,7 @@ export default function PinDeliverySpotScreen() {
               We don't deliver here yet
             </AppText>
             <AppText variant="tiny" color="#991B1B">
-              Please adjust your pin to an active Hyderabad cloud kitchen delivery zone.
+              Please adjust your pin to an active Macra delivery zone.
             </AppText>
           </View>
         </View>
@@ -438,7 +448,7 @@ export default function PinDeliverySpotScreen() {
           <View style={styles.addressTextContent}>
             <View style={styles.areaTitleRow}>
               <AppText variant="body" weight="heavy" color={colors.forestGreen}>
-                {resolvedAddress.area || 'Hyderabad'}
+                {resolvedAddress.area || 'Selected location'}
               </AppText>
               {isResolving && <LoadingIndicator size="small" color={colors.primary} />}
             </View>
@@ -456,7 +466,8 @@ export default function PinDeliverySpotScreen() {
           <View style={styles.kitchenBadgeRow}>
             <AppIcon name="check" size={12} color="#16A34A" />
             <AppText variant="tiny" color="#15803D" style={{ marginLeft: 5 }}>
-              Fulfilled by <AppText variant="tiny" weight="bold" color="#15803D">{zoneStatus.kitchenName}</AppText> • ~{zoneStatus.etaMinutes} mins
+              Fulfilled by <AppText variant="tiny" weight="bold" color="#15803D">{zoneStatus.kitchenName}</AppText>
+              {zoneStatus.etaMinutes != null ? ` • ~${zoneStatus.etaMinutes} mins` : ''}
             </AppText>
           </View>
         )}

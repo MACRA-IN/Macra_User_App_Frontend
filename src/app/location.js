@@ -93,7 +93,7 @@ export default function SelectLocationScreen() {
     setIsSearching(true);
     debounceTimerRef.current = setTimeout(async () => {
       try {
-        const userCoords = deviceLocation || cachedLocation || { latitude: 17.4483, longitude: 78.3915 };
+        const userCoords = deviceLocation || cachedLocation || null;
         const items = await placesSearchService.search(clean, userCoords);
         setResults(items);
       } catch (_) {
@@ -121,14 +121,14 @@ export default function SelectLocationScreen() {
       if (loc) {
         const addr = await useLocationStore.getState().reverseGeocodeWithCache(loc.latitude, loc.longitude);
         const area = addr?.area || 'Current Location';
-        const formattedAddress = addr?.formattedAddress || `${area}, Hyderabad`;
+        const formattedAddress = addr?.formattedAddress || area;
 
         useLocationStore.getState().setDeliveryLocation({
           id: 'loc_device_' + Date.now(),
           source: 'device',
           label: 'Current Location',
           area,
-          city: addr?.city || 'Hyderabad',
+          city: addr?.city || '',
           pincode: addr?.pincode || '',
           street: addr?.street || '',
           latitude: loc.latitude,
@@ -169,8 +169,12 @@ export default function SelectLocationScreen() {
 
     // Fetch place details for coordinate accuracy
     const details = await placesSearchService.getPlaceDetails(place.placeId || place.id);
-    const lat = details.latitude || place.latitude || 17.4483;
-    const lng = details.longitude || place.longitude || 78.3915;
+    const lat = details?.latitude ?? place.latitude;
+    const lng = details?.longitude ?? place.longitude;
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng)) || lat === null || lng === null) {
+      setToastMessage("Couldn't find the exact location for that place. Try another search or use your current location.");
+      return;
+    }
 
     router.push({
       pathname: '/location-pin',
@@ -256,7 +260,7 @@ export default function SelectLocationScreen() {
               <View style={styles.searchingRow}>
                 <ActivityIndicator size="small" color={colors.primary} />
                 <AppText variant="caption" color={colors.textSecondary} style={{ marginLeft: 8 }}>
-                  Searching Hyderabad locations...
+                  Searching locations...
                 </AppText>
               </View>
             ) : results.length > 0 ? (
@@ -435,7 +439,7 @@ export default function SelectLocationScreen() {
                       </AppText>
 
                       <AppText variant="caption" color={colors.textSecondary} numberOfLines={2} style={{ marginTop: 2 }}>
-                        {addr.formattedAddress || `${addr.houseNumber || ''} ${addr.buildingName || ''}, ${addr.area}, Hyderabad`}
+                        {addr.formattedAddress || [addr.houseNumber, addr.buildingName, addr.area, addr.city].filter(Boolean).join(', ')}
                       </AppText>
 
                       {addr.receiverName ? (

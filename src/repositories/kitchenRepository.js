@@ -21,15 +21,40 @@ export const kitchenRepository = {
     }
 
     const res = await kitchenService.assignKitchenByCoordinates(lat, lng);
+    const status = res?.status || (res?.isServiceable ? 'ASSIGNED' : 'OUT_OF_COVERAGE');
+    // Backend reasons: OUTSIDE_SERVICE_AREA (no zone covers the point),
+    // KITCHEN_CLOSED / ORDERING_PAUSED (a zone covers it but cannot take orders now).
+    const temporarilyUnavailable = status === 'KITCHEN_CLOSED' || status === 'ORDERING_PAUSED'
+      || res?.reason === 'KITCHEN_CLOSED' || res?.reason === 'ORDERING_PAUSED';
+    let title = 'Outside Delivery Area';
+    if (res?.isServiceable) title = 'Serviceable Neighbourhood';
+    else if (status === 'KITCHEN_CLOSED' || res?.reason === 'KITCHEN_CLOSED') title = 'Kitchen Closed Right Now';
+    else if (temporarilyUnavailable) title = 'Ordering Paused';
+    const kitchen = res?.kitchen
+      ? {
+          ...res.kitchen,
+          estimatedDeliveryMinutes:
+            res?.estimatedDeliveryMinutes ?? res?.kitchen?.estimatedDeliveryMinutes ?? null,
+          distanceKm: res?.distanceKm ?? res?.kitchen?.distanceKm ?? null,
+          liveQueueCount: res?.liveQueueCount ?? res?.kitchen?.liveQueueCount ?? 0,
+          etaBreakdown: res?.etaBreakdown ?? null,
+        }
+      : null;
+
     return {
       isServiceable: Boolean(res?.isServiceable),
-      status: res?.status || (res?.isServiceable ? 'ASSIGNED' : 'OUT_OF_COVERAGE'),
+      status,
       reason: res?.reason || null,
-      title: res?.isServiceable ? 'Serviceable Neighbourhood' : 'Outside Delivery Area',
+      withinServiceArea: res?.withinServiceArea ?? temporarilyUnavailable,
+      temporarilyUnavailable,
+      opensAt: res?.opensAt || null,
+      title,
       message: res?.message || '',
-      kitchen: res?.kitchen || null,
+      kitchen,
       distanceKm: res?.distanceKm ?? null,
       estimatedDeliveryMinutes: res?.estimatedDeliveryMinutes ?? null,
+      liveQueueCount: res?.liveQueueCount ?? 0,
+      etaBreakdown: res?.etaBreakdown ?? null,
       unavailableProductIds: Array.isArray(res?.unavailableProductIds) ? res.unavailableProductIds : [],
     };
   },

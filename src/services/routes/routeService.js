@@ -1,44 +1,59 @@
 /**
  * Route Service
- * Provides route polyline coordinates between kitchen hubs and customer delivery spots.
- *
- * Notice for Backend Developer:
- * Google Directions API calls must later execute on the backend
- * to safeguard the Google Cloud API key and restrict quota.
+ * Decodes server-supplied Google Routes polylines cleanly without exposing API keys
+ * on the client and without fabricating straight-line road routes.
  */
 
-export class RouteService {
-  /**
-   * Get polyline route points between origin (kitchen) and destination (customer).
-   * @param {object} origin - { latitude, longitude }
-   * @param {object} destination - { latitude, longitude }
-   * @returns {Promise<{ success: boolean, coordinates: Array, distanceKm: number, durationMins: number }>}
-   */
-  async getRoute(origin, destination) {
-    const oLat = origin?.latitude || 17.4483;
-    const oLng = origin?.longitude || 78.3915;
-    const dLat = destination?.latitude || 17.4385;
-    const dLng = destination?.longitude || 78.3812;
+export function decodePolyline(encoded) {
+  if (!encoded || typeof encoded !== 'string') return [];
+  const points = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  while (index < encoded.length) {
+    let shift = 0;
+    let result = 0;
+    let byte;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index < encoded.length);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
 
-    // Generate smooth 8-point realistic street path between kitchen and customer
-    const coordinates = [
-      { latitude: oLat, longitude: oLng },
-      { latitude: oLat - 0.002, longitude: oLng - 0.001 },
-      { latitude: oLat - 0.004, longitude: oLng - 0.003 },
-      { latitude: oLat - 0.006, longitude: oLng - 0.005 },
-      { latitude: dLat + 0.003, longitude: dLng + 0.003 },
-      { latitude: dLat + 0.001, longitude: dLng + 0.001 },
-      { latitude: dLat, longitude: dLng },
-    ];
+    shift = 0;
+    result = 0;
+    do {
+      if (index >= encoded.length) break;
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index < encoded.length);
+    lng += result & 1 ? ~(result >> 1) : result >> 1;
 
-    return {
-      success: true,
-      coordinates,
-      distanceKm: 3.2,
-      durationMins: 14,
-    };
+    points.push({ latitude: lat / 1e5, longitude: lng / 1e5 });
   }
+  return points;
 }
 
-export default new RouteService();
+export function resolveRouteCoordinates(route) {
+  if (!route) return [];
+  if (Array.isArray(route.coordinates) && route.coordinates.length > 1) {
+    return route.coordinates
+      .map((pt) => ({
+        latitude: Number(pt.latitude ?? pt.lat),
+        longitude: Number(pt.longitude ?? pt.lng),
+      }))
+      .filter((pt) => Number.isFinite(pt.latitude) && Number.isFinite(pt.longitude));
+  }
+  if (route.encodedPolyline) {
+    return decodePolyline(route.encodedPolyline);
+  }
+  return [];
+}
+
+export default {
+  decodePolyline,
+  resolveRouteCoordinates,
+};
 
