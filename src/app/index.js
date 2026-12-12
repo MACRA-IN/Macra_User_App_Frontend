@@ -33,6 +33,7 @@ import { typography } from '../theme';
 import { isReducedMotion, animeEasings } from '../theme/motion';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
+import { markSplashSeen } from '../services/session/splashState';
 
 const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
 const SPLASH_BG_COLOR = '#FDE8F2'; // Base tone matching the Lottie gradient background
@@ -72,9 +73,7 @@ export default function SplashScreen() {
     if (hasNavigatedRef.current) return;
     hasNavigatedRef.current = true;
 
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.__MACRA_SPLASH_SEEN__ = true;
-    }
+    markSplashSeen();
 
     Animated.timing(exitOpacityAnim, {
       toValue: 0,

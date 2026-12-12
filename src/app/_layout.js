@@ -16,6 +16,7 @@ import notificationService from '../services/notifications/notificationService';
 import networkService from '../services/network/networkService';
 import AppIcon from '../components/common/AppIcon';
 import { syncAccountData } from '../services/session/accountSync';
+import { hasSeenSplash } from '../services/session/splashState';
 import { registerDeviceForPush } from '../services/notifications/devicePushRegistration';
 import { subscribeOrderSocket } from '../services/socket/orderSocketService';
 import useNotificationStore from '../store/useNotificationStore';
@@ -34,11 +35,15 @@ function WebAuthSessionGuard() {
   const sessionRestored = useCustomerStore((state) => state.sessionRestored);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined' || !sessionRestored) return;
+    if (!sessionRestored) return;
 
     const enforceAuth = () => {
-      const locPath = window.location.pathname || pathname || '';
-      const hash = window.location.hash || '';
+      const locPath =
+        Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.location.pathname || pathname || ''
+          : pathname || '';
+      const hash =
+        Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash || '' : '';
       const currentPath = (locPath + hash).toLowerCase();
 
       // Protected routes that strictly require full authentication (never allowed for guest)
@@ -77,8 +82,8 @@ function WebAuthSessionGuard() {
         currentPath.includes('/support') ||
         currentPath.includes('/notifications');
 
-      // 1. If opening or refreshing anywhere while unauthenticated and not in guest mode, play splash first:
-      if (!isAuthenticated && !isGuest && !window.__MACRA_SPLASH_SEEN__) {
+      // 1. If opening or reloading unauthenticated before splash finishes, run splash first (Web) or route to login (native)
+      if (!isAuthenticated && !isGuest && !hasSeenSplash()) {
         if (currentPath !== '/' && currentPath !== '' && !currentPath.includes('/index')) {
           router.replace('/');
         }

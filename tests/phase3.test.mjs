@@ -102,3 +102,12 @@ test('Design system integrity: zero Unicode emojis inside src/', () => {
   const emojis = walk(path.join(ROOT, 'src'));
   assert.deepEqual(emojis, []);
 });
+
+test('Mobile reload & fresh QR require login instead of persisting stale Keychain sessions', () => {
+  const sessionSrc = fs.readFileSync(path.join(ROOT, 'src/services/session/sessionStore.js'), 'utf8');
+  const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/_layout.js'), 'utf8');
+  assert.match(sessionSrc, /purgePersistedSession/);
+  assert.doesNotMatch(sessionSrc, /setItemAsync/);
+  assert.match(layoutSrc, /hasSeenSplash/);
+  assert.doesNotMatch(layoutSrc, /Platform\.OS\s*!==\s*'web'.*sessionRestored/);
+});

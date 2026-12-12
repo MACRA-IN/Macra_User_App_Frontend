@@ -1,17 +1,15 @@
 /**
- * Customer session persistence.
+ * Customer session store (per-launch in-memory).
  *
- * Native (Android / iOS): expo-secure-store (Keystore / Keychain), so the customer stays signed in across
- * restarts and reinstalls are the only way to lose it.
- * Web: sessionStorage. It survives a page refresh but not closing the tab, and is never shared with other
- * tabs. Long-lived web sessions should move to an httpOnly refresh cookie on the User service; until then
- * we deliberately do not keep refresh tokens in localStorage.
- *
- * Stored: { customer, accessToken, refreshToken }. Nothing else (no OTPs, no addresses).
+ * Keeps the authenticated customer active in memory throughout the current launch,
+ * while requiring a fresh login whenever the app reloads on mobile, opens a fresh
+ * Expo QR session, or refreshes in a browser. Also purges any legacy persisted
+ * Keychain / sessionStorage session entry so stale logins never bypass the login gate.
  */
 import { Platform } from 'react-native';
 
-const KEY = 'macra.customer.session.v1';
+const LEGACY_KEY = 'macra.customer.session.v1';
+let memorySession = null;
 
 let SecureStore = null;
 if (Platform.OS !== 'web') {
@@ -31,39 +29,36 @@ function webStorage() {
   }
 }
 
-export async function loadSession() {
+async function purgePersistedSession() {
   try {
-    let raw = null;
-    if (SecureStore) raw = await SecureStore.getItemAsync(KEY);
-    else raw = webStorage()?.getItem(KEY) ?? null;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !parsed.refreshToken || !parsed.customer) return null;
-    return parsed;
+    if (SecureStore) await SecureStore.deleteItemAsync(LEGACY_KEY);
+    else webStorage()?.removeItem(LEGACY_KEY);
   } catch {
+    // ignore storage errors
+  }
+}
+
+export async function loadSession() {
+  await purgePersistedSession();
+  if (!memorySession || !memorySession.refreshToken || !memorySession.customer) {
     return null;
   }
+  return memorySession;
 }
 
 export async function saveSession(session) {
-  try {
-    const value = JSON.stringify({
-      customer: session.customer,
-      accessToken: session.accessToken || null,
-      refreshToken: session.refreshToken,
-    });
-    if (SecureStore) await SecureStore.setItemAsync(KEY, value);
-    else webStorage()?.setItem(KEY, value);
-  } catch {
-    // Storage unavailable: the session still works for this launch.
+  if (!session || !session.customer || !session.refreshToken) {
+    memorySession = null;
+    return;
   }
+  memorySession = {
+    customer: session.customer,
+    accessToken: session.accessToken || null,
+    refreshToken: session.refreshToken,
+  };
 }
 
 export async function clearSession() {
-  try {
-    if (SecureStore) await SecureStore.deleteItemAsync(KEY);
-    else webStorage()?.removeItem(KEY);
-  } catch {
-    // ignore
-  }
+  memorySession = null;
+  await purgePersistedSession();
 }
