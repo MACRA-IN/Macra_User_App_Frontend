@@ -353,6 +353,35 @@ const ICON_PATHS = {
       <line x1="16" y1="17" x2="8" y2="17" />
     </>
   ),
+  captain: (
+    <>
+      <path d="M4 13a8 8 0 0 1 16 0v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2z" />
+      <path d="M9 11h7a3 3 0 0 1 3 3H9a2 2 0 0 1 0-3z" />
+      <path d="M7 19h10" />
+    </>
+  ),
+  bike: (
+    <>
+      <circle cx="5.5" cy="17.5" r="3.5" />
+      <circle cx="18.5" cy="17.5" r="3.5" />
+      <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2" />
+    </>
+  ),
+  'refresh-cw': (
+    <>
+      <polyline points="23 4 23 10 17 10" />
+      <polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -457,6 +486,10 @@ const NATIVE_ICON_MAP = {
   briefcase: { Component: Feather, iconName: 'briefcase' },
   navigation: { Component: Feather, iconName: 'navigation' },
   refresh: { Component: Feather, iconName: 'refresh-cw' },
+  'refresh-cw': { Component: Feather, iconName: 'refresh-cw' },
+  captain: { Component: MaterialCommunityIcons, iconName: 'racing-helmet' },
+  bike: { Component: MaterialCommunityIcons, iconName: 'motorbike' },
+  receipt: { Component: Feather, iconName: 'file-text' },
   alert: { Component: Feather, iconName: 'alert-circle' },
   package: { Component: Feather, iconName: 'package' },
   orders: { Component: Feather, iconName: 'package' },

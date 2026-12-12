@@ -12,6 +12,8 @@ import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton, Auth
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useNotificationStore from '../store/useNotificationStore';
+import useLocationStore from '../store/useLocationStore';
+import { kitchenRepository } from '../repositories/kitchenRepository';
 import profileRepository from '../repositories/profileRepository';
 import orderRepository from '../repositories/orderRepository';
 
@@ -26,6 +28,25 @@ export default function ProfileScreen() {
   const [activeOrder, setActiveOrder] = useState(null);
 
   const isLoggedIn = isAuthenticated && !!authToken && !!customer && !customer.isGuest;
+  // Same source as Home: the saved delivery location. The kitchen is looked up if this screen opens first.
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
+  const deliveryLabel = deliveryLocation
+    ? [deliveryLocation.label, deliveryLocation.area].filter(Boolean).join(' • ')
+    : selectedLocation?.label || null;
+
+  useEffect(() => {
+    if (assignedKitchen || !deliveryLocation?.latitude || !deliveryLocation?.longitude) return;
+    let alive = true;
+    kitchenRepository
+      .assignKitchen(deliveryLocation)
+      .then((res) => {
+        if (alive && res?.assignedKitchen) useCustomerStore.getState().setAssignedKitchen(res.assignedKitchen);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [assignedKitchen, deliveryLocation?.latitude, deliveryLocation?.longitude]);
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -193,10 +214,10 @@ export default function ProfileScreen() {
           </AppText>
         </View>
         <AppText variant="body" weight="bold" color={colors.textPrimary}>
-          {assignedKitchen?.name || 'Not assigned yet'}
+          {assignedKitchen?.name || (deliveryLabel ? 'Finding your kitchen…' : 'Choose a delivery address')}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.kitchenAddress}>
-          Fulfilling directly to your delivery address: {selectedLocation?.label || 'not set'}
+          {deliveryLabel ? `Delivering to: ${deliveryLabel}` : 'Set your delivery address to see your kitchen.'}
         </AppText>
       </View>
 
@@ -353,7 +374,7 @@ export default function ProfileScreen() {
           >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
-                <AppIcon name="sliders" size={18} color={colors.secondary} />
+                <AppIcon name="sliders" size={18} color={colors.primary} />
               </View>
               <View style={styles.menuTextContainer}>
                 <AppText variant="body" weight="semibold" color={colors.textPrimary}>
@@ -372,7 +393,7 @@ export default function ProfileScreen() {
           <View style={styles.menuRow} accessibilityLabel="App Language: English (India)">
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
-                <AppIcon name="globe" size={18} color={colors.secondary} />
+                <AppIcon name="globe" size={18} color={colors.primary} />
               </View>
               <View style={styles.menuTextContainer}>
                 <AppText variant="body" weight="semibold" color={colors.textPrimary}>
@@ -452,7 +473,7 @@ export default function ProfileScreen() {
           >
             <View style={styles.rowLeft}>
               <View style={styles.menuIconBox}>
-                <AppIcon name="file-text" size={18} color={colors.secondary} />
+                <AppIcon name="file-text" size={18} color={colors.primary} />
               </View>
               <View style={styles.menuTextContainer}>
                 <AppText variant="body" weight="semibold" color={colors.textPrimary}>

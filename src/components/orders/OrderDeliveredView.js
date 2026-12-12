@@ -103,8 +103,8 @@ export default function OrderDeliveredView({
         >
           <View style={[styles.reviewIconCircle, { backgroundColor: '#ECFDF5' }]}>
             <AppIcon
-              name="bike"
-              size={18}
+              name="captain"
+              size={20}
               color={riderRating > 0 ? '#059669' : '#0F766E'}
             />
           </View>

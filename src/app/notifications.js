@@ -182,6 +182,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
     paddingVertical: spacing.xs,
   },
   filterRow: {

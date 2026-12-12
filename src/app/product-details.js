@@ -636,6 +636,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   addedNoticePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     position: 'absolute',
     top: -30,
     alignSelf: 'center',

@@ -90,6 +90,7 @@ export default function ProductCard({
               styles.dishImage,
               Platform.OS === 'web' && isHovered && styles.dishImageHover,
             ]}
+            fadeDuration={120}
             resizeMode="cover"
           />
           <View style={styles.imageBadgesOverlay}>

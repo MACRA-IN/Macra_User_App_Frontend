@@ -141,8 +141,17 @@ export default function RootLayout() {
       <Pressable
         onPress={() => {
           const targetId = liveBanner.orderId;
+          const openChat = liveBanner.openChat;
+          const targetRoute = liveBanner.route;
           setLiveBanner(null);
-          if (targetId) router.push({ pathname: '/order-tracking', params: { orderId: targetId } });
+          if (targetId) {
+            router.push({
+              pathname: '/order-tracking',
+              params: { orderId: targetId, ...(openChat ? { chat: '1' } : {}) },
+            });
+          } else if (targetRoute) {
+            router.push(targetRoute);
+          }
         }}
         style={[layoutStyles.liveBanner, { top: Math.max(insets.top + 8, 12) }]}
       >
@@ -299,12 +308,64 @@ export default function RootLayout() {
       useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
     };
 
+    const handleChatEvt = (payload) => {
+      const msg = payload?.message;
+      if (!msg || msg.from === 'me') return;
+      const title = payload?.riderName
+        ? `Message from ${payload.riderName}`
+        : 'Message from your delivery partner';
+      const body = String(msg.text || 'New message from rider');
+      setLiveBanner({ title, body, orderId: payload?.orderId, openChat: true });
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+
+      const dedupeKey = `chat:${msg.id || msg.clientMessageId || `${payload?.orderId || 'ord'}:${body}`}`;
+      if (!alertedMilestonesRef.current.has(dedupeKey)) {
+        alertedMilestonesRef.current.add(dedupeKey);
+        notificationService
+          .sendAlert({
+            title,
+            body,
+            data: { type: 'RIDER_MESSAGE', orderId: payload?.orderId },
+          })
+          .catch(() => {});
+      }
+      useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
+    };
+
+    const handleCampaignEvt = (payload) => {
+      const title = String(payload?.title || 'Macra Offer');
+      const body = String(payload?.body || 'Check out the latest update from Macra.');
+      setLiveBanner({ title, body, route: payload?.deepLink || '/notifications' });
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+
+      const dedupeKey = `campaign:${payload?.pushId || payload?.createdAt || payload?.campaignId || title}`;
+      if (!alertedMilestonesRef.current.has(dedupeKey)) {
+        alertedMilestonesRef.current.add(dedupeKey);
+        notificationService
+          .sendAlert({
+            title,
+            body,
+            data: {
+              type: 'CAMPAIGN',
+              campaignId: payload?.campaignId,
+              route: payload?.deepLink || '/notifications',
+            },
+          })
+          .catch(() => {});
+      }
+      useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
+    };
+
     const unsubs = [
       subscribeOrderSocket('order:created', (p) => handleOrderEvt(p, 'order:created')),
       subscribeOrderSocket('order:paid', (p) => handleOrderEvt(p, 'order:paid')),
       subscribeOrderSocket('order:updated', (p) => handleOrderEvt(p, 'order:updated')),
       subscribeOrderSocket('order:ready', (p) => handleOrderEvt(p, 'order:ready')),
       subscribeOrderSocket('order:cancelled', (p) => handleOrderEvt(p, 'order:cancelled')),
+      subscribeOrderSocket('chat:message', handleChatEvt),
+      subscribeOrderSocket('campaign:notification', handleCampaignEvt),
     ];
     return () => {
       unsubs.forEach((u) => u?.());
@@ -315,7 +376,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <WebAuthSessionGuard />
-      <StatusBar style="dark" backgroundColor={colors.background} />
+      {pathname !== '/home' && <StatusBar style="dark" backgroundColor={colors.background} />}
       <OfflineSafeBanner />
       <LiveOrderBanner />
       <Stack

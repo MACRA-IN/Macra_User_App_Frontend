@@ -180,7 +180,7 @@ export default function AddressesScreen() {
       {errorMsg ? (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
-          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 5 }}>
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 5, flex: 1 }}>
             {errorMsg}
           </AppText>
         </View>
@@ -285,7 +285,7 @@ export default function AddressesScreen() {
               {/* Kitchen Association */}
               <View style={styles.kitchenRow}>
                 <AppIcon name="zap" size={12} color={colors.accent} />
-                <AppText variant="caption" weight="semibold" color={colors.primary} style={{ marginLeft: 4 }}>
+                <AppText variant="caption" weight="semibold" color={colors.primary} style={{ marginLeft: 4, flex: 1 }}>
                   {addr.assignedKitchenName ? `Serviced by: ${addr.assignedKitchenName}` : 'Delivery checked when you select it'}
                 </AppText>
               </View>
@@ -440,6 +440,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.errorLight,
     padding: spacing.md,
     borderRadius: radius.md,
@@ -520,6 +522,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   kitchenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: spacing.sm,
   },
   cardActions: {

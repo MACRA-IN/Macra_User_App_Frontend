@@ -203,7 +203,7 @@ export default function CheckoutReviewScreen() {
       {validationError && (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
-          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6 }}>
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6, flex: 1 }}>
             {validationError}
           </AppText>
         </View>
@@ -310,12 +310,6 @@ export default function CheckoutReviewScreen() {
               100% Cooked to Order
             </AppText>
           </View>
-          <View style={styles.qualityPill}>
-            <AppIcon name="shield" size={11} color={colors.secondary} />
-            <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-              Sealed Thermal Bag
-            </AppText>
-          </View>
         </View>
       </View>
 
@@ -323,7 +317,7 @@ export default function CheckoutReviewScreen() {
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <AppText variant="caption" weight="heavy" color={colors.textMuted}>
-            ORDER SUMMARY ({items.length} DISHES)
+            ORDER SUMMARY ({items.length} {items.length === 1 ? 'DISH' : 'DISHES'})
           </AppText>
           <Pressable onPress={() => router.push('/cart')}>
             <AppText variant="caption" weight="bold" color={colors.forestGreen}>
@@ -488,6 +482,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FEE2E2',
     padding: spacing.md,
     borderRadius: radius.md,
@@ -563,9 +559,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   qualityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 4,
     borderRadius: radius.xs,
     borderWidth: 1,
     borderColor: colors.sageGreenMedium,

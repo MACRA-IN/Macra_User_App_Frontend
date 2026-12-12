@@ -184,15 +184,9 @@ export default function LocationSuccessScreen() {
               </AppText>
             </View>
             <View style={styles.featPill}>
-              <AppIcon name="shield" size={11} color={colors.secondary} />
+              <AppIcon name="shield" size={11} color={colors.primary} />
               <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
                 Smart Dispatch
-              </AppText>
-            </View>
-            <View style={styles.featPill}>
-              <AppIcon name="package" size={11} color={colors.primary} />
-              <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-                Hot Bag Transit
               </AppText>
             </View>
           </View>
@@ -329,6 +323,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   featPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

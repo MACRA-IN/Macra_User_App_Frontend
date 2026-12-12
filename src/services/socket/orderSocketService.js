@@ -20,7 +20,7 @@ let connectionState = 'disconnected'; // 'disconnected' | 'connecting' | 'connec
 
 function socketOrigin() {
   const base = String(API_BASE_URL || ENV.apiUrl || '').trim();
-  if (!base) return 'https://api.8-234-72-240.sslip.io';
+  if (!base) return 'https://api.8-231-97-185.sslip.io';
   return base.replace(/\/api\/v\d+\/?$/i, '');
 }
 

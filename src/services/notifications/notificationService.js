@@ -6,6 +6,7 @@
 
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 // Configure foreground notification behavior: alert, sound, and badge on native platforms
@@ -95,23 +96,25 @@ class NotificationService {
         return { success: false, error: 'PERMISSION_NOT_GRANTED' };
       }
 
-      // Retrieve Expo Push Token
+      // Retrieve Expo Push Token (works in Expo Go & dev builds on iOS/Android when projectId is set)
       let tokenData = null;
+      const projectId =
+        Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId || undefined;
       try {
-        tokenData = await Notifications.getExpoPushTokenAsync();
+        tokenData = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
         this.pushToken = tokenData.data;
       } catch (tokenErr) {
         console.warn('[NotificationService] Could not retrieve Expo Push Token:', tokenErr?.message);
       }
 
-      // Retrieve native Device FCM Token (if supported on Android)
+      // Retrieve native Device FCM / APNs Token when supported
       try {
-        if (Platform.OS === 'android') {
+        if (Device.isDevice) {
           const deviceToken = await Notifications.getDevicePushTokenAsync();
-          this.fcmToken = deviceToken.data;
+          this.fcmToken = deviceToken?.data || null;
         }
       } catch (fcmErr) {
-        // FCM token can be optional in Expo Go
+        // Native device push token can be optional in Expo Go
       }
 
       return {

@@ -81,10 +81,9 @@ const RAW_BANNER_CAMPAIGNS = [
     id: 'campaign-your-healthy-start',
     title: 'Your Healthy Start',
     animationData: LOTTIE_SOURCES.yourHealth,
-    fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     defaultBg: '#043B2C',
     // Precomputed with resolveLottieTheme() from the animation file, so the JSON can load lazily.
-    theme: { backgroundColor: '#087653', isDark: false },
+    theme: { backgroundColor: '#087653', isDark: true },
     actionRoute: { pathname: '/catalogue', params: { coupon: 'MACRA50' } },
     accessibilityLabel: 'Macra Your Healthy Start: 50% off on your first order with code MACRA50',
   },
@@ -92,7 +91,6 @@ const RAW_BANNER_CAMPAIGNS = [
     id: 'campaign-perfect-bowl',
     title: 'Build Your Perfect Bowl',
     animationData: LOTTIE_SOURCES.perfectBowl,
-    fallbackSource: require('../../../assets/promo_banner_full_canopy.jpg'),
     defaultBg: '#F7F2E7',
     theme: { backgroundColor: '#f7f2e7', isDark: false },
     actionRoute: { pathname: '/catalogue', params: { category: 'protein-bowls' } },
@@ -102,7 +100,6 @@ const RAW_BANNER_CAMPAIGNS = [
     id: 'campaign-eat-better',
     title: 'Eat Better. Feel Better.',
     animationData: LOTTIE_SOURCES.eatBetter,
-    fallbackSource: require('../../../assets/promo_banner_50off.jpg'),
     defaultBg: '#0B1F3A',
     theme: { backgroundColor: '#0b1f3a', isDark: true },
     actionRoute: { pathname: '/catalogue' },
@@ -133,8 +130,28 @@ export default function LottieBannerCarousel({
   const scrollViewRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isInteracting, setIsInteracting] = useState(false);
+  const [mountedIndices, setMountedIndices] = useState(() => new Set([0]));
   const autoPlayTimerRef = useRef(null);
   const reducedMotion = isReducedMotion();
+
+  useEffect(() => {
+    setMountedIndices((prev) => {
+      if (prev.has(activeIndex)) return prev;
+      const next = new Set(prev);
+      next.add(activeIndex);
+      return next;
+    });
+    const timer = setTimeout(() => {
+      setMountedIndices((prev) => {
+        const nextIdx = (activeIndex + 1) % Math.max(1, campaigns.length);
+        if (prev.has(nextIdx)) return prev;
+        const next = new Set(prev);
+        next.add(nextIdx);
+        return next;
+      });
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [activeIndex, campaigns.length]);
 
   // Slide width matches container (or full window on mobile, max 960 on desktop)
   const effectiveWidth = containerWidth || (isDesktop ? Math.min(windowWidth, 960) : windowWidth);
@@ -249,12 +266,13 @@ export default function LottieBannerCarousel({
             accessibilityLabel={item.accessibilityLabel}
           >
             <View style={styles.bannerImage}>
-              <LottieBanner
-                animationData={item.animationData}
-                fallbackSource={item.fallbackSource}
-                style={styles.bannerImage}
-                contentStyle={styles.bannerImage}
-              />
+              {mountedIndices.has(index) ? (
+                <LottieBanner
+                  animationData={item.animationData}
+                  style={styles.bannerImage}
+                  contentStyle={styles.bannerImage}
+                />
+              ) : null}
             </View>
           </Pressable>
         ))}

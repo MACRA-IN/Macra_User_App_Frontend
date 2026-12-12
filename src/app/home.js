@@ -12,7 +12,7 @@
  * - Completely removed bottom navigation bar and welcome message
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Image, Modal, Platform, StatusBar } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,6 @@ import {
   LoadingIndicator,
   EmptyState,
   StaggerItem,
-  LottieBanner,
   LottieBannerCarousel,
 } from '../components';
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
@@ -41,13 +40,10 @@ import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
 
-const CANOPY_BG_IMG = require('../../assets/canopy_sunburst_bg.jpg');
-const BANNER_TICKET_IMG = require('../../assets/promo_banner_50off_ticket.png');
-
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { gridColumns, isMobile } = useResponsive();
+  const { gridColumns, isMobile, width: screenWidth } = useResponsive();
 
   // Generously calculate top status bar padding so metrics (time, battery, WiFi/signal) have ample clearance
   const canopyTopPadding = Platform.select({
@@ -81,26 +77,43 @@ export default function HomeScreen() {
   const isAcquiring = useLocationStore((state) => state.isAcquiring);
 
   const [isServiceable, setIsServiceable] = useState(true);
+  const [coverageStatus, setCoverageStatus] = useState(null);
 
+  const lastKitchenAssignRef = useRef({ key: null, at: 0 });
   // Keep serviceability & kitchen assignment in sync with deliveryLocation
   useEffect(() => {
     if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
+      const locKey = `${deliveryLocation.latitude}:${deliveryLocation.longitude}`;
+      lastKitchenAssignRef.current = { key: locKey, at: Date.now() };
       kitchenRepository
         .assignKitchen(deliveryLocation)
         .then((kRes) => {
           setIsServiceable(Boolean(kRes?.isServiceable));
+          setCoverageStatus(
+            kRes?.isServiceable
+              ? null
+              : {
+                  withinServiceArea: Boolean(kRes?.withinServiceArea),
+                  temporarilyUnavailable: Boolean(kRes?.temporarilyUnavailable),
+                  reason: kRes?.reason || null,
+                  title: kRes?.title || null,
+                  message: kRes?.message || null,
+                  opensAt: kRes?.opensAt || null,
+                }
+          );
           if (kRes?.assignedKitchen) {
             useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
           }
         })
-        .catch(() => setIsServiceable(true));
+        .catch(() => {
+          setIsServiceable(true);
+          setCoverageStatus(null);
+        });
     }
   }, [deliveryLocation?.latitude, deliveryLocation?.longitude]);
 
   const [categories, setCategories] = useState([]);
   const [activeCampaign, setActiveCampaign] = useState(BANNER_CAMPAIGNS[0]);
-  // Automatically adapts based on the active Lottie animation's top luminance:
-  // Motions with dark upper background use white text; motions with light/glow upper background use solid black (#000000).
   const isDarkSlide = Boolean(activeCampaign?.isDark);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [popularProducts, setPopularProducts] = useState([]);
@@ -152,13 +165,31 @@ export default function HomeScreen() {
         canFetchOrders ? orderRepository.getOrderHistory() : Promise.resolve({ success: true, orders: [] }),
       ]);
 
-      if (catRes.success) setCategories(catRes.categories);
+      if (catRes.success) {
+        setCategories(catRes.categories);
+        if (Platform.OS !== 'web') {
+          catRes.categories.forEach((c) => {
+            const u = c?.image || c?.imageUrl;
+            if (u && typeof u === 'string' && u.startsWith('http')) {
+              Image.prefetch(u).catch(() => {});
+            }
+          });
+        }
+      }
       if (prodRes.success) {
         const all = prodRes.products || [];
         setFeaturedProducts(all.filter((p) => p.isFeatured));
         setPopularProducts(all.filter((p) => p.isPopular));
         const rec = all.filter((p) => !p.isFeatured && !p.isPopular);
         setRecommendedProducts(rec.length > 0 ? rec : all);
+        if (Platform.OS !== 'web') {
+          all.slice(0, 12).forEach((p) => {
+            const u = p?.image || p?.imageUrl;
+            if (u && typeof u === 'string' && u.startsWith('http')) {
+              Image.prefetch(u).catch(() => {});
+            }
+          });
+        }
       }
       if (ordersRes?.success && ordersRes.orders?.length > 0) {
         const live = ordersRes.orders.find(
@@ -185,14 +216,21 @@ export default function HomeScreen() {
     useCallback(() => {
       refreshActiveOrder();
       if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
-        kitchenRepository
-          .assignKitchen(deliveryLocation)
-          .then((kRes) => {
-            if (kRes?.assignedKitchen) {
-              useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
-            }
-          })
-          .catch(() => {});
+        const locKey = `${deliveryLocation.latitude}:${deliveryLocation.longitude}`;
+        const recent =
+          lastKitchenAssignRef.current.key === locKey &&
+          Date.now() - lastKitchenAssignRef.current.at < 8000;
+        if (!recent) {
+          lastKitchenAssignRef.current = { key: locKey, at: Date.now() };
+          kitchenRepository
+            .assignKitchen(deliveryLocation)
+            .then((kRes) => {
+              if (kRes?.assignedKitchen) {
+                useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
+              }
+            })
+            .catch(() => {});
+        }
       }
     }, [refreshActiveOrder, deliveryLocation?.latitude, deliveryLocation?.longitude])
   );
@@ -258,7 +296,7 @@ export default function HomeScreen() {
       </AppText>
       {cat.itemCount != null && (
         <AppText variant="tiny" color={colors.textMuted} style={styles.catCountText}>
-          {cat.itemCount} items
+          {cat.itemCount} {cat.itemCount === 1 ? 'item' : 'items'}
         </AppText>
       )}
     </Pressable>
@@ -423,15 +461,15 @@ export default function HomeScreen() {
       {/* High-contrast adaptive status bar */}
       <ExpoStatusBar style={isDarkSlide ? 'light' : 'dark'} translucent backgroundColor="transparent" />
 
-      {/* Top Canopy (Seamlessly synchronized with active campaign banner) */}
+      {/* Top Canopy (Seamlessly synchronized with active Lottie campaign banner) */}
       <View
         style={[
           styles.topCanopyContainer,
-          { backgroundColor: activeCampaign?.backgroundColor || '#043B2C' },
+          { backgroundColor: activeCampaign?.backgroundColor || '#087653' },
           gridColumns >= 3 && styles.topCanopyDesktop,
         ]}
       >
-        {/* Dynamic Multi-Slide Lottie Promotional Banner Carousel: Anchored at Starting Point of the App */}
+        {/* Dynamic Multi-Slide Lottie Promotional Banner Carousel */}
         <View style={[styles.heroBannerPressable, gridColumns >= 3 && styles.heroBannerDesktop]}>
           <LottieBannerCarousel
             isDesktop={gridColumns >= 3}
@@ -440,7 +478,7 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Canopy Header & Search Filter Overlaid at Starting Point of the App with Status Bar Clearance */}
+        {/* Canopy Header & Search Filter Overlaid on Top */}
         <View
           style={[styles.canopyHeaderSection, { paddingTop: canopyTopPadding }]}
           pointerEvents="box-none"
@@ -556,7 +594,7 @@ export default function HomeScreen() {
                 style={styles.searchPlaceholder}
                 numberOfLines={1}
               >
-                Search "comfort food"
+                {screenWidth < 375 ? 'Search dishes' : 'Search "comfort food"'}
               </AppText>
             </Pressable>
 
@@ -598,18 +636,27 @@ export default function HomeScreen() {
             <AppIcon name="alert" size={18} color="#DC2626" />
             <View style={{ marginLeft: 10, flex: 1 }}>
               <AppText variant="bodySmall" weight="bold" color="#991B1B">
-                Macra isn't available at your location yet.
+                {coverageStatus?.temporarilyUnavailable
+                  ? coverageStatus.title || 'Kitchen Closed Right Now'
+                  : "Macra isn't available at your location yet."}
               </AppText>
               <AppText variant="caption" color="#B91C1C">
-                Macra currently serves select hubs across Hyderabad
+                {coverageStatus?.temporarilyUnavailable
+                  ? coverageStatus.message ||
+                    (coverageStatus.opensAt
+                      ? `The kitchen is closed. It opens at ${coverageStatus.opensAt}.`
+                      : 'Please check back during operating hours.')
+                  : 'Macra currently serves select hubs across Hyderabad'}
               </AppText>
             </View>
           </View>
-          <Pressable onPress={() => router.push('/location')} style={styles.changeLocBtn}>
-            <AppText variant="caption" weight="bold" color="#DC2626">
-              Change location
-            </AppText>
-          </Pressable>
+          {!coverageStatus?.temporarilyUnavailable && (
+            <Pressable onPress={() => router.push('/location')} style={styles.changeLocBtn}>
+              <AppText variant="caption" weight="bold" color="#DC2626">
+                Change location
+              </AppText>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -663,7 +710,7 @@ export default function HomeScreen() {
 
       {/* Food Categories Rail - 2-Row Layout with Blended Transparent Style */}
       <View style={styles.sectionHeaderRow}>
-        <View>
+        <View style={styles.sectionTitleCol}>
           <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
             Food Categories
           </AppText>
@@ -674,7 +721,7 @@ export default function HomeScreen() {
         <Pressable
           onPress={() => router.push('/categories')}
           hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center' }}
+          style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}
         >
           <AppText variant="caption" weight="bold" color={colors.forestGreen}>
             View All
@@ -743,7 +790,7 @@ export default function HomeScreen() {
       {displayedFeatured.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <View>
+            <View style={styles.sectionTitleCol}>
               <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Chef's Featured Picks
               </AppText>
@@ -785,7 +832,7 @@ export default function HomeScreen() {
       {displayedPopular.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <View>
+            <View style={styles.sectionTitleCol}>
               <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Popular in Hyderabad
               </AppText>
@@ -827,7 +874,7 @@ export default function HomeScreen() {
       {displayedRecommended.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <View>
+            <View style={styles.sectionTitleCol}>
               <AppText variant="title2" weight="heavy" color={colors.textPrimary}>
                 Recommended For You
               </AppText>
@@ -1003,7 +1050,7 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
   topCanopyContainer: {
-    backgroundColor: colors.primary, // Neon Pink #FF2B85
+    backgroundColor: '#087653',
     marginHorizontal: -spacing.screenPadding,
     marginTop: -spacing.screenPadding,
     borderBottomLeftRadius: 36,
@@ -1280,6 +1327,12 @@ const styles = StyleSheet.create({
   heroBannerImage: {
     width: '100%',
     height: '100%',
+  },
+  // Title on the left takes the free space and wraps; the "View All" link keeps its size and a gap.
+  sectionTitleCol: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: spacing.md,
   },
   sectionHeaderRow: {
     flexDirection: 'row',

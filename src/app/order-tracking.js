@@ -58,7 +58,7 @@ const TERMINAL_STATUSES = [
 const STAGES = [
   { key: 'CONFIRMED', shortLabel: 'Confirmed', fullTitle: 'Order Confirmed', subtitle: 'Kitchen has received your order ticket', icon: 'check' },
   { key: 'PREPARING', shortLabel: 'Preparing', fullTitle: 'Preparing Your Order', subtitle: 'Chef is cooking your meal fresh', icon: 'utensils' },
-  { key: 'READY_FOR_PICKUP', shortLabel: 'Ready', fullTitle: 'Ready for Pickup', subtitle: 'Sealed in thermal bag · Waiting for rider handover', icon: 'package' },
+  { key: 'READY_FOR_PICKUP', shortLabel: 'Ready', fullTitle: 'Ready for Pickup', subtitle: 'Packed and waiting for the rider', icon: 'package' },
   { key: 'OUT_FOR_DELIVERY', shortLabel: 'On the Way', fullTitle: 'Out for Delivery', subtitle: 'Your rider is bringing your fresh meal', icon: 'truck' },
   { key: 'DELIVERED', shortLabel: 'Delivered', fullTitle: 'Delivered Fresh', subtitle: 'Safely handed over at your doorstep', icon: 'check-circle' },
 ];
@@ -98,7 +98,7 @@ export default function OrderTrackingScreen() {
   const [reordering, setReordering] = useState(false);
   const [showTimelineDetails, setShowTimelineDetails] = useState(false);
   const [showSummarySheet, setShowSummarySheet] = useState(false);
-  const [showChatSheet, setShowChatSheet] = useState(false);
+  const [showChatSheet, setShowChatSheet] = useState(params.chat === '1');
   const [showFoodReviewSheet, setShowFoodReviewSheet] = useState(false);
   const [showRiderReviewSheet, setShowRiderReviewSheet] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -362,29 +362,47 @@ export default function OrderTrackingScreen() {
     }
   };
 
+  useEffect(() => {
+    if (params.chat === '1') {
+      setShowChatSheet(true);
+    }
+  }, [params.chat]);
+
   const handleReorder = async () => {
     if (!order?.id || reordering) return;
     setReordering(true);
     try {
       const res = await orderRepository.revalidateAndPrepareReorder(order.id);
-      if (!res?.success || !res.items?.length) {
-        Alert.alert('Unavailable', res?.error || 'These items are currently unavailable.');
+      const itemsToAdd = res?.revalidatedItems || res?.items || [];
+      if (!res?.success || itemsToAdd.length === 0) {
+        const msg = res?.error || 'These items are currently unavailable.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+          window.alert(msg);
+        } else {
+          Alert.alert('Unavailable', msg);
+        }
         return;
       }
       const cartStore = useCartStore.getState();
       cartStore.clearCart();
-      res.items.forEach((entry) => {
+      const targetKitchenId = res?.kitchenId || order.kitchenId || order.kitchen?.id || null;
+      itemsToAdd.forEach((entry) => {
         cartStore.addItem(
           entry.product,
           entry.quantity || 1,
-          entry.kitchenId || order.kitchenId,
-          entry.customizations || [],
+          entry.kitchenId || targetKitchenId,
+          entry.customizations?.length ? entry.customizations : [],
           entry.unitPrice
         );
       });
       router.push('/cart');
     } catch (err) {
-      Alert.alert('Reorder Failed', err?.message || 'Could not reorder items right now.');
+      const msg = err?.message || 'Could not reorder items right now.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(msg);
+      } else {
+        Alert.alert('Reorder Failed', msg);
+      }
     } finally {
       setReordering(false);
     }
@@ -691,11 +709,11 @@ export default function OrderTrackingScreen() {
                 </View>
               )}
 
-              {orderStatus !== 'OUT_FOR_DELIVERY' && !isTerminal && (
+              {!hasAssignedRider && !isTerminal && (
                 <View style={styles.chatNoticeRow}>
                   <AppIcon name="truck" size={13} color={colors.primary} />
                   <AppText variant="tiny" color="#475569" style={{ marginLeft: 8, flex: 1 }}>
-                    You can message your rider once your order is out for delivery.
+                    You can message your rider once a delivery partner is assigned.
                   </AppText>
                 </View>
               )}
@@ -729,6 +747,7 @@ export default function OrderTrackingScreen() {
       <RiderChatSheet
         visible={showChatSheet}
         order={order}
+        riderAssigned={hasAssignedRider}
         riderName={riderName}
         riderSubtitle={riderSubtitle}
         onCallRider={handleCallRider}

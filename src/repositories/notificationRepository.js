@@ -6,7 +6,15 @@
 import notificationService from '../services/api/notificationService';
 import useCustomerStore from '../store/useCustomerStore';
 
-function hasAuthenticatedSession() {
+/**
+ * Waits for the stored login to be restored first: a screen opened straight after launch (or a web refresh)
+ * would otherwise see "signed out" for a moment and show an empty list.
+ */
+async function hasAuthenticatedSession() {
+  const store = useCustomerStore.getState();
+  if (!store.sessionRestored && typeof store.restoreSession === 'function') {
+    await store.restoreSession().catch(() => {});
+  }
   const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
   return Boolean(isAuthenticated && authToken && !customer?.isGuest);
 }
@@ -61,7 +69,7 @@ function mapApiPreferences(items = []) {
 
 export const notificationRepository = {
   getPreferences: async () => {
-    if (!hasAuthenticatedSession()) return { ...DEFAULT_PREFERENCES };
+    if (!(await hasAuthenticatedSession())) return { ...DEFAULT_PREFERENCES };
     try {
       const res = await notificationService.fetchPreferences();
       if (Array.isArray(res?.preferences)) {
@@ -74,7 +82,7 @@ export const notificationRepository = {
   },
 
   updatePreferences: async (newPrefs) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to update notification preferences.' };
     }
     try {
@@ -106,7 +114,7 @@ export const notificationRepository = {
   },
 
   getNotifications: async (filter = 'ALL') => {
-    if (!hasAuthenticatedSession()) return [];
+    if (!(await hasAuthenticatedSession())) return [];
     const res = await notificationService.fetchNotifications();
     const raw = Array.isArray(res?.notifications) ? res.notifications : [];
     let list = raw.map(mapApiNotification);
@@ -122,13 +130,13 @@ export const notificationRepository = {
   },
 
   markAsRead: async (notificationId) => {
-    if (!hasAuthenticatedSession()) return { success: false };
+    if (!(await hasAuthenticatedSession())) return { success: false };
     await notificationService.markAsRead(notificationId);
     return { success: true };
   },
 
   markAllAsRead: async () => {
-    if (!hasAuthenticatedSession()) return { success: false };
+    if (!(await hasAuthenticatedSession())) return { success: false };
     await notificationService.markAllAsRead();
     return { success: true };
   },

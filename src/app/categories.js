@@ -143,7 +143,7 @@ export default function CategoriesScreen() {
                   {cat.itemCount != null && (
                     <View style={styles.itemCountBadge}>
                       <AppText variant="tiny" weight="bold" color={colors.accent}>
-                        {cat.itemCount} Meals
+                        {cat.itemCount} {cat.itemCount === 1 ? 'meal' : 'meals'}
                       </AppText>
                     </View>
                   )}

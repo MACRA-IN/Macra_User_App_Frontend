@@ -10,7 +10,7 @@ export const ORDER_LIFECYCLE_STEPS = [
   { status: 'CONFIRMED', label: 'Payment Captured', iconName: 'credit-card', icon: 'credit-card' },
   { status: 'ACCEPTED', label: 'Kitchen Accepted', iconName: 'utensils', icon: 'utensils' },
   { status: 'PREPARING', label: 'Cooking Fresh', iconName: 'fire', icon: 'fire' },
-  { status: 'READY_FOR_PICKUP', label: 'Packed & Sealed', iconName: 'package', icon: 'package' },
+  { status: 'READY_FOR_PICKUP', label: 'Packed', iconName: 'package', icon: 'package' },
   { status: 'OUT_FOR_DELIVERY', label: 'Rider En Route', iconName: 'truck', icon: 'truck' },
   { status: 'DELIVERED', label: 'Delivered Fresh', iconName: 'check-circle', icon: 'check-circle' },
 ];
@@ -109,9 +109,10 @@ export const orderRepository = {
     return {
       success: true,
       revalidatedItems,
+      items: revalidatedItems,
       priceChangesDetected,
-      kitchenId: order.kitchenId,
-      kitchenName: order.kitchenName,
+      kitchenId,
+      kitchenName: order.kitchenName || order.kitchen?.name || null,
     };
   },
 };

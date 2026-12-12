@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, Image } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert, Image, Platform } from 'react-native';
 import { isCodOrder, paymentLabel } from '../utils/orderPayment';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
@@ -25,7 +25,7 @@ import useCustomerStore from '../store/useCustomerStore';
 export default function OrderDetailsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { addItem } = useCartStore();
+  const { addItem, clearCart } = useCartStore();
   const { isAuthenticated, authToken, customer } = useCustomerStore();
 
   const [order, setOrder] = useState(null);
@@ -61,33 +61,51 @@ export default function OrderDetailsScreen() {
   const handleReorder = async () => {
     if (!order) return;
     setReordering(true);
-    const res = await orderRepository.revalidateAndPrepareReorder(order.id);
-    setReordering(false);
+    try {
+      const res = await orderRepository.revalidateAndPrepareReorder(order.id);
+      const itemsToAdd = res?.revalidatedItems || res?.items || [];
 
-    if (!res.success) {
-      Alert.alert('Unable to Reorder', res.error || 'Items are currently unavailable.');
-      return;
-    }
+      if (!res?.success || itemsToAdd.length === 0) {
+        const msg = res?.error || 'Items are currently unavailable.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+          window.alert(msg);
+        } else {
+          Alert.alert('Unable to Reorder', msg);
+        }
+        return;
+      }
 
-    res.revalidatedItems.forEach((item) => {
-      // addItem(product, quantity, kitchenId, customizations, unitPrice)
-      addItem(
-        item.product,
-        item.quantity,
-        item.kitchenId || null,
-        item.customizations?.length ? item.customizations : null,
-        item.unitPrice
-      );
-    });
+      clearCart();
+      const targetKitchenId = res?.kitchenId || order.kitchenId || order.kitchen?.id || null;
+      itemsToAdd.forEach((item) => {
+        // addItem(product, quantity, kitchenId, customizations, unitPrice)
+        addItem(
+          item.product,
+          item.quantity || 1,
+          item.kitchenId || targetKitchenId,
+          item.customizations?.length ? item.customizations : [],
+          item.unitPrice
+        );
+      });
 
-    if (res.priceChangesDetected) {
-      Alert.alert(
-        'Prices Updated',
-        'Some catalogue prices or ingredients have changed since this meal was placed. Updated prices are now in your basket.',
-        [{ text: 'View Basket', onPress: () => router.push('/cart') }]
-      );
-    } else {
-      router.push('/cart');
+      if (res.priceChangesDetected && Platform.OS !== 'web') {
+        Alert.alert(
+          'Prices Updated',
+          'Some catalogue prices or ingredients have changed since this meal was placed. Updated prices are now in your basket.',
+          [{ text: 'View Basket', onPress: () => router.push('/cart') }]
+        );
+      } else {
+        router.push('/cart');
+      }
+    } catch (err) {
+      const msg = err?.message || 'Could not reorder items right now.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(msg);
+      } else {
+        Alert.alert('Unable to Reorder', msg);
+      }
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -162,7 +180,7 @@ export default function OrderDetailsScreen() {
           {order.kitchenName || 'Macra Cloud Kitchen'}
         </AppText>
         <AppText variant="caption" color={colors.textSecondary}>
-          Proprietary cloud facility • Contactless sealed packaging
+          Prepared fresh in a Macra kitchen
         </AppText>
       </View>
 

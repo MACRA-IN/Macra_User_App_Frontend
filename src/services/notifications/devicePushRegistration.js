@@ -41,16 +41,17 @@ async function getDeviceId() {
 }
 
 export async function registerDeviceForPush() {
-  if (Platform.OS !== 'android') return { success: false, skipped: Platform.OS };
+  if (Platform.OS === 'web') return { success: false, skipped: Platform.OS };
   if (inFlight) return inFlight;
   inFlight = (async () => {
     const res = await notificationService.registerForPushNotificationsAsync();
-    const fcmToken = res?.fcmToken;
-    if (!res?.success || !fcmToken) return { success: false, error: res?.error || 'NO_FCM_TOKEN' };
+    const token = res?.fcmToken || res?.pushToken;
+    if (!res?.success || !token) return { success: false, error: res?.error || 'NO_PUSH_TOKEN' };
     const deviceId = await getDeviceId();
-    await apiClient.post('/users/devices', { platform: 'ANDROID', deviceId, fcmToken });
+    const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
+    await apiClient.post('/users/devices', { platform, deviceId, fcmToken: token });
     registeredDeviceId = deviceId;
-    return { success: true, deviceId };
+    return { success: true, deviceId, platform };
   })()
     .catch((error) => ({ success: false, error: error?.message || 'DEVICE_REGISTRATION_FAILED' }))
     .finally(() => {

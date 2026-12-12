@@ -6,7 +6,15 @@
 import supportService from '../services/api/supportService';
 import useCustomerStore from '../store/useCustomerStore';
 
-function hasAuthenticatedSession() {
+/**
+ * Waits for the stored login to be restored first: a screen opened straight after launch (or a web refresh)
+ * would otherwise see "signed out" for a moment and show an empty list.
+ */
+async function hasAuthenticatedSession() {
+  const store = useCustomerStore.getState();
+  if (!store.sessionRestored && typeof store.restoreSession === 'function') {
+    await store.restoreSession().catch(() => {});
+  }
   const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
   return Boolean(isAuthenticated && authToken && !customer?.isGuest);
 }
@@ -19,7 +27,7 @@ export const supportRepository = {
   },
 
   submitTicket: async (data) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to submit a support ticket.' };
     }
     if (!data) {
@@ -62,18 +70,18 @@ export const supportRepository = {
   },
 
   getMyTickets: async () => {
-    if (!hasAuthenticatedSession()) return [];
+    if (!(await hasAuthenticatedSession())) return [];
     const res = await supportService.fetchMyTickets();
     return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
   },
 
   getTicket: async (ticketId) => {
-    if (!hasAuthenticatedSession()) return null;
+    if (!(await hasAuthenticatedSession())) return null;
     return supportService.fetchTicket(ticketId);
   },
 
   replyToTicket: async (ticketId, text) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to reply to a ticket.' };
     }
     return supportService.replyToTicket(ticketId, text);

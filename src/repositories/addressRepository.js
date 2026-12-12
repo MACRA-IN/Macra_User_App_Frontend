@@ -14,7 +14,15 @@ function realPersonName(value) {
   return trimmed;
 }
 
-function hasAuthenticatedSession() {
+/**
+ * Waits for the stored login to be restored first: a screen opened straight after launch (or a web refresh)
+ * would otherwise see "signed out" for a moment and show an empty list.
+ */
+async function hasAuthenticatedSession() {
+  const store = useCustomerStore.getState();
+  if (!store.sessionRestored && typeof store.restoreSession === 'function') {
+    await store.restoreSession().catch(() => {});
+  }
   const { isAuthenticated, authToken, customer } = useCustomerStore.getState();
   return Boolean(isAuthenticated && authToken && !customer?.isGuest);
 }
@@ -119,7 +127,7 @@ function buildApiPayload(data, partial = false) {
 
 export const addressRepository = {
   getAddresses: async () => {
-    if (!hasAuthenticatedSession()) return [];
+    if (!(await hasAuthenticatedSession())) return [];
     const res = await addressService.fetchAddresses();
     const list = Array.isArray(res?.addresses) ? res.addresses : [];
     return list.map(mapApiAddress).filter(Boolean);
@@ -131,7 +139,7 @@ export const addressRepository = {
   },
 
   addAddress: async (data) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to save delivery addresses.' };
     }
     if (!data?.houseNumber?.trim() && !data?.addressLine1?.trim()) {
@@ -155,7 +163,7 @@ export const addressRepository = {
   },
 
   updateAddress: async (addressId, updates) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to update addresses.' };
     }
     try {
@@ -168,7 +176,7 @@ export const addressRepository = {
   },
 
   deleteAddress: async (addressId) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to delete addresses.' };
     }
     try {
@@ -180,7 +188,7 @@ export const addressRepository = {
   },
 
   setDefaultAddress: async (addressId) => {
-    if (!hasAuthenticatedSession()) {
+    if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to update default address.' };
     }
     try {

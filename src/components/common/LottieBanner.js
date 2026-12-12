@@ -1,41 +1,92 @@
 /**
  * LottieBanner Component
- * Renders the official "Macra - Your healthy start" Lottie vector animation
- * as a high-impact, looping dynamic banner replacing the static promo banner.
- * 
- * Supports:
- * - Web SVG Lottie rendering via Bodymovin/lottie-web
- * - Native LottieView if available
- * - Responsive auto-scaling with preserveAspectRatio
- * - Reduced-motion accessibility handling
- * - Zero crash resilience in SSR/Node testing environments
+ * Renders the official Macra Lottie vector animations seamlessly across Web & Mobile:
+ * - Web: Bodymovin / lottie-web SVG renderer
+ * - Mobile (iOS/Android Expo Go & Native): Bodymovin SVG inside a non-interactive transparent
+ *   WebView (100% Chrome-identical support for Figma precomps, effects & embedded assets), with
+ *   automatic native lottie-react-native fallback if offline.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Platform, Image } from 'react-native';
-import { radius } from '../../theme';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { isReducedMotion } from '../../theme/motion';
-
 import { LOTTIE_SOURCES, useLottieSource } from './lottieSources';
+import { LOTTIE_SVG_PLAYER_SCRIPT } from './lottieSvgScript';
 
-// Loaded on demand (see lottieSources.js); the poster shows until the animation is ready.
 const DEFAULT_LOTTIE_DATA = LOTTIE_SOURCES.yourHealth;
-const DEFAULT_FALLBACK_POSTER = require('../../../assets/promo_banner_50off.jpg');
+const SAFE_PLAYER_SCRIPT = LOTTIE_SVG_PLAYER_SCRIPT.replace(/<\/script/gi, '<\\/script');
 
-// Resolve native LottieView dynamically at module load
 let NativeLottieView = null;
+let NativeWebView = null;
 if (Platform.OS !== 'web') {
   try {
     const pkg = require('lottie-react-native');
     NativeLottieView = pkg.default || pkg;
-  } catch (e) {
+  } catch {
     NativeLottieView = null;
   }
+  try {
+    const wv = require('react-native-webview');
+    NativeWebView = wv.WebView || wv.default;
+  } catch {
+    NativeWebView = null;
+  }
+}
+
+function buildMobileLottieHtml(animationData, { loop, autoPlay }) {
+  const safeJson = JSON.stringify(animationData).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #lottie { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  #lottie svg { width: 100% !important; height: 100% !important; display: block; }
+</style>
+<script>${SAFE_PLAYER_SCRIPT}</script>
+</head>
+<body>
+<div id="lottie"></div>
+<script>
+(function(){
+  try {
+    if (!window.lottie) {
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage('ERR');
+      return;
+    }
+    var data = ${safeJson};
+    var anim = window.lottie.loadAnimation({
+      container: document.getElementById('lottie'),
+      renderer: 'svg',
+      loop: ${loop ? 'true' : 'false'},
+      autoplay: ${autoPlay ? 'true' : 'false'},
+      animationData: data,
+      rendererSettings: {
+        preserveAspectRatio: 'xMidYMid slice',
+        clearCanvas: true,
+        progressiveLoad: true,
+        hideOnTransparent: true
+      }
+    });
+    anim.addEventListener('DOMLoaded', function() {
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage('READY');
+    });
+    anim.addEventListener('data_failed', function() {
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage('ERR');
+    });
+    ${autoPlay ? '' : 'if (anim.goToAndStop) anim.goToAndStop(0, true);'}
+  } catch (e) {
+    window.ReactNativeWebView && window.ReactNativeWebView.postMessage('ERR');
+  }
+})();
+</script>
+</body>
+</html>`;
 }
 
 export default function LottieBanner({
   animationData = DEFAULT_LOTTIE_DATA,
-  fallbackSource = DEFAULT_FALLBACK_POSTER,
   loop = true,
   autoPlay = true,
   resizeMode = 'cover',
@@ -47,12 +98,18 @@ export default function LottieBanner({
   const containerRef = useRef(null);
   const [isReady, setIsReady] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [webFailed, setWebFailed] = useState(false);
   const reducedMotion = isReducedMotion();
 
   useEffect(() => {
-    // Only execute DOM logic in browser web environments
+    setIsReady(false);
+    setHasError(false);
+    setWebFailed(false);
+  }, [animationData]);
+
+  useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') {
-      return;
+      return undefined;
     }
 
     let animInstance = null;
@@ -90,7 +147,7 @@ export default function LottieBanner({
         if (reducedMotion && animInstance.goToAndStop) {
           animInstance.goToAndStop(0, true);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) setHasError(true);
       }
     };
@@ -98,33 +155,22 @@ export default function LottieBanner({
     if (window.lottie) {
       playLottie();
     } else {
-      const SCRIPT_ID = 'macra-lottie-player-script';
-      let script = document.getElementById(SCRIPT_ID);
-      if (!script) {
-        script = document.createElement('script');
-        script.id = SCRIPT_ID;
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js';
-        script.async = true;
-        document.head.appendChild(script);
+      try {
+        const scriptId = 'macra-lottie-svg-player';
+        if (!document.getElementById(scriptId)) {
+          const script = document.createElement('script');
+          script.id = scriptId;
+          script.textContent = LOTTIE_SVG_PLAYER_SCRIPT;
+          document.head.appendChild(script);
+        }
+      } catch {
+        // Ignore DOM append error; fallback below will handle missing window.lottie
       }
-
-      const handleScriptLoad = () => {
-        if (isMounted) playLottie();
-      };
-
-      script.addEventListener('load', handleScriptLoad);
-
       if (window.lottie) {
         playLottie();
+      } else {
+        setHasError(true);
       }
-
-      return () => {
-        isMounted = false;
-        script.removeEventListener('load', handleScriptLoad);
-        if (animInstance && typeof animInstance.destroy === 'function') {
-          animInstance.destroy();
-        }
-      };
     }
 
     return () => {
@@ -134,6 +180,14 @@ export default function LottieBanner({
       }
     };
   }, [resolvedData, loop, autoPlay, reducedMotion]);
+
+  const mobileHtml = useMemo(() => {
+    if (Platform.OS === 'web' || !resolvedData || !NativeWebView || webFailed) return null;
+    return buildMobileLottieHtml(resolvedData, {
+      loop: !reducedMotion && loop,
+      autoPlay: !reducedMotion && autoPlay,
+    });
+  }, [resolvedData, reducedMotion, loop, autoPlay, webFailed]);
 
   return (
     <View
@@ -150,7 +204,7 @@ export default function LottieBanner({
             style={[
               styles.webPlayer,
               contentStyle,
-              Platform.OS === 'web' && {
+              {
                 width: '100%',
                 height: '100%',
                 display: 'flex',
@@ -159,14 +213,35 @@ export default function LottieBanner({
               },
             ]}
           />
-          {(!isReady || hasError) && (
-            <Image
-              source={fallbackSource}
-              style={[StyleSheet.absoluteFillObject, styles.fallbackImage]}
-              resizeMode="cover"
-            />
-          )}
+          {(!isReady || hasError) && <View style={styles.loadingSurface} />}
         </>
+      ) : mobileHtml && NativeWebView ? (
+        <View style={[styles.full, contentStyle]} pointerEvents="none">
+          <NativeWebView
+            originWhitelist={['*']}
+            source={{ html: mobileHtml }}
+            style={styles.nativeWebView}
+            scrollEnabled={false}
+            bounces={false}
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            javaScriptEnabled
+            domStorageEnabled
+            allowsInlineMediaPlayback
+            onLoadEnd={() => setIsReady(true)}
+            onMessage={(e) => {
+              const msg = e?.nativeEvent?.data;
+              if (msg === 'READY') setIsReady(true);
+              else if (msg === 'ERR') setWebFailed(true);
+            }}
+            onError={() => setWebFailed(true)}
+          />
+          {!isReady && (
+            <View style={styles.loadingOverlay} pointerEvents="none">
+              <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
+            </View>
+          )}
+        </View>
       ) : NativeLottieView && resolvedData ? (
         <NativeLottieView
           source={resolvedData}
@@ -174,13 +249,12 @@ export default function LottieBanner({
           loop={!reducedMotion && loop}
           style={[styles.full, contentStyle]}
           resizeMode={resizeMode}
+          onAnimationFailure={() => setHasError(true)}
         />
       ) : (
-        <Image
-          source={fallbackSource}
-          style={[styles.full, styles.fallbackImage, contentStyle]}
-          resizeMode="cover"
-        />
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
+        </View>
       )}
     </View>
   );
@@ -203,9 +277,19 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  fallbackImage: {
-    width: '100%',
-    height: '100%',
+  nativeWebView: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  loadingSurface: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'transparent',
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
   },
 });
 

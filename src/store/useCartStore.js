@@ -188,7 +188,7 @@ export const useCartStore = create((set, get) => ({
     });
   },
 
-  clearCart: () => set({ items: [], appliedCoupon: null, checkoutAttempt: null }),
+  clearCart: () => set({ items: [], cartKitchenId: null, appliedCoupon: null, checkoutAttempt: null }),
 
   /**
    * Idempotency key for placing this exact basket. Retrying the same basket (e.g. after a

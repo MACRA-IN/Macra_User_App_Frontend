@@ -75,7 +75,7 @@ export default function NotificationPreferencesScreen() {
       {savedSuccess ? (
         <View style={styles.successBanner}>
           <AppIcon name="check" size={13} color={colors.primary} />
-          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 5 }}>
+          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 5, flex: 1 }}>
             Preferences saved successfully!
           </AppText>
         </View>
@@ -223,6 +223,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.successLight,
     padding: spacing.md,
     borderRadius: radius.md,

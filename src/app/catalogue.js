@@ -366,7 +366,7 @@ export default function CatalogueScreen() {
       ) : products.length > 0 ? (
         <View style={styles.productList}>
           <AppText variant="caption" color={colors.textSecondary} style={styles.countText}>
-            Showing {products.length} of {totalCount} meals
+            Showing {products.length} of {totalCount} {totalCount === 1 ? 'meal' : 'meals'}
           </AppText>
 
           <View style={styles.dishesGrid}>

@@ -21,6 +21,7 @@ import {
   Animated,
   KeyboardAvoidingView,
   Keyboard,
+  InputAccessoryView,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
@@ -46,6 +47,7 @@ import { syncAccountData } from '../services/session/accountSync';
 const OTP_LENGTH = 4;
 const RESEND_TIMEOUT_SECONDS = 30;
 const OTP_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
+const OTP_ACCESSORY_ID = 'macra-otp-accessory';
 
 export default function OtpScreen() {
   const router = useRouter();
@@ -436,6 +438,7 @@ export default function OtpScreen() {
                       editable={!loading}
                       caretHidden
                       autoFocus={Platform.OS === 'web'}
+                      inputAccessoryViewID={Platform.OS === 'ios' ? OTP_ACCESSORY_ID : undefined}
                       style={styles.hiddenLogicalOtpInput}
                     />
                     <View style={styles.boxesContainer} pointerEvents="none">
@@ -523,6 +526,27 @@ export default function OtpScreen() {
         </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {Platform.OS === 'ios' && (
+        <InputAccessoryView nativeID={OTP_ACCESSORY_ID}>
+          <View style={styles.keyboardAccessoryBar}>
+            <AppText variant="caption" color="#6B7280">
+              Enter {OTP_LENGTH}-digit verification code
+            </AppText>
+            <Pressable
+              onPress={() => Keyboard.dismiss()}
+              hitSlop={10}
+              style={styles.keyboardDoneBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Done entering code"
+            >
+              <AppText variant="bodySmall" weight="bold" color={colors.primary}>
+                Done
+              </AppText>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      )}
     </View>
   );
 }
@@ -820,5 +844,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     marginTop: 6,
+  },
+  keyboardAccessoryBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    height: 44,
+  },
+  keyboardDoneBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#FFF1F7',
   },
 });

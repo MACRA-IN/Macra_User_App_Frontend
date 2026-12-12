@@ -52,6 +52,7 @@ function mergeChatMessage(list = [], incoming) {
 export default function RiderChatSheet({
   visible,
   order,
+  riderAssigned = false,
   riderName,
   riderSubtitle,
   onCallRider,
@@ -70,11 +71,23 @@ export default function RiderChatSheet({
   const [inputText, setInputText] = useState('');
   const [loadError, setLoadError] = useState('');
 
-  const isOutForDelivery = order?.status === 'OUT_FOR_DELIVERY';
-  const canSend = Boolean(isOutForDelivery && chatMeta.open);
+  const isTerminal =
+    order?.status === 'DELIVERED' ||
+    order?.status === 'CANCELLED' ||
+    order?.status === 'DELIVERY_FAILED';
+  const hasRider = Boolean(
+    riderAssigned ||
+      order?.riderName ||
+      order?.deliveryTask?.riderName ||
+      order?.deliveryTask?.riderId
+  );
+  const canSend = Boolean(!isTerminal && (chatMeta.open || hasRider));
 
   const fetchChatHistory = async (showSpinner = false) => {
-    if (!order?.id) return;
+    if (!order?.id) {
+      setLoadingInitial(false);
+      return;
+    }
     if (showSpinner) setLoadingInitial(true);
     setLoadError('');
     try {
@@ -82,23 +95,28 @@ export default function RiderChatSheet({
       const data = res?.chat;
       if (data) {
         setChatMeta({
-          open: Boolean(data.open && order.status === 'OUT_FOR_DELIVERY'),
+          open: Boolean(data.open && !isTerminal),
           reasonMessage: data.reasonMessage || '',
         });
         setMessages(Array.isArray(data.messages) ? data.messages : []);
         setHasMore(Boolean(data.hasMore));
         setNextBefore(data.nextBefore ?? null);
+      } else {
+        setChatMeta({ open: Boolean(!isTerminal && hasRider), reasonMessage: '' });
       }
     } catch (err) {
       setChatMeta({ open: false, reasonMessage: '' });
       setLoadError(err?.message || 'Could not load messages.');
     } finally {
-      if (showSpinner) setLoadingInitial(false);
+      setLoadingInitial(false);
     }
   };
 
   useEffect(() => {
-    if (!visible || !order?.id) return undefined;
+    if (!visible || !order?.id) {
+      setLoadingInitial(false);
+      return undefined;
+    }
     joinOrderRoom(order.id);
     fetchChatHistory(messages.length === 0);
 
@@ -113,12 +131,13 @@ export default function RiderChatSheet({
     });
 
     return () => {
+      setLoadingInitial(false);
       unsubStatus();
       unsubMsg();
       unsubReconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, order?.id, order?.status]);
+  }, [visible, order?.id, order?.status, hasRider]);
 
   const handleLoadOlder = async () => {
     if (!order?.id || !nextBefore || loadingOlder) return;
@@ -184,9 +203,9 @@ export default function RiderChatSheet({
 
   const disabledReason =
     chatMeta.reasonMessage ||
-    (order?.status === 'DELIVERED' || order?.status === 'CANCELLED'
+    (isTerminal
       ? 'This delivery has finished, so messaging is now closed.'
-      : 'You can message your rider once your order is out for delivery.');
+      : 'You can message your rider once a delivery partner is assigned.');
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>

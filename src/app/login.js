@@ -21,6 +21,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Keyboard,
+  InputAccessoryView,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +38,7 @@ import useLocationStore from '../store/useLocationStore';
 
 // Creative gourmet protein bowl photography for Macra clean nutrition
 const AUTH_HERO_IMAGE = require('../../assets/food-auth-gourmet.jpg');
+const PHONE_ACCESSORY_ID = 'macra-login-phone-accessory';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -120,7 +122,10 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={[
+        styles.root,
+        isMobileViewport && keyboardVisible && Platform.OS === 'ios' && { backgroundColor: '#FFFFFF' },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
@@ -128,7 +133,10 @@ export default function LoginScreen() {
 
       <ScrollView
         ref={scrollRef}
-        style={styles.rootScroll}
+        style={[
+          styles.rootScroll,
+          isMobileViewport && keyboardVisible && Platform.OS === 'ios' && { backgroundColor: '#FFFFFF' },
+        ]}
         contentContainerStyle={[
           styles.rootScrollContent,
           isMobileViewport ? styles.scrollContentMobile : styles.scrollContentDesktop,
@@ -189,14 +197,17 @@ export default function LoginScreen() {
                     <AppIcon name="sparkles" size={13} color="#FFE500" />
                   </View>
                 </View>
-                <View style={styles.brandSubWrap}>
-                  <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
-                    dedicated clean
-                  </AppText>
-                  <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
-                    cloud kitchens
-                  </AppText>
-                </View>
+                {/* No room for the tagline next to Back and Skip on small phones */}
+                {width >= 375 ? (
+                  <View style={styles.brandSubWrap}>
+                    <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
+                      dedicated clean
+                    </AppText>
+                    <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
+                      cloud kitchens
+                    </AppText>
+                  </View>
+                ) : null}
               </View>
 
               <Pressable
@@ -257,7 +268,7 @@ export default function LoginScreen() {
                   setPhone(text.replace(/\D/g, '').slice(0, 10));
                   if (error) setError('');
                 }}
-                placeholder="Enter 10-digit mobile number"
+                placeholder="10-digit mobile number"
                 placeholderTextColor="#9CA3AF"
                 keyboardType="phone-pad"
                 textContentType="telephoneNumber"
@@ -268,6 +279,7 @@ export default function LoginScreen() {
                 }}
                 maxLength={10}
                 autoFocus={Platform.OS === 'web'}
+                inputAccessoryViewID={Platform.OS === 'ios' ? PHONE_ACCESSORY_ID : undefined}
                 underlineColorAndroid="transparent"
               />
               {phone.length > 0 && (
@@ -327,6 +339,27 @@ export default function LoginScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {Platform.OS === 'ios' && (
+        <InputAccessoryView nativeID={PHONE_ACCESSORY_ID}>
+          <View style={styles.keyboardAccessoryBar}>
+            <AppText variant="caption" color="#6B7280">
+              {isValidPhone ? '10 digits entered' : '+91 · Enter 10-digit mobile number'}
+            </AppText>
+            <Pressable
+              onPress={() => Keyboard.dismiss()}
+              hitSlop={10}
+              style={styles.keyboardDoneBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Done entering phone number"
+            >
+              <AppText variant="bodySmall" weight="bold" color={colors.primary}>
+                Done
+              </AppText>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -433,6 +466,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
+    marginHorizontal: 8,
   },
   brandLogoWrap: {
     flexDirection: 'row',
@@ -463,6 +499,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   skipPill: {
+    flexShrink: 0,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
@@ -585,5 +622,21 @@ const styles = StyleSheet.create({
   },
   legalLink: {
     textDecorationLine: 'underline',
+  },
+  keyboardAccessoryBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    height: 44,
+  },
+  keyboardDoneBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#FFF1F7',
   },
 });

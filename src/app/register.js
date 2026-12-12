@@ -287,7 +287,7 @@ export default function RegisterScreen() {
               setPhone(text);
               if (error) setError('');
             }}
-            placeholder="Enter 10-digit mobile number"
+            placeholder="10-digit mobile number"
             keyboardType="phone-pad"
             maxLength={10}
             leftIcon={

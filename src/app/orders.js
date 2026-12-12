@@ -247,33 +247,51 @@ export default function OrdersScreen() {
 
   const handleReorder = async (order) => {
     setReorderingId(order.id);
-    const res = await orderRepository.revalidateAndPrepareReorder(order.id);
-    setReorderingId(null);
+    try {
+      const res = await orderRepository.revalidateAndPrepareReorder(order.id);
+      const itemsToAdd = res?.revalidatedItems || res?.items || [];
 
-    if (!res.success) {
-      Alert.alert('Unable to Reorder', res.error || 'Items are currently unavailable.');
-      return;
-    }
+      if (!res?.success || itemsToAdd.length === 0) {
+        const msg = res?.error || 'Items are currently unavailable.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+          window.alert(msg);
+        } else {
+          Alert.alert('Unable to Reorder', msg);
+        }
+        return;
+      }
 
-    res.revalidatedItems.forEach((item) => {
-      // addItem(product, quantity, kitchenId, customizations, unitPrice)
-      addItem(
-        item.product,
-        item.quantity,
-        item.kitchenId || null,
-        item.customizations?.length ? item.customizations : null,
-        item.unitPrice
-      );
-    });
+      useCartStore.getState().clearCart();
+      const targetKitchenId = res?.kitchenId || order.kitchenId || order.kitchen?.id || null;
+      itemsToAdd.forEach((item) => {
+        // addItem(product, quantity, kitchenId, customizations, unitPrice)
+        addItem(
+          item.product,
+          item.quantity || 1,
+          item.kitchenId || targetKitchenId,
+          item.customizations?.length ? item.customizations : [],
+          item.unitPrice
+        );
+      });
 
-    if (res.priceChangesDetected) {
-      Alert.alert(
-        'Prices Updated',
-        'Some dish or customization prices have changed since your last order. Current menu rates have been applied.',
-        [{ text: 'View Basket', onPress: () => router.push('/cart') }]
-      );
-    } else {
-      router.push('/cart');
+      if (res.priceChangesDetected && Platform.OS !== 'web') {
+        Alert.alert(
+          'Prices Updated',
+          'Some dish or customization prices have changed since your last order. Current menu rates have been applied.',
+          [{ text: 'View Basket', onPress: () => router.push('/cart') }]
+        );
+      } else {
+        router.push('/cart');
+      }
+    } catch (err) {
+      const msg = err?.message || 'Could not reorder items right now.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(msg);
+      } else {
+        Alert.alert('Unable to Reorder', msg);
+      }
+    } finally {
+      setReorderingId(null);
     }
   };
 
@@ -423,10 +441,10 @@ export default function OrdersScreen() {
                 <View style={styles.itemsSummary}>
                   {order.items?.map((item, idx) => (
                     <View key={idx} style={styles.itemSummaryRow}>
-                      <AppText variant="bodySmall" weight="bold" color={colors.forest} style={{ flex: 1 }}>
-                        {item.name} × {item.quantity}
+                      <AppText variant="bodySmall" weight="bold" color={colors.forest} style={{ flex: 1, minWidth: 0 }}>
+                        {item.quantity || 1} × {item.name}
                       </AppText>
-                      <AppText variant="bodySmall" weight="bold" color={colors.forest}>
+                      <AppText variant="bodySmall" weight="bold" color={colors.forest} style={{ marginLeft: 12 }}>
                         ₹{(item.unitPrice || item.price || 0) * (item.quantity || 1)}
                       </AppText>
                     </View>
@@ -1213,8 +1231,11 @@ const styles = StyleSheet.create({
   },
 
   // Unreviewed Prompt
+  // Title on its own line, then the stars and the button side by side: fits from 320 px up.
   unreviewedPromptCard: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#FFFBEB',
@@ -1224,13 +1245,13 @@ const styles = StyleSheet.create({
     borderColor: '#FEF3C7',
   },
   unreviewedPromptInfo: {
-    flex: 1,
-    marginRight: 6,
+    flexBasis: '100%',
   },
   quickStarsRow: {
     flexDirection: 'row',
     gap: 3,
     marginRight: 8,
+    flexShrink: 1,
   },
   quickStarTouch: {
     padding: 2,

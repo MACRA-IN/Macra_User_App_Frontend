@@ -123,7 +123,7 @@ export default function ProfileEditScreen() {
       {errorMsg ? (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
-          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 5 }}>
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 5, flex: 1 }}>
             {errorMsg}
           </AppText>
         </View>
@@ -133,7 +133,7 @@ export default function ProfileEditScreen() {
       {isSuccess ? (
         <View style={styles.successBanner}>
           <AppIcon name="check" size={14} color={colors.primary} />
-          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 5 }}>
+          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 5, flex: 1 }}>
             Profile saved successfully!
           </AppText>
         </View>
@@ -248,6 +248,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
     paddingVertical: spacing.xs,
   },
   avatarSection: {
@@ -304,6 +307,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.errorLight,
     padding: spacing.md,
     borderRadius: radius.md,
@@ -312,6 +317,8 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.successLight,
     padding: spacing.md,
     borderRadius: radius.md,

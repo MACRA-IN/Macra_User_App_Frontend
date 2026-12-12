@@ -110,13 +110,17 @@ export default function SupportScreen() {
       {/* FAQ Accordion List */}
       <View style={styles.faqSection}>
         <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.sectionLabel}>
-          FREQUENTLY ASKED QUESTIONS ({filteredFaqs.length})
+          {faqs.length ? `FREQUENTLY ASKED QUESTIONS (${filteredFaqs.length})` : 'FREQUENTLY ASKED QUESTIONS'}
         </AppText>
 
         {filteredFaqs.length === 0 ? (
           <View style={styles.noResultsCard}>
             <AppText variant="body" color={colors.textSecondary} align="center">
-              No matching questions found for "{searchQuery}".
+              {faqs.length === 0
+                ? 'Answers to common questions will appear here soon. For help right now, raise a support ticket below.'
+                : searchQuery.trim()
+                ? `No questions match "${searchQuery.trim()}".`
+                : 'No questions in this category yet.'}
             </AppText>
           </View>
         ) : (
