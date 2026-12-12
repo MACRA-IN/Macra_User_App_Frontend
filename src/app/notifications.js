@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import { ScreenContainer, AppText, AppIcon, EmptyState, PrimaryButton } from '../components';
 import useNotificationStore from '../store/useNotificationStore';
+import promotionsService from '../services/api/promotionsService';
 
 const FILTERS = [
   { id: 'ALL', label: 'All' },
@@ -35,6 +36,11 @@ export default function NotificationsScreen() {
   const handleNotificationPress = async (item) => {
     if (!item.isRead) {
       markAsRead(item.id).catch(() => {});
+    }
+    const campId = item.campaignId || item.data?.campaignId;
+    if (campId) {
+      promotionsService.recordCampaignEvent(campId, 'OPENED').catch(() => {});
+      promotionsService.recordCampaignEvent(campId, 'CLICKED').catch(() => {});
     }
     if (item.orderId) {
       router.push({ pathname: '/order-tracking', params: { orderId: item.orderId } });
@@ -140,7 +146,11 @@ export default function NotificationsScreen() {
               <Pressable
                 key={item.id}
                 onPress={() => handleNotificationPress(item)}
-                style={[styles.notifCard, !item.isRead && styles.notifCardUnread]}
+                style={({ pressed }) => [
+                  styles.notifCard,
+                  !item.isRead && styles.notifCardUnread,
+                  pressed && { opacity: 0.78 },
+                ]}
               >
                 <View style={styles.iconCol}>
                   <View style={[styles.iconBadge, !item.isRead && styles.iconBadgeUnread]}>
@@ -170,12 +180,19 @@ export default function NotificationsScreen() {
                     <AppText variant="caption" color={colors.textMuted} style={styles.timestamp}>
                       {formattedDate}
                     </AppText>
-                    {item.orderId && (
+                    {item.orderId ? (
                       <View style={[styles.orderLink, { flexDirection: 'row', alignItems: 'center' }]}>
                         <AppText variant="caption" weight="bold" color={colors.forestGreen}>
                           View Order
                         </AppText>
                         <AppIcon name="arrow-right" size={12} color={colors.forestGreen} style={{ marginLeft: 3 }} />
+                      </View>
+                    ) : (
+                      <View style={[styles.orderLink, { flexDirection: 'row', alignItems: 'center' }]}>
+                        <AppText variant="caption" weight="semibold" color={colors.primary}>
+                          View
+                        </AppText>
+                        <AppIcon name="chevron-right" size={12} color={colors.primary} style={{ marginLeft: 2 }} />
                       </View>
                     )}
                   </View>
@@ -193,8 +210,9 @@ export default function NotificationsScreen() {
         visible={Boolean(selectedNotif)}
         onRequestClose={() => setSelectedNotif(null)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setSelectedNotif(null)}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedNotif(null)} />
+          <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <View style={[styles.iconBadge, styles.iconBadgeUnread]}>
                 <AppIcon name={getTypeIcon(selectedNotif?.type)} size={18} color={colors.accent} />
@@ -224,6 +242,10 @@ export default function NotificationsScreen() {
                 <PrimaryButton
                   title="View Details"
                   onPress={() => {
+                    const campId = selectedNotif?.campaignId || selectedNotif?.data?.campaignId;
+                    if (campId) {
+                      promotionsService.recordCampaignEvent(campId, 'CLICKED').catch(() => {});
+                    }
                     const target = selectedNotif.deepLink;
                     setSelectedNotif(null);
                     router.push(target);
@@ -233,8 +255,8 @@ export default function NotificationsScreen() {
                 <PrimaryButton title="Got it" onPress={() => setSelectedNotif(null)} />
               )}
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </ScreenContainer>
   );

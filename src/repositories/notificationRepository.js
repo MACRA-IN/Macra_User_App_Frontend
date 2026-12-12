@@ -41,6 +41,11 @@ function topicToUiType(topic) {
 }
 
 function mapApiNotification(n) {
+  const eventId = n.data?.eventId;
+  const fallbackCampaignId =
+    typeof eventId === 'string' && eventId.startsWith('campaign:')
+      ? eventId.split(':')[1] || null
+      : null;
   return {
     id: String(n.id),
     title: n.title || 'Notification',
@@ -51,7 +56,7 @@ function mapApiNotification(n) {
     orderId: n.data?.orderId || null,
     deepLink: n.data?.deepLink || n.data?.route || null,
     pushId: n.data?.pushId || null,
-    campaignId: n.data?.campaignId || null,
+    campaignId: n.data?.campaignId || fallbackCampaignId,
     data: n.data || null,
     createdAt: n.createdAt,
   };

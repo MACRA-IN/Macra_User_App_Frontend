@@ -202,23 +202,28 @@ export default function RootLayout() {
           { top: Math.max(insets.top + 8, 12), opacity, transform: [{ translateY: slideY }] },
         ]}
       >
-        <Pressable onPress={handleOpen} style={layoutStyles.liveBanner} accessibilityRole="alert">
-          <View style={layoutStyles.liveBannerBadge}>
-            <AppIcon name={liveBanner.icon || 'bell'} size={18} color="#FF2B85" />
-          </View>
-          <View style={layoutStyles.liveBannerContent}>
-            <Text style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
-              {liveBanner.eyebrow || 'MACRA NOTIFICATION'}
-            </Text>
-            <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>
-              {liveBanner.title}
-            </Text>
-            <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>
-              {liveBanner.body}
-            </Text>
-          </View>
+        <View style={layoutStyles.liveBanner} accessibilityRole="alert">
+          <Pressable
+            onPress={handleOpen}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <View style={layoutStyles.liveBannerBadge}>
+              <AppIcon name={liveBanner.icon || 'bell'} size={18} color="#FF2B85" />
+            </View>
+            <View style={layoutStyles.liveBannerContent}>
+              <Text style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
+                {liveBanner.eyebrow || 'MACRA NOTIFICATION'}
+              </Text>
+              <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>
+                {liveBanner.title}
+              </Text>
+              <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>
+                {liveBanner.body}
+              </Text>
+            </View>
+          </Pressable>
           <View style={layoutStyles.liveBannerActions}>
-            <Pressable onPress={handleOpen} style={layoutStyles.liveBannerViewBtn} hitSlop={6}>
+            <Pressable onPress={handleOpen} style={layoutStyles.liveBannerViewBtn} hitSlop={8}>
               <Text style={layoutStyles.liveBannerViewText}>View</Text>
             </Pressable>
             <Pressable
@@ -230,7 +235,7 @@ export default function RootLayout() {
               <AppIcon name="x" size={14} color="#64748B" />
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Animated.View>
     );
   }
@@ -404,6 +409,9 @@ export default function RootLayout() {
           orderId: newest.orderId,
           route: newest.deepLink || '/notifications',
         });
+        if (newest.campaignId) {
+          promotionsService.recordCampaignEvent(newest.campaignId, 'OPENED').catch(() => {});
+        }
         notificationService
           .sendAlert({
             title: newest.title,
@@ -500,6 +508,9 @@ export default function RootLayout() {
         campaignId: payload?.campaignId,
         route: payload?.deepLink || '/notifications',
       });
+      if (payload?.campaignId) {
+        promotionsService.recordCampaignEvent(payload.campaignId, 'OPENED').catch(() => {});
+      }
 
       const dedupeKey = `campaign:${payload?.pushId || payload?.createdAt || payload?.campaignId || title}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
