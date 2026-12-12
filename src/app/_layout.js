@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Text, Platform, Pressable } from 'react-native';
+import { View, StyleSheet, Text, Platform, Pressable, Animated, AppState } from 'react-native';
 import { Stack, useRouter, usePathname } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -136,32 +136,102 @@ export default function RootLayout() {
 
   function LiveOrderBanner() {
     const insets = useSafeAreaInsets();
+    const slideY = useRef(new Animated.Value(-24)).current;
+    const opacity = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+      if (!liveBanner) return;
+      slideY.setValue(-24);
+      opacity.setValue(0);
+      Animated.parallel([
+        Animated.spring(slideY, {
+          toValue: 0,
+          tension: 90,
+          friction: 11,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, [liveBanner, opacity, slideY]);
+
     if (!liveBanner) return null;
+
+    const handleOpen = () => {
+      const targetId = liveBanner.orderId;
+      const openChat = liveBanner.openChat;
+      const targetRoute = liveBanner.route;
+      const campaignId = liveBanner.campaignId;
+      const notifId = liveBanner.notificationId;
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      setLiveBanner(null);
+      if (notifId) {
+        useNotificationStore.getState().markAsRead(notifId).catch(() => {});
+      }
+      if (campaignId) {
+        promotionsService.recordCampaignEvent(campaignId, 'CLICKED').catch(() => {});
+      }
+      if (targetId) {
+        router.push({
+          pathname: '/order-tracking',
+          params: { orderId: targetId, ...(openChat ? { chat: '1' } : {}) },
+        });
+      } else if (targetRoute) {
+        router.push(targetRoute);
+      } else {
+        router.push('/notifications');
+      }
+    };
+
+    const handleDismiss = () => {
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      if (liveBanner?.notificationId) {
+        useNotificationStore.getState().markAsRead(liveBanner.notificationId).catch(() => {});
+      }
+      setLiveBanner(null);
+    };
+
     return (
-      <Pressable
-        onPress={() => {
-          const targetId = liveBanner.orderId;
-          const openChat = liveBanner.openChat;
-          const targetRoute = liveBanner.route;
-          setLiveBanner(null);
-          if (targetId) {
-            router.push({
-              pathname: '/order-tracking',
-              params: { orderId: targetId, ...(openChat ? { chat: '1' } : {}) },
-            });
-          } else if (targetRoute) {
-            router.push(targetRoute);
-          }
-        }}
-        style={[layoutStyles.liveBanner, { top: Math.max(insets.top + 8, 12) }]}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[
+          layoutStyles.liveBannerWrap,
+          { top: Math.max(insets.top + 8, 12), opacity, transform: [{ translateY: slideY }] },
+        ]}
       >
-        <AppIcon name="bell" size={16} color="#FFFFFF" />
-        <View style={{ flex: 1 }}>
-          <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>{liveBanner.title}</Text>
-          <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>{liveBanner.body}</Text>
-        </View>
-        <AppIcon name="chevron-right" size={16} color="#FFFFFF" />
-      </Pressable>
+        <Pressable onPress={handleOpen} style={layoutStyles.liveBanner} accessibilityRole="alert">
+          <View style={layoutStyles.liveBannerBadge}>
+            <AppIcon name={liveBanner.icon || 'bell'} size={18} color="#FF2B85" />
+          </View>
+          <View style={layoutStyles.liveBannerContent}>
+            <Text style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
+              {liveBanner.eyebrow || 'MACRA NOTIFICATION'}
+            </Text>
+            <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>
+              {liveBanner.title}
+            </Text>
+            <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>
+              {liveBanner.body}
+            </Text>
+          </View>
+          <View style={layoutStyles.liveBannerActions}>
+            <Pressable onPress={handleOpen} style={layoutStyles.liveBannerViewBtn} hitSlop={6}>
+              <Text style={layoutStyles.liveBannerViewText}>View</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleDismiss}
+              style={layoutStyles.liveBannerCloseBtn}
+              hitSlop={10}
+              accessibilityLabel="Dismiss notification"
+            >
+              <AppIcon name="x" size={14} color="#64748B" />
+            </Pressable>
+          </View>
+        </Pressable>
+      </Animated.View>
     );
   }
 
@@ -262,8 +332,16 @@ export default function RootLayout() {
   // Link this device for push notifications & subscribe to live order status notifications.
   const isSignedIn = useCustomerStore((state) => state.isAuthenticated && !state.customer?.isGuest);
   const alertedMilestonesRef = useRef(new Set());
+  const seenNotifIdsRef = useRef(new Set());
+  const hasSeededNotifsRef = useRef(false);
+  const recentTextAlertsRef = useRef(new Map());
+
   useEffect(() => {
-    if (!isSignedIn) return undefined;
+    if (!isSignedIn) {
+      hasSeededNotifsRef.current = false;
+      seenNotifIdsRef.current.clear();
+      return undefined;
+    }
     if (Platform.OS !== 'web') {
       registerDeviceForPush().catch(() => {});
     } else if (typeof window !== 'undefined') {
@@ -275,6 +353,14 @@ export default function RootLayout() {
       }
     }
 
+    const showPopupBanner = (banner) => {
+      const sig = `${banner.title || ''}::${banner.body || ''}`;
+      recentTextAlertsRef.current.set(sig, Date.now());
+      setLiveBanner(banner);
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 6500);
+    };
+
     const STATUS_LABELS = {
       CONFIRMED: ['Order confirmed', 'Kitchen has received your order'],
       ACCEPTED: ['Order accepted', 'Kitchen accepted your order'],
@@ -285,14 +371,79 @@ export default function RootLayout() {
       CANCELLED: ['Order cancelled', 'Your order was cancelled'],
     };
 
+    const syncUnreadPopup = async () => {
+      try {
+        await useNotificationStore.getState().fetchNotifications('ALL');
+        const list = useNotificationStore.getState().notifications || [];
+        if (!hasSeededNotifsRef.current) {
+          list.forEach((n) => seenNotifIdsRef.current.add(String(n.id)));
+          hasSeededNotifsRef.current = true;
+          return;
+        }
+        const now = Date.now();
+        const freshUnread = list.filter((n) => !seenNotifIdsRef.current.has(String(n.id)));
+        freshUnread.forEach((n) => seenNotifIdsRef.current.add(String(n.id)));
+        const newest = freshUnread.find((n) => !n.isRead);
+        if (!newest) return;
+
+        const sig = `${newest.title || ''}::${newest.message || ''}`;
+        const prevShownAt = recentTextAlertsRef.current.get(sig) || 0;
+        if (now - prevShownAt < 20000) return;
+
+        const dedupeKey = `inbox:${newest.id}`;
+        if (alertedMilestonesRef.current.has(dedupeKey)) return;
+        alertedMilestonesRef.current.add(dedupeKey);
+
+        showPopupBanner({
+          notificationId: newest.id,
+          campaignId: newest.campaignId,
+          eyebrow: newest.type === 'PROMO' ? 'SPECIAL OFFER' : 'ORDER UPDATE',
+          icon: newest.type === 'PROMO' ? 'tag' : newest.type === 'DELIVERY' ? 'truck' : 'bell',
+          title: newest.title,
+          body: newest.message,
+          orderId: newest.orderId,
+          route: newest.deepLink || '/notifications',
+        });
+        notificationService
+          .sendAlert({
+            title: newest.title,
+            body: newest.message,
+            channelId: newest.type === 'PROMO' ? 'promotions' : 'order-updates',
+            data: {
+              ...(newest.data || {}),
+              notificationId: newest.id,
+              orderId: newest.orderId,
+              route: newest.deepLink || '/notifications',
+            },
+          })
+          .catch(() => {});
+      } catch {}
+    };
+
+    syncUnreadPopup();
+    const pollId = setInterval(() => {
+      if (Platform.OS === 'web' || AppState.currentState === 'active') {
+        syncUnreadPopup();
+      }
+    }, 20000);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        syncUnreadPopup();
+      }
+    });
+
     const handleOrderEvt = (payload, fallbackEvent) => {
       const code = payload?.orderCode || payload?.orderId;
       const st = String(payload?.status || (fallbackEvent === 'order:ready' ? 'READY_FOR_PICKUP' : '')).toUpperCase();
       const [title, desc] = STATUS_LABELS[st] || ['Order update', 'Your order status updated'];
       const body = code ? `#${code} · ${desc}` : desc;
-      setLiveBanner({ title, body, orderId: payload?.orderId || payload?.orderCode });
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+      showPopupBanner({
+        eyebrow: 'LIVE ORDER UPDATE',
+        icon: st === 'OUT_FOR_DELIVERY' ? 'truck' : 'package',
+        title,
+        body,
+        orderId: payload?.orderId || payload?.orderCode,
+      });
 
       const dedupeKey = `${payload?.orderId || code || 'ord'}:${st || fallbackEvent}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
@@ -315,9 +466,14 @@ export default function RootLayout() {
         ? `Message from ${payload.riderName}`
         : 'Message from your delivery partner';
       const body = String(msg.text || 'New message from rider');
-      setLiveBanner({ title, body, orderId: payload?.orderId, openChat: true });
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+      showPopupBanner({
+        eyebrow: 'RIDER MESSAGE',
+        icon: 'message-square',
+        title,
+        body,
+        orderId: payload?.orderId,
+        openChat: true,
+      });
 
       const dedupeKey = `chat:${msg.id || msg.clientMessageId || `${payload?.orderId || 'ord'}:${body}`}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
@@ -336,9 +492,14 @@ export default function RootLayout() {
     const handleCampaignEvt = (payload) => {
       const title = String(payload?.title || 'Macra Offer');
       const body = String(payload?.body || 'Check out the latest update from Macra.');
-      setLiveBanner({ title, body, route: payload?.deepLink || '/notifications' });
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-      bannerTimerRef.current = setTimeout(() => setLiveBanner(null), 5000);
+      showPopupBanner({
+        eyebrow: 'MACRA ALERT',
+        icon: 'tag',
+        title,
+        body,
+        campaignId: payload?.campaignId,
+        route: payload?.deepLink || '/notifications',
+      });
 
       const dedupeKey = `campaign:${payload?.pushId || payload?.createdAt || payload?.campaignId || title}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
@@ -347,6 +508,7 @@ export default function RootLayout() {
           .sendAlert({
             title,
             body,
+            channelId: 'promotions',
             data: {
               type: 'CAMPAIGN',
               campaignId: payload?.campaignId,
@@ -368,6 +530,8 @@ export default function RootLayout() {
       subscribeOrderSocket('campaign:notification', handleCampaignEvt),
     ];
     return () => {
+      clearInterval(pollId);
+      appStateSub?.remove?.();
       unsubs.forEach((u) => u?.());
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
     };
@@ -457,32 +621,85 @@ const layoutStyles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  liveBanner: {
+  liveBannerWrap: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    backgroundColor: '#111827',
-    borderRadius: 12,
-    paddingVertical: 10,
+    left: 14,
+    right: 14,
+    zIndex: 9998,
+    alignItems: 'center',
+  },
+  liveBanner: {
+    width: '100%',
+    maxWidth: 460,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#FFCAE4',
+    borderLeftWidth: 4,
+    borderLeftColor: '#FF2B85',
+    paddingVertical: 12,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    zIndex: 9998,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  liveBannerBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFF1F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  liveBannerContent: {
+    flex: 1,
+  },
+  liveBannerEyebrow: {
+    color: '#FF2B85',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginBottom: 1,
   },
   liveBannerTitle: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    color: '#0F172A',
+    fontSize: 13.5,
     fontWeight: '700',
   },
   liveBannerBody: {
-    color: '#F9A8D4',
+    color: '#475569',
     fontSize: 12,
-    marginTop: 1,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  liveBannerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveBannerViewBtn: {
+    backgroundColor: '#FF2B85',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  liveBannerViewText: {
+    color: '#FFFFFF',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  liveBannerCloseBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

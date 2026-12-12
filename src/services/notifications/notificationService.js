@@ -14,6 +14,8 @@ if (Platform.OS !== 'web') {
   try {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
         shouldShowAlert: true,
         shouldPlaySound: true,
         shouldSetBadge: true,
@@ -214,8 +216,10 @@ class NotificationService {
           body,
           data,
           sound: 'default',
-          color: '#B8004A',
-          ...(Platform.OS === 'android' ? { channelId } : {}),
+          color: '#FF2B85',
+          ...(Platform.OS === 'android'
+            ? { channelId, priority: Notifications.AndroidNotificationPriority?.MAX || 'max' }
+            : { interruptionLevel: 'active' }),
         },
         trigger: seconds > 0 ? { seconds } : null,
       });

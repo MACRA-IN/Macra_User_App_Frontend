@@ -49,6 +49,10 @@ function mapApiNotification(n) {
     topic: n.topic,
     isRead: Boolean(n.readAt || n.isRead),
     orderId: n.data?.orderId || null,
+    deepLink: n.data?.deepLink || n.data?.route || null,
+    pushId: n.data?.pushId || null,
+    campaignId: n.data?.campaignId || null,
+    data: n.data || null,
     createdAt: n.createdAt,
   };
 }

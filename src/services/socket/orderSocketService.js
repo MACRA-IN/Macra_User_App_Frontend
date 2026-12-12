@@ -94,7 +94,7 @@ export function ensureOrderSocket() {
     setConnectionState('disconnected');
   });
 
-  for (const evt of ['order:created', 'order:paid', 'order:updated', 'order:ready', 'order:cancelled', 'chat:message']) {
+  for (const evt of ['order:created', 'order:paid', 'order:updated', 'order:ready', 'order:cancelled', 'chat:message', 'campaign:notification']) {
     socket.on(evt, (payload) => dispatch(evt, payload));
   }
 

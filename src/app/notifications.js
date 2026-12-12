@@ -3,11 +3,11 @@
  * List notifications, read/unread states, filtering, and order shortcuts.
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, StyleSheet, Pressable, ScrollView, Modal, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radius } from '../theme';
-import { ScreenContainer, AppText, AppIcon, EmptyState, SecondaryButton } from '../components';
+import { colors, spacing, radius, shadows } from '../theme';
+import { ScreenContainer, AppText, AppIcon, EmptyState, PrimaryButton } from '../components';
 import useNotificationStore from '../store/useNotificationStore';
 
 const FILTERS = [
@@ -18,22 +18,29 @@ const FILTERS = [
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const { notifications, unreadCount, fetchNotifications, markAsRead, markAllAsRead } =
+  const { notifications, unreadCount, isLoading, fetchNotifications, markAsRead, markAllAsRead } =
     useNotificationStore();
 
   const [activeFilter, setActiveFilter] = useState('ALL');
+  const [selectedNotif, setSelectedNotif] = useState(null);
 
   useEffect(() => {
     fetchNotifications(activeFilter);
-  }, [activeFilter]);
+  }, [activeFilter, fetchNotifications]);
+
+  const handleRefresh = useCallback(() => {
+    fetchNotifications(activeFilter);
+  }, [activeFilter, fetchNotifications]);
 
   const handleNotificationPress = async (item) => {
     if (!item.isRead) {
-      await markAsRead(item.id);
+      markAsRead(item.id).catch(() => {});
     }
     if (item.orderId) {
-      router.push('/orders');
+      router.push({ pathname: '/order-tracking', params: { orderId: item.orderId } });
+      return;
     }
+    setSelectedNotif(item);
   };
 
   const getTypeIcon = (type) => {
@@ -52,27 +59,39 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
+    <ScreenContainer
+      scrollable
+      safeArea
+      contentContainerStyle={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} tintColor={colors.primary} />
+      }
+    >
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <AppIcon name="arrow-left" size={16} color={colors.primary} />
-          <AppText variant="bodySmall" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-            Back
-          </AppText>
-        </Pressable>
-        <AppText variant="h3" weight="bold" color={colors.primary}>
+        <View style={styles.headerSideLeft}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+            style={styles.backBtn}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <AppIcon name="arrow-left" size={18} color={colors.primary} />
+          </Pressable>
+        </View>
+        <AppText variant="h3" weight="bold" color={colors.primary} style={styles.headerTitle}>
           Notifications
         </AppText>
-        {unreadCount > 0 ? (
-          <Pressable onPress={markAllAsRead} hitSlop={8}>
-            <AppText variant="caption" weight="bold" color={colors.accent}>
-              Mark All Read
-            </AppText>
-          </Pressable>
-        ) : (
-          <View style={{ width: 60 }} />
-        )}
+        <View style={styles.headerSideRight}>
+          {unreadCount > 0 ? (
+            <Pressable onPress={markAllAsRead} hitSlop={8} style={styles.markAllBtn}>
+              <AppText variant="caption" weight="bold" color={colors.accent} numberOfLines={1}>
+                Mark All Read
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {/* Filter Tabs */}
@@ -166,6 +185,57 @@ export default function NotificationsScreen() {
           })}
         </View>
       )}
+
+      {/* Notification Popup Preview Modal */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={Boolean(selectedNotif)}
+        onRequestClose={() => setSelectedNotif(null)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setSelectedNotif(null)}>
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <View style={styles.modalHeader}>
+              <View style={[styles.iconBadge, styles.iconBadgeUnread]}>
+                <AppIcon name={getTypeIcon(selectedNotif?.type)} size={18} color={colors.accent} />
+              </View>
+              <Pressable onPress={() => setSelectedNotif(null)} hitSlop={10} style={styles.modalClose}>
+                <AppIcon name="x" size={18} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            <AppText variant="h3" weight="heavy" color={colors.textPrimary} style={styles.modalTitle}>
+              {selectedNotif?.title}
+            </AppText>
+            <AppText variant="body" color={colors.textSecondary} style={styles.modalMessage}>
+              {selectedNotif?.message}
+            </AppText>
+            {selectedNotif?.createdAt ? (
+              <AppText variant="caption" color={colors.textMuted} style={styles.modalTime}>
+                {new Date(selectedNotif.createdAt).toLocaleString('en-IN', {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </AppText>
+            ) : null}
+            <View style={styles.modalActions}>
+              {selectedNotif?.deepLink && selectedNotif.deepLink !== '/notifications' ? (
+                <PrimaryButton
+                  title="View Details"
+                  onPress={() => {
+                    const target = selectedNotif.deepLink;
+                    setSelectedNotif(null);
+                    router.push(target);
+                  }}
+                />
+              ) : (
+                <PrimaryButton title="Got it" onPress={() => setSelectedNotif(null)} />
+              )}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -177,15 +247,78 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  headerSideLeft: {
+    width: 96,
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    textAlign: 'center',
+  },
+  headerSideRight: {
+    width: 96,
+    alignItems: 'flex-end',
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.subtle,
+  },
+  markAllBtn: {
+    paddingVertical: 6,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.card,
+  },
+  modalHeader: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.md,
   },
-  backBtn: {
-    flexDirection: 'row',
+  modalClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
-    minHeight: 44,
-    paddingVertical: spacing.xs,
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceSecondary,
+  },
+  modalTitle: {
+    marginBottom: spacing.xs,
+  },
+  modalMessage: {
+    lineHeight: 21,
+    marginBottom: spacing.md,
+  },
+  modalTime: {
+    marginBottom: spacing.lg,
+  },
+  modalActions: {
+    marginTop: spacing.xs,
   },
   filterRow: {
     flexDirection: 'row',
