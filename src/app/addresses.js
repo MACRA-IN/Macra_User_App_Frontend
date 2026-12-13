@@ -41,8 +41,12 @@ export default function AddressesScreen() {
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
 
   useEffect(() => {
+    if (isOnboarding) {
+      router.replace({ pathname: '/address-edit', params: { onboarding: '1', returnTo: '/home' } });
+      return;
+    }
     loadAddresses();
-  }, []);
+  }, [isOnboarding]);
 
   const loadAddresses = async () => {
     try {
@@ -186,25 +190,7 @@ export default function AddressesScreen() {
         </View>
       ) : null}
 
-      {isOnboarding && (
-        <View style={styles.countRow}>
-          <AppText variant="body" color={colors.textSecondary}>
-            Add where we should deliver. You can skip this and browse the menu; we will ask for an address at checkout.
-          </AppText>
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-            <PrimaryButton title="Add address" onPress={handleAddNewAddress} />
-            <SecondaryButton title="Skip for now" onPress={() => router.replace('/home')} />
-          </View>
-        </View>
-      )}
-
-      {loadState === 'loading' && <ListScreenSkeleton rows={3} />}
-      {loadState === 'error' && (
-        <View style={{ paddingHorizontal: 16 }}>
-          <SecondaryButton title="Retry" onPress={() => { setErrorMsg(''); setLoadState('loading'); loadAddresses(); }} />
-        </View>
-      )}
-      {loadState === 'ready' && addresses.length === 0 && !isOnboarding && (
+      {loadState === 'ready' && addresses.length === 0 && (
         <AppText variant="body" color={colors.textSecondary} style={{ paddingHorizontal: 16 }}>
           No saved addresses yet. Tap "Add New" to add one.
         </AppText>

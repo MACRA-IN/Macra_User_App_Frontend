@@ -68,6 +68,11 @@ export const useLocationStore = create((set, get) => ({
   // Delivery Confirm Card state on Home
   isConfirmCardDismissed: false,
 
+  // Pending pinned location passed back from /location-pin to /address-edit across Web & Native
+  pendingPinnedLocation: null,
+  setPendingPinnedLocation: (pin) => set({ pendingPinnedLocation: pin }),
+  clearPendingPinnedLocation: () => set({ pendingPinnedLocation: null }),
+
   // Acquisition status
   isAcquiring: false,
   accuracyMeters: null,

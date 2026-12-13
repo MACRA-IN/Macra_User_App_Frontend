@@ -11,7 +11,7 @@
  * 7. 60fps gesture handling with zero infinite re-render feedback loops
  */
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import ENV from '../../config/env';
 import { View, StyleSheet, Platform, Pressable, ActivityIndicator, Animated } from 'react-native';
 import colors from '../../theme/colors';
@@ -44,13 +44,16 @@ export default function RealMapView({
   tooltipSubtitle = 'Place the pin at your exact location',
 }) {
   const webViewRef = useRef(null);
+  const iframeRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const isInternalMoveRef = useRef(false);
+  // Lock initial center so Web iframe srcDoc does not remount on every coordinate update.
+  const [initialCoords] = useState(() => ({ latitude, longitude, zoom }));
 
   // Pin Lift & Drop Spring Animation
   const pinLiftAnim = useRef(new Animated.Value(0)).current; // 0 = dropped, 1 = lifted
 
-  const handleDragStart = () => {
+  const handleDragStart = useCallback(() => {
     onDragStateChange?.(true);
     Animated.spring(pinLiftAnim, {
       toValue: 1,
@@ -58,25 +61,29 @@ export default function RealMapView({
       tension: 90,
       useNativeDriver: true,
     }).start();
-  };
+  }, [onDragStateChange, pinLiftAnim]);
 
-  const handleDragEnd = (newLat, newLng) => {
-    onDragStateChange?.(false);
-    Animated.spring(pinLiftAnim, {
-      toValue: 0,
-      friction: 5,
-      tension: 80,
-      useNativeDriver: true,
-    }).start();
+  const handleDragEnd = useCallback(
+    (newLat, newLng) => {
+      onDragStateChange?.(false);
+      Animated.spring(pinLiftAnim, {
+        toValue: 0,
+        friction: 5,
+        tension: 80,
+        useNativeDriver: true,
+      }).start();
 
-    if (onLocationChange) {
-      isInternalMoveRef.current = true;
-      onLocationChange(newLat, newLng);
-    }
-  };
+      if (onLocationChange && Number.isFinite(Number(newLat)) && Number.isFinite(Number(newLng))) {
+        isInternalMoveRef.current = true;
+        onLocationChange(Number(newLat), Number(newLng));
+      }
+    },
+    [onDragStateChange, onLocationChange, pinLiftAnim]
+  );
 
-  // Google Maps Leaflet Embed Template
-  const googleMapHtml = `
+  // Google Maps Leaflet Embed Template (mounted once using initialCoords)
+  const googleMapHtml = useMemo(
+    () => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -176,8 +183,8 @@ export default function RealMapView({
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script>
     var map = L.map('map', {
-      center: [${latitude}, ${longitude}],
-      zoom: ${zoom},
+      center: [${initialCoords.latitude}, ${initialCoords.longitude}],
+      zoom: ${initialCoords.zoom},
       minZoom: 14,
       maxZoom: 20,
       zoomControl: false,
@@ -242,40 +249,60 @@ export default function RealMapView({
 
     ${userGps ? `renderGps(${userGps.latitude}, ${userGps.longitude}, ${userGps.accuracyMeters || 20});` : ''}
 
-    // Drag / Pan Detection for Zepto-style pin lift & drop
-    map.on('movestart', function() {
+    // Drag / Pan Detection for Zepto-style pin lift & drop (Mobile WebView + Web iframe)
+    function postMapEvent(payload) {
+      var msg = Object.assign({ source: 'macra-real-map' }, payload);
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'dragStart' }));
+        window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, '*');
       }
+    }
+
+    map.on('movestart', function() {
+      postMapEvent({ type: 'dragStart' });
     });
 
     map.on('moveend', function() {
       var center = map.getCenter();
-      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-        window.ReactNativeWebView.postMessage(JSON.stringify({
-          type: 'dragEnd',
-          latitude: center.lat,
-          longitude: center.lng
-        }));
-      }
+      postMapEvent({
+        type: 'dragEnd',
+        latitude: center.lat,
+        longitude: center.lng
+      });
     });
 
     // Tap to center
     map.on('click', function(e) {
-      map.panTo(e.latlng, { animate: true, duration: 0.5 });
+      map.panTo(e.latlng, { animate: true, duration: 0.4 });
     });
 
     window.updateCenter = function(lat, lng, newZoom) {
-      map.setView([lat, lng], newZoom || ${zoom}, { animate: true, duration: 0.8 });
+      var targetZoom = newZoom || map.getZoom() || ${initialCoords.zoom};
+      var cur = map.getCenter();
+      if (Math.abs(cur.lat - lat) < 0.00001 && Math.abs(cur.lng - lng) < 0.00001) return;
+      map.setView([lat, lng], targetZoom, { animate: true, duration: 0.5 });
     };
 
     window.updateGps = function(lat, lng, acc) {
       renderGps(lat, lng, acc);
     };
+
+    window.addEventListener('message', function(e) {
+      var d = e && e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'UPDATE_CENTER' && Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude))) {
+        window.updateCenter(Number(d.latitude), Number(d.longitude), d.zoom);
+      } else if (d.type === 'UPDATE_GPS' && Number.isFinite(Number(d.latitude)) && Number.isFinite(Number(d.longitude))) {
+        window.updateGps(Number(d.latitude), Number(d.longitude), d.accuracyMeters);
+      }
+    });
   </script>
 </body>
 </html>
-  `;
+  `,
+    [initialCoords.latitude, initialCoords.longitude, initialCoords.zoom, interactive]
+  );
 
   // External coordinate updates (e.g. search select or GPS recenter)
   useEffect(() => {
@@ -283,7 +310,14 @@ export default function RealMapView({
       isInternalMoveRef.current = false;
       return;
     }
-    if (webViewRef.current && NativeWebView) {
+    if (Platform.OS === 'web') {
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          { type: 'UPDATE_CENTER', latitude, longitude, zoom },
+          '*'
+        );
+      }
+    } else if (webViewRef.current && NativeWebView) {
       webViewRef.current.injectJavaScript(`
         if (window.updateCenter) {
           window.updateCenter(${latitude}, ${longitude}, ${zoom});
@@ -295,7 +329,20 @@ export default function RealMapView({
 
   // External GPS location updates
   useEffect(() => {
-    if (userGps && webViewRef.current && NativeWebView) {
+    if (!userGps) return;
+    if (Platform.OS === 'web') {
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          {
+            type: 'UPDATE_GPS',
+            latitude: userGps.latitude,
+            longitude: userGps.longitude,
+            accuracyMeters: userGps.accuracyMeters || 20,
+          },
+          '*'
+        );
+      }
+    } else if (webViewRef.current && NativeWebView) {
       webViewRef.current.injectJavaScript(`
         if (window.updateGps) {
           window.updateGps(${userGps.latitude}, ${userGps.longitude}, ${userGps.accuracyMeters || 20});
@@ -304,6 +351,22 @@ export default function RealMapView({
       `);
     }
   }, [userGps]);
+
+  // Listen to Leaflet drag/pan messages from the Web iframe
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const onMessage = (event) => {
+      const data = event?.data;
+      if (!data || data.source !== 'macra-real-map') return;
+      if (data.type === 'dragStart') {
+        handleDragStart();
+      } else if (data.type === 'dragEnd') {
+        handleDragEnd(data.latitude, data.longitude);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [handleDragStart, handleDragEnd]);
 
   const handleMessage = (event) => {
     try {
@@ -337,6 +400,7 @@ export default function RealMapView({
       {/* Real Google Maps Canvas */}
       {Platform.OS === 'web' ? (
         <iframe
+          ref={iframeRef}
           title="Google Maps Delivery Spot"
           srcDoc={googleMapHtml}
           style={{

@@ -15,7 +15,7 @@
  * 11. ZERO emojis (100% vector icons).
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -26,7 +26,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import ENV from '../config/env';
 import { colors, spacing, radius, shadows, typography } from '../theme';
 import {
@@ -59,7 +59,14 @@ export default function AddressEditScreen() {
   const { updateSavedAddress, addSavedAddress, savedAddresses, customer, setSelectedAddress } = useCustomerStore();
   // Where to go after saving: explicit returnTo (/home during onboarding, /checkout from checkout).
   const returnTo = typeof params.returnTo === 'string' && params.returnTo.startsWith('/') ? params.returnTo : null;
-  const { deviceLocation, cachedLocation, reverseGeocodeWithCache } = useLocationStore();
+  const isOnboarding = params.onboarding === '1' || (returnTo === '/home' && !isEditing);
+  const {
+    deviceLocation,
+    cachedLocation,
+    reverseGeocodeWithCache,
+    pendingPinnedLocation,
+    clearPendingPinnedLocation,
+  } = useLocationStore();
 
   // Selected Pin Coordinates for Mini Map
   const [latitude, setLatitude] = useState(() => {
@@ -164,8 +171,39 @@ export default function AddressEditScreen() {
     }
   }, [addressId]);
 
-  // A new pin chosen on the full-screen map (location-pin returns here with params).
+  // Apply a newly confirmed pin returned from /location-pin (store handoff works across Web & Native).
+  useFocusEffect(
+    useCallback(() => {
+      const pin = useLocationStore.getState().pendingPinnedLocation;
+      if (!pin) return;
+      const lat = Number(pin.latitude);
+      const lng = Number(pin.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        setLatitude(lat);
+        setLongitude(lng);
+      }
+      if (pin.area) setArea(String(pin.area));
+      if (pin.pincode) setPincode(String(pin.pincode));
+      if (pin.city) setCity(String(pin.city));
+      clearPendingPinnedLocation();
+    }, [clearPendingPinnedLocation])
+  );
+
+  // Fallback for URL-param return from /location-pin.
   useEffect(() => {
+    if (pendingPinnedLocation) {
+      const lat = Number(pendingPinnedLocation.latitude);
+      const lng = Number(pendingPinnedLocation.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        setLatitude(lat);
+        setLongitude(lng);
+      }
+      if (pendingPinnedLocation.area) setArea(String(pendingPinnedLocation.area));
+      if (pendingPinnedLocation.pincode) setPincode(String(pendingPinnedLocation.pincode));
+      if (pendingPinnedLocation.city) setCity(String(pendingPinnedLocation.city));
+      clearPendingPinnedLocation();
+      return;
+    }
     if (!params.pinAt) return;
     const lat = parseFloat(params.lat);
     const lng = parseFloat(params.lng);
@@ -176,7 +214,7 @@ export default function AddressEditScreen() {
     if (params.area) setArea(String(params.area));
     if (params.pincode) setPincode(String(params.pincode));
     if (params.city) setCity(String(params.city));
-  }, [params.pinAt]);
+  }, [params.pinAt, pendingPinnedLocation, clearPendingPinnedLocation]);
 
   // Check serviceability whenever coordinates change
   useEffect(() => {
@@ -209,15 +247,45 @@ export default function AddressEditScreen() {
     }
   };
 
-  const handleSelectMiniSearchResult = (item) => {
+  const handleSelectMiniSearchResult = async (item) => {
     setMiniSearchQuery('');
     setMiniSearchResults([]);
-    if (item.latitude && item.longitude) {
-      setLatitude(item.latitude);
-      setLongitude(item.longitude);
-      setArea(item.area || item.name);
-      if (item.pincode) setPincode(item.pincode);
+    let targetLat = Number(item.latitude ?? item.lat);
+    let targetLng = Number(item.longitude ?? item.lng);
+    if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng) || (targetLat === 0 && targetLng === 0)) {
+      const details = await placesSearchService.getPlaceDetails(item.placeId || item.id).catch(() => null);
+      if (details?.latitude != null && details?.longitude != null) {
+        targetLat = Number(details.latitude);
+        targetLng = Number(details.longitude);
+      }
     }
+    if (Number.isFinite(targetLat) && Number.isFinite(targetLng) && !(targetLat === 0 && targetLng === 0)) {
+      setLatitude(targetLat);
+      setLongitude(targetLng);
+      if (item.area || item.name) setArea(item.area || item.name);
+      if (item.pincode) setPincode(item.pincode);
+      if (item.city) setCity(item.city);
+      if (!item.pincode || !item.area) {
+        const addr = await reverseGeocodeWithCache(targetLat, targetLng).catch(() => null);
+        if (addr?.area) setArea(addr.area);
+        if (addr?.pincode) setPincode(addr.pincode);
+        if (addr?.city) setCity(addr.city);
+      }
+    }
+  };
+
+  const openPinMapScreen = () => {
+    router.push({
+      pathname: '/location-pin',
+      params: {
+        lat: latitude.toString(),
+        lng: longitude.toString(),
+        area,
+        fromAddressEdit: 'true',
+        ...(isEditing ? { id: addressId } : {}),
+        ...(returnTo ? { returnTo } : {}),
+      },
+    });
   };
 
   /**
@@ -372,13 +440,25 @@ export default function AddressEditScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace(returnTo || '/home'))}
+            style={styles.backBtn}
+            hitSlop={12}
+          >
             <AppIcon name="arrow-left" size={20} color={colors.textPrimary} />
           </Pressable>
           <AppText variant="h3" weight="bold" color={colors.textPrimary}>
             {isEditing ? 'Edit Delivery Address' : 'Add Delivery Address'}
           </AppText>
-          <View style={{ width: 40 }} />
+          {isOnboarding ? (
+            <Pressable onPress={() => router.replace('/home')} style={styles.skipNavBtn} hitSlop={10}>
+              <AppText variant="caption" weight="bold" color={colors.primary}>
+                Skip
+              </AppText>
+            </Pressable>
+          ) : (
+            <View style={{ width: 40 }} />
+          )}
         </View>
 
         {/* Error Banner */}
@@ -393,12 +473,16 @@ export default function AddressEditScreen() {
 
         {/* 1. TOP MINI MAP WIDGET (~210px) */}
         <View style={styles.miniMapWrapper}>
-          <MiniMapView
-            latitude={latitude}
-            longitude={longitude}
-            height={210}
-            pinColor={colors.primary}
-          />
+          <Pressable onPress={openPinMapScreen} accessibilityLabel="Tap map to adjust pin">
+            <View pointerEvents="none">
+              <MiniMapView
+                latitude={latitude}
+                longitude={longitude}
+                height={210}
+                pinColor={colors.primary}
+              />
+            </View>
+          </Pressable>
 
           {/* Quick Search Overlay on top of Mini Map */}
           <View style={styles.miniMapSearchBox}>
@@ -444,22 +528,7 @@ export default function AddressEditScreen() {
           </Pressable>
 
           {/* Tap-to-expand hint button */}
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: '/location-pin',
-                params: {
-                  lat: latitude.toString(),
-                  lng: longitude.toString(),
-                  area,
-                  fromAddressEdit: 'true',
-                  ...(isEditing ? { id: addressId } : {}),
-                  ...(returnTo ? { returnTo } : {}),
-                },
-              })
-            }
-            style={styles.expandMapHint}
-          >
+          <Pressable onPress={openPinMapScreen} style={styles.expandMapHint}>
             <AppText variant="tiny" weight="bold" color="#FFFFFF">
               Tap map to adjust pin
             </AppText>
@@ -673,6 +742,14 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     padding: spacing.xs,
+  },
+  skipNavBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: '#FFF1F7',
+    borderWidth: 1,
+    borderColor: '#FFCAE4',
   },
   errorBanner: {
     backgroundColor: '#FEF2F2',

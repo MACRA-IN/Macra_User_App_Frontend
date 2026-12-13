@@ -72,8 +72,12 @@ export default function RegisterScreen() {
           email: cleanEmail,
           gender: gender || null,
         });
-        // Delivery address next; the customer may skip it and browse, but checkout will ask for one.
-        router.replace(params.redirect ? String(params.redirect) : { pathname: '/addresses', params: { onboarding: '1' } });
+        // Send new users directly to Add Delivery Address (with top-right Skip button).
+        router.replace(
+          params.redirect
+            ? String(params.redirect)
+            : { pathname: '/address-edit', params: { onboarding: '1', returnTo: '/home' } }
+        );
       } catch (err) {
         setError(err.message || 'Could not save your details. Please try again.');
       } finally {

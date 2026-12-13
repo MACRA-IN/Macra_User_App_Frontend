@@ -38,6 +38,7 @@ import {
 } from '../components';
 import locationRepository from '../repositories/locationRepository';
 import kitchenRepository from '../repositories/kitchenRepository';
+import placesSearchService from '../services/location/placesSearchService';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
@@ -74,8 +75,8 @@ export default function PinDeliverySpotScreen() {
     isServiceable: true,
     zone: null,
     kitchenName: 'Macra Cloud Kitchen',
-    deliveryFee: 35,
-    etaMinutes: 25,
+    deliveryFee: 0,
+    etaMinutes: null,
     message: '',
   });
 
@@ -90,6 +91,7 @@ export default function PinDeliverySpotScreen() {
 
   const debounceTimerRef = useRef(null);
   const searchDebounceRef = useRef(null);
+  const resolveSeqRef = useRef(0);
 
   // 1. Fetch initial device GPS coordinates for blue accuracy circle
   useEffect(() => {
@@ -122,28 +124,48 @@ export default function PinDeliverySpotScreen() {
 
   // 4. Reverse Geocode & Zone Validation on Idle
   const reverseGeocodeAndValidateZone = useCallback(async (lat, lng) => {
+    const seq = ++resolveSeqRef.current;
     try {
       setIsResolving(true);
 
-      // A) Reverse Geocode coordinates to address
-      const res = await locationRepository.reverseGeocodePin(lat, lng);
-      if (res.success && res.address) {
-        setResolvedAddress(res.address);
+      const [res, zoneCheck] = await Promise.all([
+        locationRepository.reverseGeocodePin(lat, lng).catch(() => ({ success: false })),
+        kitchenRepository.assignKitchen({ latitude: lat, longitude: lng }).catch(() => null),
+      ]);
+
+      if (seq !== resolveSeqRef.current) return;
+
+      if (res?.success && res?.address) {
+        const addr = res.address;
+        setResolvedAddress({
+          ...addr,
+          street: addr.street || addr.fullFormattedAddress || addr.area || 'Pinned delivery spot',
+        });
+      } else {
+        setResolvedAddress((prev) => ({
+          ...prev,
+          street: prev.fullFormattedAddress || prev.area || prev.street || 'Pinned delivery spot',
+        }));
       }
 
-      // B) Live kitchen coverage verification
-      const zoneCheck = await kitchenRepository.assignKitchen({ latitude: lat, longitude: lng });
-      setZoneStatus({
-        isServiceable: zoneCheck.isServiceable,
-        zone: zoneCheck.assignedKitchen || null,
-        kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
-        deliveryFee: 35,
-        etaMinutes: zoneCheck.estimatedDeliveryMinutes ?? null,
-        message: zoneCheck.assignmentReason || '',
-      });
+      if (zoneCheck) {
+        setZoneStatus({
+          isServiceable: Boolean(zoneCheck.isServiceable),
+          zone: zoneCheck.assignedKitchen || null,
+          kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
+          deliveryFee: zoneCheck.deliveryFee ?? 0,
+          etaMinutes:
+            zoneCheck.assignedKitchen?.estimatedDeliveryMinutes ??
+            zoneCheck.estimatedDeliveryMinutes ??
+            null,
+          message: zoneCheck.assignmentReason || zoneCheck.message || '',
+        });
+      }
     } catch (_) {
     } finally {
-      setIsResolving(false);
+      if (seq === resolveSeqRef.current) {
+        setIsResolving(false);
+      }
     }
   }, []);
 
@@ -194,15 +216,22 @@ export default function PinDeliverySpotScreen() {
     }, 300);
   };
 
-  const handleSelectSearchResult = (loc) => {
+  const handleSelectSearchResult = async (loc) => {
     Keyboard.dismiss();
     setSearchQuery('');
     setSearchResults([]);
     setIsSearchFocused(false);
 
-    const newLat = Number(loc.latitude);
-    const newLng = Number(loc.longitude);
+    let newLat = Number(loc.latitude);
+    let newLng = Number(loc.longitude);
     if (loc.latitude == null || loc.longitude == null || !Number.isFinite(newLat) || !Number.isFinite(newLng)) {
+      const details = await placesSearchService.getPlaceDetails(loc.placeId || loc.id).catch(() => null);
+      if (details?.latitude != null && details?.longitude != null) {
+        newLat = Number(details.latitude);
+        newLng = Number(details.longitude);
+      }
+    }
+    if (!Number.isFinite(newLat) || !Number.isFinite(newLng) || (newLat === 0 && newLng === 0)) {
       return;
     }
 
@@ -272,21 +301,38 @@ export default function PinDeliverySpotScreen() {
     });
 
     if (params.fromAddressEdit === 'true') {
-      // Go back to the form that opened this screen (keeps what the customer typed) with the new pin.
-      router.dismissTo({
-        pathname: '/address-edit',
-        params: {
-          ...(params.id ? { id: params.id } : {}),
-          ...(params.returnTo ? { returnTo: params.returnTo } : {}),
-          lat: latitude.toString(),
-          lng: longitude.toString(),
-          area: resolvedAddress.area || '',
-          pincode: resolvedAddress.pincode || '',
-          city: resolvedAddress.city || '',
-          pinAt: String(Date.now()),
-        },
+      // Save into store so address-edit reliably updates on Web & Mobile stacks when returning.
+      useLocationStore.getState().setPendingPinnedLocation({
+        latitude,
+        longitude,
+        area: resolvedAddress.area || '',
+        pincode: resolvedAddress.pincode || '',
+        city: resolvedAddress.city || '',
+        addressLine: resolvedAddress.fullFormattedAddress || resolvedAddress.street || '',
+        pinAt: Date.now(),
       });
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace({
+          pathname: '/address-edit',
+          params: {
+            ...(params.id ? { id: params.id } : {}),
+            ...(params.returnTo ? { returnTo: params.returnTo } : {}),
+            lat: latitude.toString(),
+            lng: longitude.toString(),
+            area: resolvedAddress.area || '',
+            pincode: resolvedAddress.pincode || '',
+            city: resolvedAddress.city || '',
+            pinAt: String(Date.now()),
+          },
+        });
+      }
       return;
+    }
+
+    if (zoneStatus.zone) {
+      useCustomerStore.getState().setAssignedKitchen(zoneStatus.zone);
     }
 
     if (params.fromSearch === 'true') {
@@ -313,7 +359,10 @@ export default function PinDeliverySpotScreen() {
     });
   };
 
-  const isConfirmDisabled = isResolving || !zoneStatus.isServiceable || !resolvedAddress?.street;
+  const isConfirmDisabled =
+    isResolving ||
+    !zoneStatus.isServiceable ||
+    !(resolvedAddress?.fullFormattedAddress || resolvedAddress?.area || resolvedAddress?.street);
 
   return (
     <ScreenContainer
