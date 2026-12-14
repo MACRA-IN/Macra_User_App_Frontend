@@ -54,7 +54,7 @@ const flattenEnvelope = (body) => {
 // concurrent 401s share one in-flight refresh) and replay the request. Only a rejected refresh signs out.
 let refreshInFlight = null;
 
-function refreshAccessToken() {
+export function refreshAccessToken() {
   if (refreshInFlight) return refreshInFlight;
   const { refreshToken } = useCustomerStore.getState();
   if (!refreshToken) return Promise.reject(new Error('NO_REFRESH_TOKEN'));

@@ -7,11 +7,12 @@
 
 import { io } from 'socket.io-client';
 import ENV from '../../config/env';
-import { API_BASE_URL } from '../api/apiClient';
+import { API_BASE_URL, refreshAccessToken } from '../api/apiClient';
 import useCustomerStore from '../../store/useCustomerStore';
 
 let socket = null;
 let activeToken = null;
+let socketRefreshInFlight = null;
 const joinedOrders = new Set();
 const eventSubscribers = new Map();
 const reconnectHandlers = new Set();
@@ -68,7 +69,7 @@ export function ensureOrderSocket() {
 
   socket = io(socketOrigin(), {
     auth: (cb) => cb({ token: useCustomerStore.getState().authToken }),
-    transports: ['websocket', 'polling'],
+    transports: ['polling', 'websocket'],
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 8000,
@@ -90,8 +91,29 @@ export function ensureOrderSocket() {
     setConnectionState('disconnected');
   });
 
-  socket.on('connect_error', () => {
+  socket.on('connect_error', (err) => {
     setConnectionState('disconnected');
+    const msg = String(err?.message || '').toLowerCase();
+    if ((msg.includes('token') || msg.includes('auth')) && !socketRefreshInFlight) {
+      const { refreshToken } = useCustomerStore.getState();
+      if (!refreshToken) {
+        disconnectOrderSocket();
+        return;
+      }
+      socketRefreshInFlight = refreshAccessToken()
+        .then((newToken) => {
+          activeToken = newToken;
+        })
+        .catch((refreshError) => {
+          const st = refreshError?.response?.status;
+          if (st === 401 || st === 403 || refreshError?.message === 'REFRESH_RESPONSE_INVALID') {
+            disconnectOrderSocket();
+          }
+        })
+        .finally(() => {
+          socketRefreshInFlight = null;
+        });
+    }
   });
 
   for (const evt of ['order:created', 'order:paid', 'order:updated', 'order:ready', 'order:cancelled', 'chat:message', 'campaign:notification']) {
