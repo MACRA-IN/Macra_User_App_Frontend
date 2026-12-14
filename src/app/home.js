@@ -32,6 +32,7 @@ import {
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
 import CampaignPopup from '../components/common/CampaignPopup';
 import { HomeSkeleton } from '../components/common/Skeletons';
+import ComingSoonCoverageView from '../components/location/ComingSoonCoverageView';
 import catalogueRepository from '../repositories/catalogueRepository';
 import orderRepository from '../repositories/orderRepository';
 import { kitchenRepository } from '../repositories/kitchenRepository';
@@ -225,6 +226,19 @@ export default function HomeScreen() {
           kitchenRepository
             .assignKitchen(deliveryLocation)
             .then((kRes) => {
+              setIsServiceable(Boolean(kRes?.isServiceable));
+              setCoverageStatus(
+                kRes?.isServiceable
+                  ? null
+                  : {
+                      withinServiceArea: Boolean(kRes?.withinServiceArea),
+                      temporarilyUnavailable: Boolean(kRes?.temporarilyUnavailable),
+                      reason: kRes?.reason || null,
+                      title: kRes?.title || null,
+                      message: kRes?.message || null,
+                      opensAt: kRes?.opensAt || null,
+                    }
+              );
               if (kRes?.assignedKitchen) {
                 useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
               }
@@ -301,6 +315,23 @@ export default function HomeScreen() {
       )}
     </Pressable>
   );
+
+  const isConfirmedOutOfCoverage =
+    Boolean(deliveryLocation?.latitude && deliveryLocation?.longitude) &&
+    !isServiceable &&
+    Boolean(coverageStatus) &&
+    !coverageStatus.temporarilyUnavailable &&
+    coverageStatus.withinServiceArea === false;
+
+  if (isConfirmedOutOfCoverage) {
+    return (
+      <ComingSoonCoverageView
+        location={deliveryLocation}
+        onChangeLocation={() => router.push('/location')}
+        showBack={Boolean(router.canGoBack?.())}
+      />
+    );
+  }
 
   return (
     <ScreenContainer

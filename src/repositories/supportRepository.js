@@ -43,8 +43,8 @@ export const supportRepository = {
     }
 
     const trimmedDesc = (data.description || '').trim();
-    if (!trimmedDesc || trimmedDesc.length < 15) {
-      return { success: false, error: 'Please describe your issue in more detail (at least 15 characters).' };
+    if (!trimmedDesc) {
+      return { success: false, error: 'Please enter a description for your issue.' };
     }
 
     const payload = {

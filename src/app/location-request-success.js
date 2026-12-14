@@ -57,10 +57,12 @@ export default function RequestSuccessScreen() {
         </View>
 
         <AppText variant="hero" weight="heavy" color={colors.primary} style={styles.title}>
-          Demand Logged!
+          {params.alreadyRequested === 'true'
+            ? 'You’ve already requested Macra in this area!'
+            : 'You’re on our map!'}
         </AppText>
         <AppText variant="body" color={colors.textSecondary} align="center" style={styles.subtitle}>
-          Thank you for putting {area} on Macra's expansion radar.
+          Thank you for helping us bring Macra closer to you. We’ve received your request for a Macra Pod in {area}.
         </AppText>
 
         {/* Confirmation Card */}

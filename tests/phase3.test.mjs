@@ -111,3 +111,22 @@ test('Mobile reload & fresh QR require login instead of persisting stale Keychai
   assert.match(layoutSrc, /hasSeenSplash/);
   assert.doesNotMatch(layoutSrc, /Platform\.OS\s*!==\s*'web'.*sessionRestored/);
 });
+
+test('Out-of-coverage Coming Soon experience and support ticket limit removal are wired', () => {
+  const viewSrc = fs.readFileSync(path.join(ROOT, 'src/components/location/ComingSoonCoverageView.js'), 'utf8');
+  const homeSrc = fs.readFileSync(path.join(ROOT, 'src/app/home.js'), 'utf8');
+  const unavailSrc = fs.readFileSync(path.join(ROOT, 'src/app/location-unavailable.js'), 'utf8');
+  const supportSrc = fs.readFileSync(path.join(ROOT, 'src/app/support-ticket.js'), 'utf8');
+  const supportRepoSrc = fs.readFileSync(path.join(ROOT, 'src/repositories/supportRepository.js'), 'utf8');
+
+  assert.match(viewSrc, /Coming Soon/);
+  assert.match(viewSrc, /Request a Macra Pod/);
+  assert.match(viewSrc, /You’re on our map!/);
+  assert.match(viewSrc, /You’ve already requested Macra in this area!/);
+  assert.match(viewSrc, /ComingSoonIllustration/);
+  assert.match(homeSrc, /ComingSoonCoverageView/);
+  assert.match(unavailSrc, /ComingSoonCoverageView/);
+  assert.doesNotMatch(supportSrc, /length\s*<\s*15/);
+  assert.doesNotMatch(supportSrc, /min 15/);
+  assert.doesNotMatch(supportRepoSrc, /length\s*<\s*15/);
+});

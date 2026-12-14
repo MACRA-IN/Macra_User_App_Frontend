@@ -18,6 +18,9 @@ export const promotionsService = {
 
   recordCampaignEvent: (campaignId, type) => apiClient.post(`/campaigns/${campaignId}/events`, { type }),
 
+  checkExpansionStatus: (params = {}) =>
+    apiClient.get('/expansion/requests/check', { params }),
+
   submitExpansionRequest: (request) => apiClient.post('/expansion/requests', request),
 };
 

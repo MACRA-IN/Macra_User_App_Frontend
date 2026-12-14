@@ -265,7 +265,8 @@ export default function PinDeliverySpotScreen() {
 
   // 8. Confirm Pin and Proceed
   const handleConfirmPin = () => {
-    if (!zoneStatus.isServiceable || isResolving) return;
+    if (isResolving) return;
+    if (params.fromAddressEdit === 'true' && !zoneStatus.isServiceable) return;
 
     const confirmedLocation = {
       id: params.id || `pin_${Date.now()}`,
@@ -361,7 +362,7 @@ export default function PinDeliverySpotScreen() {
 
   const isConfirmDisabled =
     isResolving ||
-    !zoneStatus.isServiceable ||
+    (params.fromAddressEdit === 'true' && !zoneStatus.isServiceable) ||
     !(resolvedAddress?.fullFormattedAddress || resolvedAddress?.area || resolvedAddress?.street);
 
   return (
@@ -462,16 +463,18 @@ export default function PinDeliverySpotScreen() {
         />
       </View>
 
-      {/* Unserviceable Warning Banner if Outside Coverage */}
+      {/* Coverage Notice if Outside Radius */}
       {!zoneStatus.isServiceable && (
         <View style={styles.uncoveredBanner}>
-          <AppIcon name="alert" size={16} color="#DC2626" />
+          <AppIcon name="map-pin" size={16} color={colors.primary} />
           <View style={{ flex: 1, marginLeft: 8 }}>
-            <AppText variant="caption" weight="bold" color="#DC2626">
-              Macra isn't available at your location yet.
+            <AppText variant="caption" weight="bold" color={colors.primary}>
+              Outside current Macra Pod radius
             </AppText>
-            <AppText variant="tiny" color="#991B1B">
-              Please adjust your pin to an active Macra delivery zone.
+            <AppText variant="tiny" color={colors.textSecondary}>
+              {params.fromAddressEdit === 'true'
+                ? 'Choose a spot inside an active delivery radius to save this delivery address.'
+                : 'Confirm this spot to request a Macra Pod in your neighbourhood.'}
             </AppText>
           </View>
         </View>
@@ -527,7 +530,9 @@ export default function PinDeliverySpotScreen() {
               isResolving
                 ? 'Locating Doorstep...'
                 : !zoneStatus.isServiceable
-                ? "Can't Deliver Outside Zone"
+                ? params.fromAddressEdit === 'true'
+                  ? "Can't Save Outside Zone"
+                  : 'Continue with Selected Area'
                 : 'Confirm Delivery Spot'
             }
             onPress={handleConfirmPin}

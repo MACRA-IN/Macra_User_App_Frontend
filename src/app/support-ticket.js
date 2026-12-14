@@ -38,8 +38,8 @@ export default function SupportTicketScreen() {
       return;
     }
 
-    if (!description.trim() || description.trim().length < 15) {
-      setErrorMsg('Please describe your issue in more detail (at least 15 characters).');
+    if (!description.trim()) {
+      setErrorMsg('Please describe your issue.');
       return;
     }
 
@@ -208,7 +208,7 @@ export default function SupportTicketScreen() {
             textAlignVertical="top"
           />
           <AppText variant="caption" color={colors.textMuted} style={styles.charCount}>
-            {description.length} characters (min 15)
+            {description.length} characters
           </AppText>
         </View>
       </View>

@@ -150,20 +150,45 @@ export const locationRepository = {
     };
   },
 
+  checkExpansionStatus: async (location) => {
+    try {
+      const res = await promotionsService.checkExpansionStatus({
+        ...(location?.pincode ? { pincode: String(location.pincode).trim() } : {}),
+        ...(location?.addressLine || location?.formattedAddress
+          ? { addressLine: location.addressLine || location.formattedAddress }
+          : {}),
+        ...(location?.latitude != null ? { lat: location.latitude } : {}),
+        ...(location?.longitude != null ? { lng: location.longitude } : {}),
+      });
+      return {
+        alreadyRequested: Boolean(res?.alreadyRequested),
+        status: res?.status || null,
+        requestCount: res?.requestCount ?? 0,
+        pincode: res?.pincode || null,
+        locality: res?.locality || null,
+      };
+    } catch {
+      return { alreadyRequested: false, status: null, requestCount: 0 };
+    }
+  },
+
   submitStoreRequest: async (requestData) => {
     try {
       const res = await promotionsService.submitExpansionRequest({
-        pincode: requestData.pincode,
-        locality: requestData.area || requestData.pincode,
+        ...(requestData.pincode ? { pincode: String(requestData.pincode).trim() } : {}),
+        locality: requestData.area || requestData.city || requestData.pincode || 'Selected area',
         city: requestData.city || null,
         state: requestData.state || null,
         addressLine: requestData.addressLine || null,
         latitude: requestData.latitude ?? null,
         longitude: requestData.longitude ?? null,
         contactPhone: requestData.phone || null,
+        notifyOnLaunch: requestData.notifyOnLaunch !== false,
+        notes: requestData.notes || null,
       });
       return {
         success: true,
+        alreadyRequested: Boolean(res?.alreadyRequested),
         request: res,
         message: res?.alreadyRequested
           ? "You've already asked for this area. We'll let you know when we launch."

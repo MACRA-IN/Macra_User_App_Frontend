@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius } from '../theme';
 import {
@@ -14,14 +14,35 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../components';
+import ComingSoonCoverageView from '../components/location/ComingSoonCoverageView';
+import useLocationStore from '../store/useLocationStore';
 
 export default function DeliveryUnavailableScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
 
   const isTemporarilyBusy = params.scenario === 'TEMPORARILY_UNAVAILABLE';
   const isCheckFailed = params.scenario === 'CHECK_FAILED';
   const isClosed = params.reason === 'KITCHEN_CLOSED';
+
+  // Section 1 & 13: Only display Coming Soon when the location is confirmed outside delivery coverage.
+  if (!isTemporarilyBusy && !isCheckFailed) {
+    const outOfCoverageLocation = {
+      area: params.area || deliveryLocation?.area || deliveryLocation?.label || '',
+      city: params.city || deliveryLocation?.city || '',
+      state: params.state || deliveryLocation?.state || '',
+      pincode: params.pincode || deliveryLocation?.pincode || '',
+      formattedAddress:
+        params.addressLine ||
+        deliveryLocation?.formattedAddress ||
+        deliveryLocation?.addressLine ||
+        '',
+      latitude: params.lat ? Number(params.lat) : deliveryLocation?.latitude ?? null,
+      longitude: params.lng ? Number(params.lng) : deliveryLocation?.longitude ?? null,
+    };
+    return <ComingSoonCoverageView location={outOfCoverageLocation} />;
+  }
   const area = params.area || 'your area';
   const title =
     params.title ||
