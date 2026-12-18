@@ -1,20 +1,15 @@
 /**
- * Macra Food — Customer Login Screen (Creative Clean Nutrition Edition)
- * Optimized for both Mobile Viewports and Desktop/Laptop/Tablet Viewports (e.g. Nest Hub Max 1280x800).
- * Features:
- * - Chef-prepared gourmet protein bowl lifestyle photography (high-protein, fresh & clean)
- * - Distinct, creative Macra slogan ("CLEAN EATING. FROM OUR dedicated kitchen IN 24 MINS")
- * - Top navigation bar with Macra logo, cloud kitchen subtitle, and frosted Skip button
- * - Sleek pure-white bottom sheet pinned firmly to the FOOTER side (no middle gap)
- * - Phone input (+91), Continue CTA, Create Account link, and legal disclaimer
- * - Zero clipping or offscreen buttons: fully scrollable container for desktop viewports
+ * Macra Food — Customer Login Screen
+ * Top-anchored mobile-first login matching Macra's Neon Pink (#FF2B85), Snow (#FFFBFC),
+ * and Pastel Petal (#FFCAE4) colour palette, with label above field, clear validation,
+ * lower nutrition promo strip, and bottom-pinned security note.
  */
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
+  Text,
   StyleSheet,
-  Image,
   Pressable,
   TextInput,
   Platform,
@@ -27,27 +22,37 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import colors from '../theme/colors';
-import spacing from '../theme/spacing';
-import radius from '../theme/radius';
-import shadows from '../theme/shadows';
-import { AppText, AppIcon, PrimaryButton } from '../components';
+import typography from '../theme/typography';
+import {
+  AUTH_COLORS,
+  AuthBackdropCircles,
+  AuthHeader,
+  AuthChip,
+  AuthPrimaryButton,
+  AuthPromoStrip,
+  AuthSecurityNote,
+  BowlIllustration,
+  CloseXIcon,
+  AlertIcon,
+} from '../components/auth/AuthPrimitives';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 
-// Creative gourmet protein bowl photography for Macra clean nutrition
-const AUTH_HERO_IMAGE = require('../../assets/food-auth-gourmet.jpg');
 const PHONE_ACCESSORY_ID = 'macra-login-phone-accessory';
+const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef(null);
-  const { width } = useWindowDimensions();
-  const isMobileViewport = width <= 480;
+  const phoneInputRef = useRef(null);
+  const { width, height } = useWindowDimensions();
+  const isCompactPhone = width <= 480;
+  const isSmallPhone = width <= 375;
+  const isShortViewport = height <= 760;
 
   const [phone, setPhone] = useState('');
+  const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -60,10 +65,7 @@ export default function LoginScreen() {
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const onShow = () => {
-      setKeyboardVisible(true);
-      setTimeout(() => scrollRef.current?.scrollToEnd?.({ animated: true }), 80);
-    };
+    const onShow = () => setKeyboardVisible(true);
     const onHide = () => setKeyboardVisible(false);
     const subShow = Keyboard.addListener(showEvent, onShow);
     const subHide = Keyboard.addListener(hideEvent, onHide);
@@ -73,22 +75,23 @@ export default function LoginScreen() {
     };
   }, []);
 
+  const cleanedPhone = phone.trim().replace(/\D/g, '');
+  const isValidPhone = INDIAN_MOBILE_RE.test(cleanedPhone);
+
   const handleSendOtp = async () => {
     setError('');
-    const cleaned = phone.trim().replace(/\D/g, '');
-
-    if (cleaned.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    if (!isValidPhone) {
+      setError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await authRepository.requestOtp(cleaned);
+      const res = await authRepository.requestOtp(cleanedPhone);
       if (res.success) {
         router.push({
           pathname: '/otp',
-          params: { phone: cleaned, isNewUser: 'false' },
+          params: { phone: cleanedPhone, isNewUser: 'false' },
         });
       }
     } catch (err) {
@@ -99,7 +102,6 @@ export default function LoginScreen() {
   };
 
   const handleSkip = () => {
-    // Set active guest session (can browse menu, but prompts login for cart & profile)
     useCustomerStore.getState().setGuestSession();
     router.replace('/home');
   };
@@ -116,160 +118,76 @@ export default function LoginScreen() {
     }
   };
 
-  const isValidPhone = phone.trim().replace(/\D/g, '').length === 10;
-
-  const isCompactHero = keyboardVisible && isMobileViewport;
+  const hideLowerDecor = keyboardVisible && isCompactPhone && height < 760;
 
   return (
     <KeyboardAvoidingView
-      style={[
-        styles.root,
-        isMobileViewport && keyboardVisible && Platform.OS === 'ios' && { backgroundColor: '#FFFFFF' },
-      ]}
+      style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
-      <StatusBar style="light" translucent backgroundColor="transparent" />
+      <StatusBar style="dark" translucent={false} backgroundColor={AUTH_COLORS.pageBg} />
 
       <ScrollView
-        ref={scrollRef}
-        style={[
-          styles.rootScroll,
-          isMobileViewport && keyboardVisible && Platform.OS === 'ios' && { backgroundColor: '#FFFFFF' },
-        ]}
+        style={styles.rootScroll}
         contentContainerStyle={[
-          styles.rootScrollContent,
-          isMobileViewport ? styles.scrollContentMobile : styles.scrollContentDesktop,
+          styles.scrollContent,
+          !isCompactPhone && styles.scrollContentDesktop,
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <View
-          style={[
-            styles.contentFrame,
-            isMobileViewport
-              ? styles.contentFrameMobile
-              : styles.contentFrameDesktop,
-          ]}
-        >
-          {/* Full-Bleed Creative Gourmet Nutrition Photography Background */}
-          <Image
-            source={AUTH_HERO_IMAGE}
-            style={styles.heroBackgroundImage}
-            resizeMode="cover"
+        <View style={[styles.column, !isCompactPhone && styles.columnDesktop]}>
+          <AuthBackdropCircles />
+
+          <AuthHeader
+            onBack={handleBack}
+            onSkip={handleSkip}
+            topPadding={isCompactPhone ? Math.max(insets.top + 8, 16) : 20}
           />
-          {/* Subtle gradient vignette for contrast and slogan legibility */}
-          <View style={styles.heroOverlayGradient} />
 
-          {/* Upper Section: Top Bar + Creative Clean Nutrition Slogan */}
-          <View style={[styles.heroSection, isCompactHero && styles.heroSectionCompact]}>
-            {/* Top Bar: Back Action / Brand + Frosted Skip Pill */}
-            <View
-              style={[
-                styles.topBar,
-                isMobileViewport && { paddingTop: Math.max(insets.top + 8, Platform.OS === 'ios' ? 48 : 20) },
-              ]}
-            >
-              <Pressable
-                onPress={handleBack}
-                style={styles.backButton}
-                hitSlop={12}
-                accessibilityLabel="Go back"
-              >
-                <AppIcon name="arrow-left" size={18} color="#FFFFFF" />
-                <AppText variant="bodySmall" weight="bold" color="#FFFFFF" style={styles.backText}>
-                  Back
-                </AppText>
-              </Pressable>
+          {/* Top-Anchored Headline & Subtext */}
+          <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall]}>
+            <AuthChip label="Fresh · High-protein · Cloud kitchens" style={{ marginBottom: 12 }} />
 
-              <View style={styles.brandRow}>
-                <Image
-                  source={require('../../assets/macra-app-icon.png')}
-                  style={{ width: 26, height: 26, borderRadius: 6, marginRight: 8 }}
-                  resizeMode="contain"
-                />
-                <View style={styles.brandLogoWrap}>
-                  <AppText variant="title1" weight="heavy" color="#FFFFFF" style={styles.brandName}>
-                    macra
-                  </AppText>
-                  <View style={styles.brandSparkleWrap}>
-                    <AppIcon name="sparkles" size={13} color="#FFE500" />
-                  </View>
-                </View>
-                {/* No room for the tagline next to Back and Skip on small phones */}
-                {width >= 375 ? (
-                  <View style={styles.brandSubWrap}>
-                    <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
-                      dedicated clean
-                    </AppText>
-                    <AppText variant="tiny" weight="heavy" color="#FFE500" style={styles.brandSubLine}>
-                      cloud kitchens
-                    </AppText>
-                  </View>
-                ) : null}
-              </View>
+            <Text style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+              Log in with your{'\n'}
+              <Text style={styles.headlineAccent}>mobile number</Text>
+            </Text>
 
-              <Pressable
-                onPress={handleSkip}
-                style={({ pressed }) => [
-                  styles.skipPill,
-                  pressed && { opacity: 0.7, transform: [{ scale: 0.95 }] },
-                ]}
-                hitSlop={12}
-                accessibilityLabel="Skip to home menu"
-              >
-                <AppText variant="caption" weight="bold" color="#FFFFFF">
-                  Skip
-                </AppText>
-              </Pressable>
-            </View>
-
-            {/* Center Creative Clean Nutrition Slogan (collapses cleanly while typing) */}
-            {!isCompactHero && (
-              <View style={styles.sloganContainer}>
-                <AppText variant="hero" weight="heavy" color="#FFE500" style={styles.sloganMain}>
-                  CLEAN EATING.{'\n'}FROM OUR
-                </AppText>
-                <AppText variant="title1" weight="medium" color="#FFE500" style={styles.sloganScript}>
-                  dedicated kitchen
-                </AppText>
-                <View style={styles.etaPill}>
-                  <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.etaPillText}>
-                    IN 24 MINS
-                  </AppText>
-                </View>
-              </View>
-            )}
+            <Text style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
+              We'll send a quick 4-digit code by SMS to get you started.
+            </Text>
           </View>
 
-          {/* Bottom Sheet Card: Anchored Firmly to the Footer Side */}
-          <View
-            style={[
-              styles.bottomSheetCard,
-              isMobileViewport && {
-                paddingBottom: keyboardVisible ? 18 : Math.max(insets.bottom + 16, 28),
-              },
-            ]}
-          >
-            <AppText variant="title1" weight="bold" color="#111827" style={styles.sheetTitle}>
-              Log in with your number
-            </AppText>
+          {/* Form Card */}
+          <View style={[styles.formCard, isSmallPhone && styles.formCardSmall]}>
+            <Text style={styles.fieldLabel}>Mobile number</Text>
 
-            {/* Phone Input Box (+91 - [number]) */}
-            <View style={styles.inputContainer}>
-              <AppText variant="body" weight="bold" color="#111827" style={styles.prefixText}>
-                +91 -
-              </AppText>
+            <Pressable
+              onPress={() => phoneInputRef.current?.focus?.()}
+              style={[
+                styles.inputRow,
+                isSmallPhone && styles.inputRowSmall,
+                focused && styles.inputRowFocused,
+                Boolean(error) && styles.inputRowError,
+              ]}
+            >
+              <View style={styles.countryBtn}>
+                <Text style={styles.countryText}>+91</Text>
+              </View>
+
               <TextInput
-                style={styles.textInput}
+                ref={phoneInputRef}
+                style={[styles.phoneInput, isSmallPhone && styles.phoneInputSmall]}
                 value={phone}
                 onChangeText={(text) => {
                   setPhone(text.replace(/\D/g, '').slice(0, 10));
                   if (error) setError('');
                 }}
-                placeholder="10-digit mobile number"
-                placeholderTextColor="#9CA3AF"
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
                 keyboardType="phone-pad"
                 textContentType="telephoneNumber"
                 autoComplete="tel"
@@ -279,73 +197,100 @@ export default function LoginScreen() {
                 }}
                 maxLength={10}
                 autoFocus={Platform.OS === 'web'}
+                nativeID="macra-phone-input"
                 inputAccessoryViewID={Platform.OS === 'ios' ? PHONE_ACCESSORY_ID : undefined}
                 underlineColorAndroid="transparent"
+                accessibilityLabel="Mobile number"
               />
+
               {phone.length > 0 && (
-                <Pressable onPress={() => setPhone('')} hitSlop={8} style={styles.clearBtn}>
-                  <AppIcon name="close" size={13} color="#6B7280" />
+                <Pressable
+                  onPress={() => {
+                    setPhone('');
+                    setError('');
+                  }}
+                  style={styles.clearTouchTarget}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear mobile number"
+                >
+                  <View style={styles.clearCircle}>
+                    <CloseXIcon size={11} color="#FFFFFF" />
+                  </View>
                 </Pressable>
+              )}
+            </Pressable>
+
+            {/* Helper / Error Row */}
+            <View style={styles.helperRow}>
+              {error ? (
+                <>
+                  <AlertIcon size={14} color={AUTH_COLORS.error} />
+                  <Text style={styles.errorHelperText}>{error}</Text>
+                </>
+              ) : (
+                <Text style={styles.mutedHelperText}>
+                  Enter your 10-digit Indian mobile number
+                </Text>
               )}
             </View>
 
-            {error ? (
-              <AppText variant="caption" color={colors.warmCoral} style={styles.helperText}>
-                {error}
-              </AppText>
-            ) : (
-              <AppText variant="caption" color="#6B7280" style={styles.helperText}>
-                We'll send a verification code here
-              </AppText>
-            )}
-
-            {/* Full-Width Pill Continue Button */}
-            <PrimaryButton
+            <AuthPrimaryButton
               title={loading ? 'Sending code...' : 'Continue'}
               onPress={handleSendOtp}
               disabled={!isValidPhone}
               loading={loading}
-              style={styles.continueBtn}
+              compact={isSmallPhone || isShortViewport}
+              style={{ marginBottom: 14 }}
             />
 
-            {/* Create Account Action Link */}
             <View style={styles.registerRow}>
-              <AppText variant="caption" color="#6B7280">
-                New to Macra Food?{' '}
-              </AppText>
-              <Pressable onPress={() => router.push('/register')} hitSlop={8}>
-                <AppText variant="caption" weight="bold" color={colors.primary}>
-                  Create an account
-                </AppText>
+              <Text style={styles.registerLead}>New to Macra Food? </Text>
+              <Pressable
+                onPress={() => router.push('/register')}
+                hitSlop={10}
+                accessibilityRole="link"
+              >
+                <Text style={styles.registerLink}>Create an account</Text>
               </Pressable>
             </View>
 
-            {/* Legal Disclaimer */}
-            <View style={styles.legalRow}>
-              <AppText variant="tiny" color="#9CA3AF" align="center">
-                By clicking "Continue"{' '}
-                <AppText
-                  variant="tiny"
-                  weight="bold"
-                  color="#4B5563"
-                  style={styles.legalLink}
-                  onPress={() => router.push('/privacy')}
-                >
-                  Terms & Conditions
-                </AppText>{' '}
-                apply.
-              </AppText>
-            </View>
+            <Text style={styles.termsText}>
+              By continuing, you agree to our{' '}
+              <Text style={styles.termsLink} onPress={() => router.push('/terms')}>
+                Terms
+              </Text>{' '}
+              and{' '}
+              <Text style={styles.termsLink} onPress={() => router.push('/privacy')}>
+                Privacy Policy
+              </Text>
+              .
+            </Text>
           </View>
+
+          {/* Lower Nutrition Promo Strip */}
+          {!hideLowerDecor && (
+            <AuthPromoStrip
+              badge={<BowlIllustration />}
+              compact={isSmallPhone || isShortViewport}
+              title="Clean nutrition, crafted fresh"
+              description="Chef-prepared, macro-balanced bowls delivered hot from Macra cloud kitchens."
+            />
+          )}
+
+          {/* Pinned Bottom Security Note */}
+          <AuthSecurityNote
+            text="Secure login. Your number is never shared."
+            bottomPadding={Math.max(insets.bottom + 12, 20)}
+          />
         </View>
       </ScrollView>
 
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={PHONE_ACCESSORY_ID}>
           <View style={styles.keyboardAccessoryBar}>
-            <AppText variant="caption" color="#6B7280">
+            <Text style={styles.accessoryHint}>
               {isValidPhone ? '10 digits entered' : '+91 · Enter 10-digit mobile number'}
-            </AppText>
+            </Text>
             <Pressable
               onPress={() => Keyboard.dismiss()}
               hitSlop={10}
@@ -353,9 +298,7 @@ export default function LoginScreen() {
               accessibilityRole="button"
               accessibilityLabel="Done entering phone number"
             >
-              <AppText variant="bodySmall" weight="bold" color={colors.primary}>
-                Done
-              </AppText>
+              <Text style={styles.accessoryDoneText}>Done</Text>
             </Pressable>
           </View>
         </InputAccessoryView>
@@ -364,263 +307,236 @@ export default function LoginScreen() {
   );
 }
 
+const FONT_HEAD = typography.headingFontFamily;
+const FONT_BODY = typography.bodyFontFamily;
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0B132B',
+    backgroundColor: AUTH_COLORS.pageBg,
   },
   rootScroll: {
     flex: 1,
-    backgroundColor: '#0B132B',
+    backgroundColor: AUTH_COLORS.pageBg,
   },
-  rootScrollContent: {
-    flexGrow: 1,
-  },
-  scrollContentMobile: {
-    paddingVertical: 0,
-    minHeight: '100%',
+  scrollContent: {
     flexGrow: 1,
   },
   scrollContentDesktop: {
-    paddingVertical: 24,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
     alignItems: 'center',
-    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
   },
-  contentFrame: {
+  column: {
+    flex: 1,
     width: '100%',
-    backgroundColor: '#0B132B',
-    overflow: 'hidden',
+    maxWidth: 430,
+    alignSelf: 'center',
+    backgroundColor: AUTH_COLORS.pageBg,
     position: 'relative',
-    justifyContent: 'space-between',
-    flexDirection: 'column',
+    overflow: 'hidden',
   },
-  contentFrameDesktop: {
-    maxWidth: 420,
-    width: '100%',
-    minHeight: 740,
+  columnDesktop: {
+    flex: 0,
+    width: 396,
+    minHeight: 700,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    ...shadows.elevated,
+    borderColor: AUTH_COLORS.border,
+    shadowColor: '#780A3C',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.16,
+    shadowRadius: 36,
+    elevation: 8,
   },
-  contentFrameMobile: {
-    maxWidth: '100%',
-    width: '100%',
-    flex: 1,
-    minHeight: '100%',
-    borderRadius: 0,
+  heroTextBlock: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    zIndex: 5,
   },
-  heroBackgroundImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-  },
-  heroOverlayGradient: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.32)',
-  },
-  heroSection: {
-    flex: 1,
-    minHeight: 300,
-    width: '100%',
-    position: 'relative',
-    justifyContent: 'flex-start',
-    zIndex: 1,
-  },
-  heroSectionCompact: {
-    flex: 0,
-    minHeight: 0,
-    paddingBottom: 16,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 52 : 24,
-    paddingHorizontal: spacing.md,
-    zIndex: 10,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  backText: {
-    marginLeft: 6,
-    lineHeight: 18,
-    includeFontPadding: false,
-    letterSpacing: 0.3,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
-    minWidth: 0,
-    marginHorizontal: 8,
-  },
-  brandLogoWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  brandName: {
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.5,
-    textShadowColor: 'rgba(0, 0, 0, 0.65)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  brandSparkleWrap: {
-    marginLeft: 3,
-    marginBottom: 4,
-  },
-  brandSubWrap: {
-    justifyContent: 'center',
-    marginLeft: 4,
-  },
-  brandSubLine: {
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.2,
-    textShadowColor: 'rgba(0, 0, 0, 0.65)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  skipPill: {
-    flexShrink: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-  },
-  sloganContainer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
-  sloganMain: {
-    fontSize: 26,
-    lineHeight: 30,
-    letterSpacing: -0.5,
-    marginBottom: 4,
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 8,
-  },
-  sloganScript: {
-    fontSize: 34,
-    lineHeight: 38,
-    fontStyle: 'italic',
-    marginTop: -3,
-    marginBottom: spacing.xs,
-    fontFamily: Platform.select({
-      web: "'Caveat', 'Playfair Display', 'Brush Script MT', 'Dancing Script', cursive",
-      default: undefined,
-    }),
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 8,
-  },
-  etaPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#059669',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  etaPillText: {
-    fontSize: 13,
-    letterSpacing: 0.5,
-  },
-  bottomSheetCard: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    width: '100%',
-    paddingHorizontal: spacing.lg,
-    paddingTop: 24,
-    paddingBottom: Platform.OS === 'ios' ? 44 : 28,
-    zIndex: 20,
-    ...shadows.elevated,
-  },
-  sheetTitle: {
-    marginBottom: spacing.md,
-    fontSize: 21,
-    lineHeight: 26,
-  },
-  inputContainer: {
-    height: 54,
-    backgroundColor: '#F5F6F8',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    flexDirection: 'row',
-    alignItems: 'center',
+  heroTextBlockSmall: {
     paddingHorizontal: 16,
+    paddingTop: 4,
   },
-  prefixText: {
-    fontSize: 16,
-    marginRight: 6,
+  headline: {
+    fontSize: 31,
+    lineHeight: 36,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    color: AUTH_COLORS.ink,
+    fontFamily: FONT_HEAD,
+    marginBottom: 8,
   },
-  textInput: {
+  headlineSmall: {
+    fontSize: 27,
+    lineHeight: 32,
+  },
+  headlineAccent: {
+    color: AUTH_COLORS.primary,
+  },
+  subtext: {
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: AUTH_COLORS.body,
+    fontFamily: FONT_BODY,
+    maxWidth: 310,
+  },
+  subtextSmall: {
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  formCard: {
+    marginHorizontal: 16,
+    marginTop: 18,
+    backgroundColor: AUTH_COLORS.cardBg,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: AUTH_COLORS.border,
+    padding: 18,
+    shadowColor: '#780A3C',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.14,
+    shadowRadius: 32,
+    elevation: 5,
+    zIndex: 5,
+  },
+  formCardSmall: {
+    marginHorizontal: 14,
+    marginTop: 14,
+    padding: 16,
+    borderRadius: 22,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: AUTH_COLORS.label,
+    fontFamily: FONT_HEAD,
+    marginBottom: 8,
+  },
+  inputRow: {
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: AUTH_COLORS.border,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  inputRowSmall: {
+    height: 52,
+    borderRadius: 14,
+  },
+  inputRowFocused: {
+    borderWidth: 2,
+    borderColor: AUTH_COLORS.primary,
+    shadowColor: AUTH_COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+  },
+  inputRowError: {
+    borderWidth: 2,
+    borderColor: AUTH_COLORS.error,
+  },
+  countryBtn: {
+    flexShrink: 0,
+    height: '100%',
+    paddingHorizontal: 15,
+    backgroundColor: AUTH_COLORS.blushInput,
+    borderRightWidth: 1.5,
+    borderRightColor: AUTH_COLORS.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countryText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: AUTH_COLORS.primary,
+    fontFamily: FONT_HEAD,
+  },
+  phoneInput: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-    padding: 0,
-    margin: 0,
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+    minWidth: 0,
+    height: '100%',
+    paddingHorizontal: 14,
+    fontSize: 19,
+    fontWeight: '700',
+    color: AUTH_COLORS.ink,
+    fontFamily: FONT_HEAD,
+    letterSpacing: 0.3,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', width: 0, flexBasis: 0 } : {}),
   },
-  clearBtn: {
+  phoneInputSmall: {
+    fontSize: 17,
+    paddingHorizontal: 12,
+  },
+  clearTouchTarget: {
+    flexShrink: 0,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  clearCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#C5B8BF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 6,
   },
-  helperText: {
+  helperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 8,
-    marginBottom: spacing.md + 2,
-    fontSize: 13,
+    marginBottom: 14,
+    minHeight: 18,
   },
-  continueBtn: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primary,
-    marginBottom: spacing.md,
+  mutedHelperText: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    color: AUTH_COLORS.muted,
+    fontFamily: FONT_BODY,
+  },
+  errorHelperText: {
+    marginLeft: 6,
+    fontSize: 13,
+    fontWeight: '600',
+    color: AUTH_COLORS.error,
+    fontFamily: FONT_BODY,
+    flexShrink: 1,
   },
   registerRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    justifyContent: 'center',
+    marginBottom: 10,
   },
-  legalRow: {
-    marginTop: 2,
-    paddingHorizontal: spacing.xs,
+  registerLead: {
+    fontSize: 13.5,
+    color: AUTH_COLORS.body,
+    fontFamily: FONT_BODY,
   },
-  legalLink: {
+  registerLink: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: AUTH_COLORS.primary,
+    fontFamily: FONT_HEAD,
+  },
+  termsText: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: AUTH_COLORS.muted,
+    textAlign: 'center',
+    fontFamily: FONT_BODY,
+  },
+  termsLink: {
+    fontWeight: '700',
+    color: AUTH_COLORS.label,
     textDecorationLine: 'underline',
   },
   keyboardAccessoryBar: {
@@ -629,14 +545,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: AUTH_COLORS.border,
     paddingHorizontal: 16,
     height: 44,
+  },
+  accessoryHint: {
+    fontSize: 12,
+    color: AUTH_COLORS.body,
   },
   keyboardDoneBtn: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: '#FFF1F7',
+    backgroundColor: AUTH_COLORS.blushSoft,
+  },
+  accessoryDoneText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: AUTH_COLORS.primary,
   },
 });
