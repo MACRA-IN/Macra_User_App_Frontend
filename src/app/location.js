@@ -37,6 +37,7 @@ import addressRepository from '../repositories/addressRepository';
 export default function SelectLocationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const returnTo = typeof params.returnTo === 'string' && params.returnTo.startsWith('/') ? params.returnTo : '/home';
 
   const {
     deviceLocation,
@@ -185,6 +186,7 @@ export default function SelectLocationScreen() {
         area: place.area || place.name,
         secondary: place.secondary,
         fromSearch: 'true',
+        ...(returnTo !== '/home' ? { returnTo } : {}),
       },
     });
   };
@@ -192,7 +194,13 @@ export default function SelectLocationScreen() {
   const showToastAndReturn = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
-      router.replace('/home');
+      if (returnTo !== '/home' && typeof router.dismissTo === 'function') {
+        try {
+          router.dismissTo(returnTo);
+          return;
+        } catch (_) {}
+      }
+      router.replace(returnTo);
     }, 400);
   };
 
