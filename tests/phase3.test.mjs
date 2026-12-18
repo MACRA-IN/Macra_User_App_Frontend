@@ -130,3 +130,27 @@ test('Out-of-coverage Coming Soon experience and support ticket limit removal ar
   assert.doesNotMatch(supportSrc, /min 15/);
   assert.doesNotMatch(supportRepoSrc, /length\s*<\s*15/);
 });
+
+test('Single-page basket review combines address check, items, coupon, and routes directly to payment', () => {
+  const cartSrc = fs.readFileSync(path.join(ROOT, 'src/app/cart.js'), 'utf8');
+  const checkoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/checkout.js'), 'utf8');
+  const checkoutAddrSrc = fs.readFileSync(path.join(ROOT, 'src/app/checkout-address.js'), 'utf8');
+
+  assert.match(cartSrc, /DELIVERING TO/);
+  assert.doesNotMatch(cartSrc, /FULFILLING MACRA KITCHEN/);
+  assert.match(cartSrc, /Continue to Payment/);
+  assert.match(cartSrc, /router\.push\('\/payment-select'\)/);
+  assert.match(cartSrc, /router\.push\('\/checkout-address'\)/);
+  assert.doesNotMatch(cartSrc, /router\.push\('\/checkout'\)/);
+  assert.match(cartSrc, /iconName="shopping-bag"/);
+  assert.match(checkoutSrc, /Redirect href="\/cart"/);
+  assert.match(checkoutAddrSrc, /returnTo:\s*'\/cart'/);
+});
+
+test('Search removes Trending Searches and renders Recent Searches with Clear option', () => {
+  const searchSrc = fs.readFileSync(path.join(ROOT, 'src/app/search.js'), 'utf8');
+  assert.doesNotMatch(searchSrc, /Trending Searches/);
+  assert.doesNotMatch(searchSrc, /QUICK_SEARCH_TAGS/);
+  assert.match(searchSrc, /Recent Searches/);
+  assert.match(searchSrc, /Clear recent searches/);
+});

@@ -138,7 +138,7 @@ export default function CheckoutAddressScreen() {
 
         {/* Add New Address Button */}
         <Pressable
-          onPress={() => router.push({ pathname: '/address-edit', params: { returnTo: '/checkout' } })}
+          onPress={() => router.push({ pathname: '/address-edit', params: { returnTo: '/cart' } })}
           style={styles.addNewBtn}
         >
           <AppText variant="body" color={colors.forestGreen} style={styles.plusIcon}>
@@ -146,6 +146,15 @@ export default function CheckoutAddressScreen() {
           </AppText>
           <AppText variant="caption" weight="bold" color={colors.forestGreen}>
             Add New Delivery Address
+          </AppText>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push({ pathname: '/location', params: { returnTo: '/cart' } })}
+          style={styles.searchAreaLink}
+        >
+          <AppIcon name="map-pin" size={14} color={colors.primary} />
+          <AppText variant="caption" weight="bold" color={colors.primary} style={{ marginLeft: 6 }}>
+            Use GPS or Search Another Area
           </AppText>
         </Pressable>
       </View>
@@ -262,6 +271,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.forestGreen,
+    marginTop: spacing.xs,
+  },
+  searchAreaLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm + 2,
     marginTop: spacing.xs,
   },
   plusIcon: {

@@ -243,9 +243,9 @@ const ICON_PATHS = {
   ),
   utensils: (
     <>
-      <path d="M18 2v20M2 2v20M2 8h4a2 2 0 0 0 2-2V2H2v6zM18 8h4a2 2 0 0 0 2-2V2h-6v6z" />
-      <line x1="10" y1="2" x2="10" y2="22" />
-      <line x1="14" y1="2" x2="14" y2="22" />
+      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+      <path d="M7 2v20" />
+      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
     </>
   ),
   sparkles: (
