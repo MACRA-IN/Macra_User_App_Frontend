@@ -3,8 +3,9 @@
  * Live product discovery across meal names, ingredients, and tags within assigned kitchen's menu.
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -13,7 +14,6 @@ import {
   AppInput,
   AppIcon,
   ProductCard,
-  LoadingIndicator,
   EmptyState,
   StaggerItem,
 } from '../components';
@@ -23,14 +23,47 @@ import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
 
-const QUICK_SEARCH_TAGS = [
-  'High Protein',
-  'Keto Friendly',
-  'Chef Choice',
-  'Omega-3 Rich',
-  'Vegan',
-  'Sugar Free',
-];
+const RECENT_SEARCHES_KEY = 'macra_menu_recent_searches_v1';
+const MAX_RECENT_SEARCHES = 8;
+
+let inMemoryMenuRecentSearches = [];
+
+async function loadMenuRecentSearches() {
+  try {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          inMemoryMenuRecentSearches = parsed.slice(0, MAX_RECENT_SEARCHES);
+          return inMemoryMenuRecentSearches;
+        }
+      }
+    } else {
+      const raw = await AsyncStorage.getItem(RECENT_SEARCHES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          inMemoryMenuRecentSearches = parsed.slice(0, MAX_RECENT_SEARCHES);
+          return inMemoryMenuRecentSearches;
+        }
+      }
+    }
+  } catch (_) {}
+  return inMemoryMenuRecentSearches;
+}
+
+async function persistMenuRecentSearches(list) {
+  inMemoryMenuRecentSearches = list;
+  try {
+    const serialized = JSON.stringify(list);
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(RECENT_SEARCHES_KEY, serialized);
+    } else {
+      await AsyncStorage.setItem(RECENT_SEARCHES_KEY, serialized);
+    }
+  } catch (_) {}
+}
 
 const DIETARY_FILTERS = [
   { id: 'all', label: 'All Dishes' },
@@ -54,6 +87,7 @@ export default function SearchScreen() {
 
   const [query, setQuery] = useState(initialQuery);
   const [dietaryFilter, setDietaryFilter] = useState('all');
+  const [recentSearches, setRecentSearches] = useState(inMemoryMenuRecentSearches);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -63,12 +97,51 @@ export default function SearchScreen() {
   const cartSubtotal = getSubtotal();
 
   useEffect(() => {
+    loadMenuRecentSearches().then((items) => setRecentSearches(items));
+  }, []);
+
+  const saveRecentSearch = useCallback((rawTerm) => {
+    const clean = String(rawTerm || '').trim();
+    if (clean.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [
+        clean,
+        ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, MAX_RECENT_SEARCHES);
+      persistMenuRecentSearches(next);
+      return next;
+    });
+  }, []);
+
+  const handleRemoveRecentSearch = useCallback((term) => {
+    setRecentSearches((prev) => {
+      const next = prev.filter((item) => item.toLowerCase() !== String(term).toLowerCase());
+      persistMenuRecentSearches(next);
+      return next;
+    });
+  }, []);
+
+  const handleClearRecentSearches = useCallback(() => {
+    setRecentSearches([]);
+    persistMenuRecentSearches([]);
+  }, []);
+
+  useEffect(() => {
     const delay = query.trim() === '' ? 0 : 300;
     const timer = setTimeout(() => {
       performSearch(query, isVegOnly ? 'veg' : dietaryFilter);
     }, delay);
     return () => clearTimeout(timer);
   }, [query, dietaryFilter, isVegOnly, activeKitchenId]);
+
+  useEffect(() => {
+    const clean = query.trim();
+    if (clean.length < 2) return undefined;
+    const saveTimer = setTimeout(() => {
+      saveRecentSearch(clean);
+    }, 900);
+    return () => clearTimeout(saveTimer);
+  }, [query, saveRecentSearch]);
 
   const performSearch = async (searchText, filter) => {
     try {
@@ -91,6 +164,7 @@ export default function SearchScreen() {
   };
 
   const handleProductPress = (product) => {
+    saveRecentSearch(query);
     router.push({
       pathname: '/product-details',
       params: { id: product.id },
@@ -98,6 +172,7 @@ export default function SearchScreen() {
   };
 
   const handleAddToCart = (product) => {
+    saveRecentSearch(query);
     if (product.isCustomizable) {
       router.push({
         pathname: '/product-customization',
@@ -127,8 +202,10 @@ export default function SearchScreen() {
             <AppInput
               value={query}
               onChangeText={setQuery}
+              onSubmitEditing={() => saveRecentSearch(query)}
+              returnKeyType="search"
               placeholder="Search dishes, ingredients (e.g. Quinoa, Salmon)..."
-              containerStyle={styles.inputContainer}
+              style={styles.inputContainer}
               leftIcon={<AppIcon name="search" size={16} color={colors.textMuted} />}
               rightIcon={
                 query.length > 0 ? (
@@ -225,23 +302,45 @@ export default function SearchScreen() {
         )}
       </View>
 
-      {/* Quick Discovery Tags (shown when query is short) */}
-      {query.length === 0 && (
+      {/* Recent Searches (shown when query is empty) */}
+      {query.trim().length === 0 && recentSearches.length > 0 && (
         <View style={styles.quickTagsSection}>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.quickTagTitle}>
-            Trending Searches
-          </AppText>
+          <View style={styles.recentHeaderRow}>
+            <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+              Recent Searches
+            </AppText>
+            <Pressable
+              onPress={handleClearRecentSearches}
+              hitSlop={8}
+              accessibilityLabel="Clear recent searches"
+            >
+              <AppText variant="tiny" weight="bold" color={colors.primary}>
+                Clear
+              </AppText>
+            </Pressable>
+          </View>
           <View style={styles.tagChipsWrap}>
-            {QUICK_SEARCH_TAGS.map((tag) => (
-              <Pressable
-                key={tag}
-                onPress={() => setQuery(tag)}
-                style={styles.tagChip}
-              >
-                <AppText variant="tiny" weight="semibold" color={colors.primary}>
-                  {tag}
-                </AppText>
-              </Pressable>
+            {recentSearches.map((term) => (
+              <View key={term} style={styles.recentChip}>
+                <Pressable
+                  onPress={() => setQuery(term)}
+                  style={styles.recentChipMain}
+                  hitSlop={4}
+                >
+                  <AppIcon name="clock" size={12} color={colors.primary} style={{ marginRight: 5 }} />
+                  <AppText variant="tiny" weight="semibold" color={colors.primary}>
+                    {term}
+                  </AppText>
+                </Pressable>
+                <Pressable
+                  onPress={() => handleRemoveRecentSearch(term)}
+                  style={styles.recentChipRemove}
+                  hitSlop={6}
+                  accessibilityLabel={`Remove ${term} from recent searches`}
+                >
+                  <AppIcon name="close" size={11} color={colors.textSecondary} />
+                </Pressable>
+              </View>
             ))}
           </View>
         </View>
@@ -418,23 +517,37 @@ const styles = StyleSheet.create({
     borderColor: colors.forestGreen,
   },
   quickTagsSection: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
-  quickTagTitle: {
-    marginBottom: spacing.xs,
+  recentHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs + 2,
   },
   tagChipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
   },
-  tagChip: {
+  recentChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.sageGreenLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.sageGreenMedium,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xs + 2,
+    paddingVertical: spacing.xs,
+  },
+  recentChipMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  recentChipRemove: {
+    marginLeft: 6,
+    padding: 2,
   },
   kitchenContextBar: {
     paddingVertical: spacing.xs,
