@@ -1,11 +1,12 @@
 /**
- * Macra Food — Cart / Basket Screen (Screen 1)
- * Complete basket review with itemized customizations, quantity adjustments,
- * edit customization shortcut, coupon application, nutrition aggregates, and transparent billing.
+ * Macra Food — Unified Basket & Order Review Screen (Step 1 of 2)
+ * Combines delivery address confirmation/change, fulfilling kitchen info,
+ * editable basket items & customizations, coupons, nutritional summary,
+ * and billing estimate before routing straight to Payment Gateway (/payment-select).
  */
 
-import React from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Image } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, StyleSheet, Pressable, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -18,24 +19,27 @@ import {
 } from '../components';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
+import useLocationStore from '../store/useLocationStore';
+import { calculateHaversineDistanceKm } from '../services/location/placesSearchService';
+import kitchenRepository from '../repositories/kitchenRepository';
+import networkService from '../services/network/networkService';
 
-export default function CartScreen() {
+const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
+
+export default function CartReviewScreen() {
   const router = useRouter();
   const { customer, isAuthenticated, assignedKitchen, selectedLocation, selectedAddress } = useCustomerStore();
-  const [showAuthSheet, setShowAuthSheet] = React.useState(false);
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
+  const deviceLocation = useLocationStore((state) => state.deviceLocation);
 
-  const handleProceedToCheckout = () => {
-    if (isAuthenticated && !customer?.isGuest) {
-      router.push('/checkout');
-    } else {
-      setShowAuthSheet(true);
-    }
-  };
+  const [showAuthSheet, setShowAuthSheet] = useState(false);
+  const [revalidating, setRevalidating] = useState(false);
+  const [validationError, setValidationError] = useState(null);
+
   const {
     items,
     incrementItem,
     decrementItem,
-    removeItem,
     clearCart,
     appliedCoupon,
     removeCoupon,
@@ -46,6 +50,7 @@ export default function CartScreen() {
     getPackagingFee,
     getGrandTotal,
     getNutritionalSummary,
+    cartKitchenId,
   } = useCartStore();
 
   const subtotal = getSubtotal();
@@ -55,6 +60,117 @@ export default function CartScreen() {
   const packagingFee = getPackagingFee();
   const grandTotal = getGrandTotal();
   const nutrition = getNutritionalSummary();
+  const totalItemCount = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  const formattedAddress =
+    deliveryLocation?.formattedAddress ||
+    deliveryLocation?.addressLine ||
+    selectedAddress?.formattedAddress ||
+    selectedAddress?.addressLine ||
+    selectedLocation?.addressLine ||
+    '';
+
+  const realName = (n) => {
+    const v = String(n || '').trim();
+    return ['member', 'customer', 'macra customer'].includes(v.toLowerCase()) ? '' : v;
+  };
+  const receiverName =
+    realName(deliveryLocation?.receiverName) ||
+    realName(selectedAddress?.receiverName) ||
+    realName(customer?.name) ||
+    '';
+
+  const receiverPhone = String(
+    deliveryLocation?.receiverPhone || selectedAddress?.receiverPhone || customer?.phone || ''
+  )
+    .replace(/\D/g, '')
+    .slice(-10);
+
+  const distanceDiffKm = useMemo(() => {
+    if (deliveryLocation?.latitude && deviceLocation?.latitude) {
+      return calculateHaversineDistanceKm(
+        deviceLocation.latitude,
+        deviceLocation.longitude,
+        deliveryLocation.latitude,
+        deliveryLocation.longitude
+      );
+    }
+    return null;
+  }, [
+    deliveryLocation?.latitude,
+    deliveryLocation?.longitude,
+    deviceLocation?.latitude,
+    deviceLocation?.longitude,
+  ]);
+
+  const isFarAway = distanceDiffKm != null && distanceDiffKm > 5;
+  const addressId = selectedAddress?.addressId || selectedAddress?.id;
+  const hasSavedAddress = isBackendAddressId(addressId);
+
+  const executePaymentRevalidation = async () => {
+    try {
+      setRevalidating(true);
+      setValidationError(null);
+
+      // A saved delivery address is required to place an order.
+      if (!hasSavedAddress) {
+        setValidationError('Please choose or add a saved delivery address to continue.');
+        router.push('/checkout-address');
+        return;
+      }
+
+      // Revalidate serviceability for the selected delivery address.
+      const serviceRes = await kitchenRepository.evaluateKitchenServiceability({
+        latitude: selectedAddress?.latitude ?? deliveryLocation?.latitude,
+        longitude: selectedAddress?.longitude ?? deliveryLocation?.longitude,
+        area: selectedAddress?.area ?? deliveryLocation?.area,
+      });
+
+      if (!serviceRes.isServiceable) {
+        setValidationError(serviceRes.message || 'Kitchen hub is currently unavailable for this address.');
+        return;
+      }
+
+      if (cartKitchenId && serviceRes.kitchen?.id !== cartKitchenId) {
+        setValidationError(
+          'Your basket originated from a different Macra kitchen hub. Please update your basket or delivery address.'
+        );
+        return;
+      }
+
+      if (serviceRes.kitchen) {
+        useCustomerStore.getState().setAssignedKitchen(serviceRes.kitchen);
+      }
+
+      // Proceed directly to Payment Gateway (Step 2 of 2)
+      router.push('/payment-select');
+    } catch (_) {
+      setValidationError('Unable to revalidate kitchen dispatch. Please try again.');
+    } finally {
+      setRevalidating(false);
+    }
+  };
+
+  const handleProceedToPayment = async () => {
+    if (!networkService.isConnected) {
+      Alert.alert('Offline Mode', 'Please connect to the internet to place your order.', [{ text: 'OK' }]);
+      return;
+    }
+    if (!isAuthenticated || customer?.isGuest) {
+      setShowAuthSheet(true);
+      return;
+    }
+    await executePaymentRevalidation();
+  };
+
+  const handleChangeAddress = () => {
+    setValidationError(null);
+    if (!isAuthenticated || customer?.isGuest) {
+      router.push({ pathname: '/location', params: { returnTo: '/cart' } });
+      return;
+    }
+    router.push('/checkout-address');
+  };
 
   if (items.length === 0) {
     return (
@@ -64,15 +180,16 @@ export default function CartScreen() {
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
           <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
-            Your Basket
+            Review Order
           </AppText>
         </View>
 
         <EmptyState
+          iconName="shopping-bag"
           title="Your Basket is Empty"
-          description="Explore Macra's chef-crafted protein bowls, keto salads, and clean smoothies."
-          actionLabel="Browse Menu"
-          onAction={() => router.replace('/home')}
+          message="Explore Macra's chef-crafted protein bowls, keto salads, and clean smoothies."
+          actionTitle="Browse Menu"
+          onActionPress={() => router.replace('/home')}
         />
       </ScreenContainer>
     );
@@ -90,10 +207,13 @@ export default function CartScreen() {
           </Pressable>
           <View style={styles.headerTitles}>
             <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
-              Your Basket
+              Review Order
             </AppText>
             <AppText variant="caption" color={colors.textSecondary}>
-              {items.reduce((sum, i) => sum + i.quantity, 0)} item(s) from {assignedKitchen?.hubName || assignedKitchen?.name || 'your Macra kitchen'}
+              Step 1 of 2 • {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
+              {assignedKitchen?.estimatedDeliveryMinutes != null
+                ? ` • ~${assignedKitchen.estimatedDeliveryMinutes} mins`
+                : ''}
             </AppText>
           </View>
           <Pressable onPress={clearCart} hitSlop={8}>
@@ -107,7 +227,7 @@ export default function CartScreen() {
         <View style={styles.footerBar}>
           <View style={styles.footerPriceCol}>
             <AppText variant="tiny" weight="bold" color={colors.muted} style={styles.footerLabel}>
-              ESTIMATED TOTAL
+              TOTAL PAYABLE
             </AppText>
             <AppText variant="title1" weight="heavy" color={colors.forest} style={styles.footerAmount}>
               ₹{grandTotal}
@@ -115,9 +235,10 @@ export default function CartScreen() {
           </View>
 
           <PrimaryButton
-            title="Continue to checkout"
+            title={!isAuthenticated || customer?.isGuest ? 'Log In to Continue' : 'Continue to Payment'}
             icon={<AppIcon name="arrow-right" size={16} color="#FFFFFF" />}
-            onPress={handleProceedToCheckout}
+            onPress={handleProceedToPayment}
+            loading={revalidating}
             style={styles.checkoutBtn}
           />
         </View>
@@ -128,30 +249,114 @@ export default function CartScreen() {
         onClose={() => setShowAuthSheet(false)}
         onSuccess={() => {
           setShowAuthSheet(false);
-          router.push('/checkout');
+          executePaymentRevalidation();
         }}
       />
-      {/* Auto-Assigned Kitchen Status Pill */}
-      <View style={styles.kitchenBar}>
-        <View style={styles.kitchenDot} />
-        <View style={styles.kitchenTextCol}>
-          <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Macra kitchen'}
-          </AppText>
-          <AppText variant="tiny" color={colors.textSecondary}>
-            {assignedKitchen?.estimatedDeliveryMinutes != null
-              ? `Cooked fresh to order • ~${assignedKitchen.estimatedDeliveryMinutes} mins delivery`
-              : 'Cooked fresh to order'}
+
+      {/* Revalidation Error Banner */}
+      {validationError && (
+        <View style={styles.errorBanner}>
+          <AppIcon name="alert" size={14} color={colors.error} />
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6, flex: 1 }}>
+            {validationError}
           </AppText>
         </View>
-        <View style={styles.onlineOnlyTag}>
-          <AppText variant="tiny" weight="bold" color={colors.coral}>
-            ONLINE ONLY
-          </AppText>
+      )}
+
+      {/* Guest Notice Banner */}
+      {(!isAuthenticated || customer?.isGuest) && (
+        <Pressable
+          onPress={() => setShowAuthSheet(true)}
+          style={styles.guestNoticeCard}
+          accessibilityLabel="Log in or create account to complete order"
+        >
+          <View style={styles.guestNoticeRow}>
+            <AppIcon name="user" size={16} color={colors.accent} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <AppText variant="caption" weight="bold" color={colors.primary}>
+                  Log In to Complete Order
+                </AppText>
+                <AppText variant="tiny" weight="bold" color={colors.accent}>
+                  Log In / Sign Up →
+                </AppText>
+              </View>
+              <AppText variant="tiny" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                Log in or create an account with your mobile number to verify delivery and track live order status.
+              </AppText>
+            </View>
+          </View>
+        </Pressable>
+      )}
+
+      {/* Confirmed Delivery Destination */}
+      <View style={styles.reviewCard}>
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.badgeRow}>
+            <AppIcon name="map-pin" size={13} color={colors.accent} />
+            <AppText variant="caption" weight="heavy" color={colors.primary} style={styles.badgeText}>
+              DELIVERING TO
+            </AppText>
+          </View>
+          <Pressable onPress={handleChangeAddress} hitSlop={8}>
+            <AppText variant="caption" weight="bold" color={colors.accent}>
+              {formattedAddress ? 'Change' : 'Select'}
+            </AppText>
+          </Pressable>
         </View>
+
+        {formattedAddress ? (
+          <>
+            <AppText variant="body" weight="bold" color={colors.primary}>
+              {deliveryLocation?.label || selectedAddress?.label || 'Home'}
+              {deliveryLocation?.area || selectedAddress?.area
+                ? ` • ${deliveryLocation?.area || selectedAddress?.area}`
+                : ''}
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={styles.addressLine}>
+              {formattedAddress}
+            </AppText>
+
+            {(receiverName || receiverPhone) && (
+              <View style={styles.receiverLine}>
+                <AppIcon name="user" size={12} color={colors.textSecondary} />
+                <AppText variant="caption" weight="medium" color={colors.textPrimary} style={{ marginLeft: 6 }}>
+                  Receiver:{' '}
+                  {receiverName ? (
+                    <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+                      {receiverName}{' '}
+                    </AppText>
+                  ) : null}
+                  {receiverPhone ? (receiverName ? `(+91 ${receiverPhone})` : `+91 ${receiverPhone}`) : ''}
+                </AppText>
+              </View>
+            )}
+
+            {isFarAway && (
+              <View style={styles.farAwayWarningLine}>
+                <AppIcon name="alert" size={12} color="#D97706" />
+                <AppText variant="tiny" color="#92400E" style={{ marginLeft: 6, flex: 1 }}>
+                  You are ordering to a different location from where you are now (~{distanceDiffKm} km away).
+                </AppText>
+              </View>
+            )}
+
+            {selectedAddress?.deliveryInstructions ? (
+              <AppText variant="tiny" color={colors.textMuted} style={styles.instructionsText}>
+                Note: {selectedAddress.deliveryInstructions}
+              </AppText>
+            ) : null}
+          </>
+        ) : (
+          <Pressable onPress={handleChangeAddress} style={styles.missingAddressRow}>
+            <AppText variant="caption" color={colors.textSecondary} style={{ flex: 1 }}>
+              No delivery address selected yet. Tap Select to pick or add an address.
+            </AppText>
+          </Pressable>
+        )}
       </View>
 
-      {/* Cart Items List */}
+      {/* Ordered Meals (Editable Basket) */}
       <View style={styles.itemsSection}>
         <AppText variant="caption" weight="heavy" color={colors.textMuted} style={styles.sectionHeader}>
           ORDERED MEALS ({items.length})
@@ -166,7 +371,6 @@ export default function CartScreen() {
           return (
             <View key={itemKey} style={styles.itemCard}>
               <View style={styles.itemMainRow}>
-                {/* Dish Photo Thumbnail */}
                 {(item.product?.image || item.product?.imageUrl) && (
                   <Image
                     source={{ uri: item.product.image || item.product.imageUrl }}
@@ -175,7 +379,6 @@ export default function CartScreen() {
                   />
                 )}
 
-                {/* Veg / Non-Veg Indicator */}
                 <View
                   style={[
                     styles.dietaryBox,
@@ -190,7 +393,6 @@ export default function CartScreen() {
                   />
                 </View>
 
-                {/* Dish Info */}
                 <View style={styles.itemInfoCol}>
                   <AppText variant="body" weight="bold" color={colors.forestGreenDark}>
                     {item.product.name}
@@ -199,7 +401,6 @@ export default function CartScreen() {
                     ₹{unitPrice} each
                   </AppText>
 
-                  {/* Customizations tags */}
                   {hasCustomizations && (
                     <View style={styles.customizationsWrap}>
                       {item.customizations.map((c) => (
@@ -212,7 +413,6 @@ export default function CartScreen() {
                     </View>
                   )}
 
-                  {/* Edit Customization Trigger */}
                   {(hasCustomizations || item.product.isCustomizable) && (
                     <Pressable
                       onPress={() =>
@@ -234,14 +434,9 @@ export default function CartScreen() {
                   )}
                 </View>
 
-                {/* Quantity Stepper & Price */}
                 <View style={styles.itemActionCol}>
                   <View style={styles.stepperWrap}>
-                    <Pressable
-                      onPress={() => decrementItem(itemKey)}
-                      style={styles.stepperBtn}
-                      hitSlop={6}
-                    >
+                    <Pressable onPress={() => decrementItem(itemKey)} style={styles.stepperBtn} hitSlop={6}>
                       <AppText variant="body" weight="bold" color={colors.forestGreen}>
                         -
                       </AppText>
@@ -249,11 +444,7 @@ export default function CartScreen() {
                     <AppText variant="caption" weight="bold" color={colors.forestGreen} style={styles.stepperCount}>
                       {item.quantity}
                     </AppText>
-                    <Pressable
-                      onPress={() => incrementItem(itemKey)}
-                      style={styles.stepperBtn}
-                      hitSlop={6}
-                    >
+                    <Pressable onPress={() => incrementItem(itemKey)} style={styles.stepperBtn} hitSlop={6}>
                       <AppText variant="body" weight="bold" color={colors.forestGreen}>
                         +
                       </AppText>
@@ -291,19 +482,23 @@ export default function CartScreen() {
               </AppText>
             </View>
 
-            <Pressable onPress={removeCoupon} style={styles.removeCouponBtn} hitSlop={8}>
-              <AppText variant="caption" weight="bold" color={colors.error}>
-                Remove
-              </AppText>
-            </Pressable>
+            <View style={styles.couponActionsCol}>
+              <Pressable onPress={() => router.push('/coupon')} style={styles.removeCouponBtn} hitSlop={6}>
+                <AppText variant="caption" weight="bold" color={colors.accent}>
+                  Change
+                </AppText>
+              </Pressable>
+              <Pressable onPress={removeCoupon} style={styles.removeCouponBtn} hitSlop={6}>
+                <AppText variant="caption" weight="bold" color={colors.error}>
+                  Remove
+                </AppText>
+              </Pressable>
+            </View>
           </View>
         ) : (
           <Pressable
             onPress={() => router.push('/coupon')}
-            style={({ pressed }) => [
-              styles.addCouponRow,
-              pressed && { opacity: 0.8 },
-            ]}
+            style={({ pressed }) => [styles.addCouponRow, pressed && { opacity: 0.8 }]}
           >
             <View style={styles.couponIconCircle}>
               <AppIcon name="tag" size={16} color={colors.accent} />
@@ -321,7 +516,7 @@ export default function CartScreen() {
         )}
       </View>
 
-      {/* Aggregate Nutritional Summary (if supported) */}
+      {/* Aggregate Nutritional Summary */}
       {nutrition.hasData && (
         <View style={styles.nutritionSummaryCard}>
           <AppText variant="caption" weight="heavy" color={colors.forestGreen} style={styles.nutritionTitle}>
@@ -367,10 +562,10 @@ export default function CartScreen() {
         </View>
       )}
 
-      {/* Bill Breakdown Card */}
+      {/* Bill / Payment Breakdown Card */}
       <View style={styles.billCard}>
         <AppText variant="caption" weight="heavy" color={colors.textMuted} style={styles.billTitle}>
-          BILLING BREAKDOWN (ESTIMATE)
+          PAYMENT SUMMARY (ESTIMATE)
         </AppText>
 
         <View style={styles.billRow}>
@@ -402,7 +597,7 @@ export default function CartScreen() {
             weight="semibold"
             color={deliveryFee === 0 ? colors.forestGreen : colors.textPrimary}
           >
-            {deliveryFee === 0 ? 'FREE (Launch Offer)' : `₹${deliveryFee}`}
+            {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
           </AppText>
         </View>
 
@@ -428,17 +623,19 @@ export default function CartScreen() {
 
         <View style={styles.billTotalRow}>
           <AppText variant="body" weight="heavy" color={colors.forestGreenDark}>
-            To Pay
+            Total Payable
           </AppText>
           <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
             ₹{grandTotal}
           </AppText>
         </View>
 
-        <AppText variant="tiny" color={colors.textMuted} style={styles.demoDisclaimer}>
-          ℹ️ Demo billing estimates shown. Final authoritative tax, packaging and delivery charges
-          are calculated by the central Macra backend server at order dispatch.
-        </AppText>
+        <View style={styles.disclaimerRow}>
+          <AppIcon name="info" size={12} color={colors.textMuted} style={{ marginTop: 2 }} />
+          <AppText variant="tiny" color={colors.textMuted} style={styles.demoDisclaimer}>
+            Final authoritative tax, packaging and delivery charges are confirmed by the Macra backend server when proceeding to payment.
+          </AppText>
+        </View>
       </View>
     </ScreenContainer>
   );
@@ -474,35 +671,79 @@ const styles = StyleSheet.create({
   headerTitles: {
     flex: 1,
   },
-  kitchenBar: {
+  errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.sageGreenLight,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: '#FEE2E2',
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginBottom: spacing.md,
+  },
+  guestNoticeCard: {
+    backgroundColor: colors.accentSoft,
+    padding: spacing.md,
     borderRadius: radius.md,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.sageGreenMedium,
+    borderColor: 'rgba(217, 119, 6, 0.25)',
   },
-  kitchenDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.forestGreen,
-    marginRight: spacing.sm,
+  guestNoticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  kitchenTextCol: {
-    flex: 1,
+  reviewCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.card,
   },
-  onlineOnlyTag: {
-    backgroundColor: '#FEE2E2',
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs + 2,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  badgeText: {
+    marginLeft: 4,
+  },
+  addressLine: {
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  receiverLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  farAwayWarningLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    marginTop: 8,
+  },
+  instructionsText: {
+    marginTop: 4,
+  },
+  missingAddressRow: {
+    paddingVertical: 4,
   },
   itemsSection: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   sectionHeader: {
     marginBottom: spacing.sm,
@@ -591,7 +832,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: radius.lg,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.borderLight,
     ...shadows.card,
@@ -634,14 +875,18 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: radius.xs,
   },
+  couponActionsCol: {
+    alignItems: 'flex-end',
+  },
   removeCouponBtn: {
-    padding: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
   },
   nutritionSummaryCard: {
     backgroundColor: colors.warmIvory,
     borderRadius: radius.lg,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
@@ -690,8 +935,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.xs,
   },
-  demoDisclaimer: {
+  disclaimerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
     marginTop: spacing.sm,
+  },
+  demoDisclaimer: {
+    flex: 1,
     lineHeight: 16,
   },
   footerBar: {
@@ -715,7 +966,7 @@ const styles = StyleSheet.create({
   },
   checkoutBtn: {
     flex: 1,
-    maxWidth: 220,
+    maxWidth: 230,
     height: 52,
   },
 });

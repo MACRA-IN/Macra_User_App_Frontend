@@ -16,11 +16,18 @@ export default function EmptyState({
   iconName = 'utensils',
   icon = null,
   title = 'No Items Found',
-  message = 'There is nothing here at the moment.',
+  message,
+  description,
   actionTitle,
+  actionLabel,
   onActionPress,
+  onAction,
   style,
 }) {
+  const resolvedMessage = message || description || 'There is nothing here at the moment.';
+  const resolvedActionTitle = actionTitle || actionLabel;
+  const resolvedOnAction = onActionPress || onAction;
+
   return (
     <View style={[styles.container, style]}>
       <View style={styles.iconCircle}>
@@ -41,13 +48,13 @@ export default function EmptyState({
         align="center"
         style={styles.message}
       >
-        {message}
+        {resolvedMessage}
       </AppText>
 
-      {actionTitle && onActionPress && (
+      {resolvedActionTitle && resolvedOnAction && (
         <PrimaryButton
-          title={actionTitle}
-          onPress={onActionPress}
+          title={resolvedActionTitle}
+          onPress={resolvedOnAction}
           fullWidth={false}
           style={styles.button}
         />
@@ -71,7 +78,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(217, 119, 6, 0.15)',
+    borderColor: 'rgba(255, 43, 133, 0.18)',
   },
   title: {
     marginBottom: spacing.xs,
