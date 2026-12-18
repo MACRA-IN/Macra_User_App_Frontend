@@ -171,18 +171,23 @@ export default function RegisterScreen() {
     >
       {/* Top Navigation Row */}
       <View style={styles.topNavRow}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.backButton}
-          hitSlop={12}
-          accessibilityLabel="Go back"
-        >
-          <AppIcon name="arrow-left" size={18} color={colors.primary} />
-          <AppText variant="bodySmall" weight="bold" color={colors.primary} style={styles.backText}>
-            Back
-          </AppText>
-        </Pressable>
-        <AppLogo size="small" variant="dark" />
+        <View style={styles.topNavSide}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backButton}
+            hitSlop={12}
+            accessibilityLabel="Go back"
+          >
+            <AppIcon name="arrow-left" size={18} color={colors.primary} />
+            <AppText variant="bodySmall" weight="bold" color={colors.primary} style={styles.backText}>
+              Back
+            </AppText>
+          </Pressable>
+        </View>
+        <View style={styles.topNavCenter}>
+          <AppLogo size="small" variant="dark" showIcon showTagline={false} />
+        </View>
+        <View style={styles.topNavSide} />
       </View>
 
       <View style={styles.contentBody}>
@@ -341,6 +346,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
+  topNavSide: {
+    width: 68,
+    alignItems: 'flex-start',
+  },
+  topNavCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -381,10 +395,12 @@ const styles = StyleSheet.create({
   },
   nameColLeft: {
     flex: 1,
+    minWidth: 0,
     marginRight: spacing.xs,
   },
   nameColRight: {
     flex: 1,
+    minWidth: 0,
     marginLeft: spacing.xs,
   },
   genderSection: {
