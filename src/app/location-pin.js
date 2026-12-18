@@ -337,7 +337,14 @@ export default function PinDeliverySpotScreen() {
     }
 
     if (params.fromSearch === 'true') {
-      router.replace('/home');
+      const target = typeof params.returnTo === 'string' && params.returnTo.startsWith('/') ? params.returnTo : '/home';
+      if (target !== '/home' && typeof router.dismissTo === 'function') {
+        try {
+          router.dismissTo(target);
+          return;
+        } catch (_) {}
+      }
+      router.replace(target);
       return;
     }
 
