@@ -300,10 +300,11 @@ export default function HomeScreen() {
             style={styles.catImageThumb}
             resizeMode="cover"
           />
-        ) : null}
-        <View style={styles.catIconFallback}>
-          <AppIcon name={cat.iconName || 'utensils'} size={22} color={colors.accent} />
-        </View>
+        ) : (
+          <View style={styles.catIconFallback}>
+            <AppIcon name={cat.iconName || 'utensils'} size={22} color={colors.accent} />
+          </View>
+        )}
       </View>
       <AppText variant="caption" weight="bold" color={colors.textPrimary} numberOfLines={2} style={styles.catTitle}>
         {cat.name}
