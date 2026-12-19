@@ -109,7 +109,17 @@ export default function ProfileScreen() {
       {/* Profile Header Section: Authenticated Member Card vs. Swiggy/Zomato Guest Card */}
       {isLoggedIn ? (
         <View style={styles.profileCard}>
-          <View style={styles.avatarRow}>
+          <Pressable
+            onPress={() => router.push('/profile-edit')}
+            style={styles.editCornerBtn}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Edit Profile"
+          >
+            <AppIcon name="edit" size={16} color={colors.accent} />
+          </Pressable>
+
+          <View style={[styles.avatarRow, { paddingRight: 36 }]}>
             <View style={styles.avatar}>
               <AppText variant="h1" color={colors.surface} weight="bold">
                 {initialLetter}
@@ -139,29 +149,6 @@ export default function ProfileScreen() {
                 </View>
               ) : null}
             </View>
-          </View>
-
-          {/* Dietary Goal Tag & Edit Action */}
-          <View style={styles.profileFooter}>
-            <View style={styles.goalPill}>
-              <AppText variant="caption" weight="bold" color={colors.primary}>
-                GOAL: {customer.dietaryPreference || 'High Protein Nutrition'}
-              </AppText>
-            </View>
-
-            <Pressable
-              onPress={() => router.push('/profile-edit')}
-              style={styles.editProfileBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Edit Profile"
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <AppIcon name="edit" size={13} color={colors.accent} />
-                <AppText variant="caption" weight="bold" color={colors.accent}>
-                  Edit Profile
-                </AppText>
-              </View>
-            </Pressable>
           </View>
         </View>
       ) : (
@@ -204,22 +191,6 @@ export default function ProfileScreen() {
           </View>
         </View>
       )}
-
-      {/* Automatic Kitchen Assignment Banner */}
-      <View style={styles.kitchenBanner}>
-        <View style={styles.kitchenHeaderRow}>
-          <View style={styles.greenPulseDot} />
-          <AppText variant="caption" weight="bold" color={colors.forestGreen} style={styles.kitchenTag}>
-            AUTOMATIC KITCHEN ASSIGNMENT
-          </AppText>
-        </View>
-        <AppText variant="body" weight="bold" color={colors.textPrimary}>
-          {assignedKitchen?.name || (deliveryLabel ? 'Finding your kitchen…' : 'Choose a delivery address')}
-        </AppText>
-        <AppText variant="caption" color={colors.textSecondary} style={styles.kitchenAddress}>
-          {deliveryLabel ? `Delivering to: ${deliveryLabel}` : 'Set your delivery address to see your kitchen.'}
-        </AppText>
-      </View>
 
       {/* Group 1: Core Navigation (Shown only for authenticated members) */}
       {isLoggedIn && (
@@ -604,6 +575,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   profileCard: {
+    position: 'relative',
     backgroundColor: colors.surface,
     padding: spacing.lg,
     borderRadius: radius.xl,
@@ -631,6 +603,18 @@ const styles = StyleSheet.create({
   phoneText: {
     marginTop: 2,
     marginBottom: 2,
+  },
+  editCornerBtn: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
   },
   profileFooter: {
     flexDirection: 'row',
@@ -972,8 +956,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.forestGreen,
     borderRadius: radius.lg,
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '700',
     textAlign: 'center',
     letterSpacing: 8,
     color: colors.forestGreen,
