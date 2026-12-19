@@ -23,7 +23,7 @@ const DEFAULT_PREFERENCES = {
   orderUpdates: true,
   paymentUpdates: true,
   deliveryUpdates: true,
-  offersAndPromotions: false,
+  offersAndPromotions: true,
   generalAnnouncements: true,
 };
 
@@ -66,7 +66,7 @@ function mapApiPreferences(items = []) {
   const byTopic = new Map(items.map((item) => [item.topic, Boolean(item.enabled)]));
   const orderEnabled = byTopic.has('ORDER_UPDATES') ? byTopic.get('ORDER_UPDATES') : true;
   const securityEnabled = byTopic.has('ACCOUNT_SECURITY') ? byTopic.get('ACCOUNT_SECURITY') : true;
-  const promoEnabled = byTopic.has('PROMOTIONS') ? byTopic.get('PROMOTIONS') : false;
+  const promoEnabled = byTopic.has('PROMOTIONS') ? byTopic.get('PROMOTIONS') : true;
   return {
     orderUpdates: orderEnabled,
     deliveryUpdates: orderEnabled,

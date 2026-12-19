@@ -17,7 +17,7 @@ export default function NotificationPreferencesScreen() {
   const [orderUpdates, setOrderUpdates] = useState(true);
   const [paymentUpdates, setPaymentUpdates] = useState(true);
   const [deliveryUpdates, setDeliveryUpdates] = useState(true);
-  const [offersAndPromotions, setOffersAndPromotions] = useState(false);
+  const [offersAndPromotions, setOffersAndPromotions] = useState(true);
   const [generalAnnouncements, setGeneralAnnouncements] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -58,13 +58,19 @@ export default function NotificationPreferencesScreen() {
     <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <AppIcon name="arrow-left" size={18} color={colors.primary} />
         </Pressable>
-        <AppText variant="h3" weight="bold" color={colors.textPrimary}>
+        <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={styles.headerTitle}>
           Notification Settings
         </AppText>
-        <View style={{ width: 50 }} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <AppText variant="body" color={colors.textSecondary} style={styles.subtitle}>
@@ -186,13 +192,6 @@ export default function NotificationPreferencesScreen() {
         </View>
       </View>
 
-      {/* Notice */}
-      <View style={styles.noticeBox}>
-        <AppText variant="caption" color={colors.textSecondary} style={styles.noticeText}>
-          ℹ️ Push notifications use simulated device messaging. Preferences will automatically sync with native iOS & Android push channels in production.
-        </AppText>
-      </View>
-
       {/* Save Button */}
       <PrimaryButton
         title={isSaving ? 'Saving...' : 'Save Notification Preferences'}
@@ -211,12 +210,25 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
   backBtn: {
-    paddingVertical: spacing.xs,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  headerSpacer: {
+    width: 40,
+    height: 40,
   },
   subtitle: {
     marginBottom: spacing.lg,

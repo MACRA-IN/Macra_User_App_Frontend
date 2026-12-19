@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.forestGreenSurface,
   },
   iconEmoji: {
-    fontSize: 20,
+    fontSize: 22,
   },
   contentCol: {
     flex: 1,
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   timestamp: {
-    fontSize: 11,
+    fontSize: 12,
   },
   orderLink: {
     paddingVertical: 2,
