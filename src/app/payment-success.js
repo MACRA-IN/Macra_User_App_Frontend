@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mainHeading: {
-    fontSize: 28,
+    fontSize: 32,
     lineHeight: 34,
     letterSpacing: -0.6,
     fontFamily: typography.headingFontFamily,
