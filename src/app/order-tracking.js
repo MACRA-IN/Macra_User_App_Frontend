@@ -295,6 +295,8 @@ export default function OrderTrackingScreen() {
       .join('') || 'DP';
   const hasAssignedRider = Boolean(tracking?.rider?.name || order?.riderName);
   const riderSubtitle = useMemo(() => {
+    if (isCancelled) return 'Order cancelled';
+    if (isDeliveryFailed) return 'Delivery could not be completed';
     if (!hasAssignedRider) return 'Assigning a rider…';
     if (orderStatus === 'OUT_FOR_DELIVERY') {
       return roadDistanceKm != null
@@ -672,7 +674,8 @@ export default function OrderTrackingScreen() {
               </View>
             )}
 
-            {/* Compact Rider Card */}
+            {/* Compact Rider Card (hidden for cancelled/failed orders) */}
+            {!isCancelled && !isDeliveryFailed && (
             <View style={styles.riderCard}>
               <View style={styles.riderTopRow}>
                 <View style={styles.riderAvatar}>
@@ -718,6 +721,7 @@ export default function OrderTrackingScreen() {
                 </View>
               )}
             </View>
+            )}
 
             {/* Compact Support Action */}
             <View style={styles.bottomLinksRow}>
@@ -822,7 +826,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 16,
   },
   allOrdersBtn: {
     backgroundColor: '#FFF1F6',

@@ -28,9 +28,33 @@ export function formatDeliveryAddress(address) {
 
 export function normalizeOrder(order) {
   if (!order || typeof order !== 'object') return order;
+  const addrObj = typeof order.deliveryAddress === 'object' ? order.deliveryAddress : null;
+  const items = Array.isArray(order.items)
+    ? order.items.map((item) => {
+        const img =
+          item.image ||
+          item.imageUrl ||
+          item.itemSnapshot?.imageUrl ||
+          item.itemSnapshot?.image ||
+          item.product?.imageUrl ||
+          item.product?.image ||
+          null;
+        return {
+          ...item,
+          image: img,
+          imageUrl: img,
+          isVeg: item.isVeg ?? item.itemSnapshot?.isVeg ?? item.product?.isVeg ?? null,
+        };
+      })
+    : [];
+  const discountAmount = Number(order.discountAmount ?? order.discount ?? 0) || 0;
   return {
     ...order,
-    deliveryAddressDetails: typeof order.deliveryAddress === 'object' ? order.deliveryAddress : null,
+    items,
+    discountAmount,
+    receiverName: order.receiverName || addrObj?.recipientName || null,
+    receiverPhone: order.receiverPhone || addrObj?.recipientPhone || null,
+    deliveryAddressDetails: addrObj,
     deliveryAddress: formatDeliveryAddress(order.deliveryAddress),
     kitchenName: order.kitchenName || order.kitchen?.name || null,
     displayCode: order.orderCode || order.id,

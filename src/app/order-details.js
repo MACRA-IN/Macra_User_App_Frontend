@@ -1,12 +1,16 @@
 /**
  * Macra Food — Order Details Screen
- * Comprehensive receipt, itemized customizations, kitchen details,
- * payment verification snapshot, and live price reordering.
+ * Clean receipt matching Macra's light snow/pink palette:
+ * - Status banner card
+ * - Dish thumbnail, Order ID & itemized list
+ * - Full Bill Summary with savings celebration banner
+ * - Customer, Payment Method, Date & Delivery Address card
+ * - Sticky Reorder & Support/Track footer
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, Image, Platform } from 'react-native';
-import { isCodOrder, paymentLabel } from '../utils/orderPayment';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, Pressable, Alert, Image, Platform, Animated } from 'react-native';
+import { isCodOrder, paymentLabel, TERMINAL_ORDER_STATUSES } from '../utils/orderPayment';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -21,6 +25,102 @@ import {
 import orderRepository from '../repositories/orderRepository';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
+
+function formatMoney(value) {
+  const num = Number(value || 0);
+  return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
+}
+
+function formatFullDateTime(dateValue) {
+  if (!dateValue) return '—';
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return '—';
+  const datePart = d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart} at ${timePart}`;
+}
+
+function maskPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(-10);
+  if (digits.length < 6) return digits;
+  return `${digits.slice(0, 6)}XXXX`;
+}
+
+function AnimatedSavingsStrip({ amountText }) {
+  const shimmerX = useRef(new Animated.Value(-160)).current;
+  const iconScale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const useNativeDriver = Platform.OS !== 'web';
+    const shimmerLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmerX, {
+          toValue: 420,
+          duration: 1800,
+          useNativeDriver,
+        }),
+        Animated.delay(900),
+      ])
+    );
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(iconScale, {
+          toValue: 1.18,
+          duration: 600,
+          useNativeDriver,
+        }),
+        Animated.timing(iconScale, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver,
+        }),
+      ])
+    );
+    shimmerLoop.start();
+    pulseLoop.start();
+    return () => {
+      shimmerLoop.stop();
+      pulseLoop.stop();
+    };
+  }, [shimmerX, iconScale]);
+
+  const scallops = Array.from({ length: 24 });
+
+  return (
+    <View style={styles.savingsStripWrap}>
+      {/* Scalloped wavy top edge matching reference */}
+      <View style={styles.scallopRow} pointerEvents="none">
+        {scallops.map((_, idx) => (
+          <View key={idx} style={styles.scallopDot} />
+        ))}
+      </View>
+
+      <View style={styles.savingsStrip}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.savingsShimmer,
+            { transform: [{ translateX: shimmerX }, { skewX: '-18deg' }] },
+          ]}
+        />
+        <Animated.View style={{ transform: [{ scale: iconScale }] }}>
+          <AppIcon name="tag" size={16} color="#FFFFFF" />
+        </Animated.View>
+        <AppText variant="body" weight="bold" color="#FFFFFF" style={{ marginLeft: 8 }}>
+          You saved ₹{amountText} on this order!
+        </AppText>
+      </View>
+    </View>
+  );
+}
 
 export default function OrderDetailsScreen() {
   const router = useRouter();
@@ -78,7 +178,6 @@ export default function OrderDetailsScreen() {
       clearCart();
       const targetKitchenId = res?.kitchenId || order.kitchenId || order.kitchen?.id || null;
       itemsToAdd.forEach((item) => {
-        // addItem(product, quantity, kitchenId, customizations, unitPrice)
         addItem(
           item.product,
           item.quantity || 1,
@@ -111,7 +210,7 @@ export default function OrderDetailsScreen() {
 
   if (loading) {
     return (
-      <ScreenContainer safeArea style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={styles.centerContainer}>
+      <ScreenContainer safeArea style={{ backgroundColor: colors.background }} contentContainerStyle={styles.centerContainer}>
         <LoadingIndicator />
       </ScreenContainer>
     );
@@ -119,410 +218,502 @@ export default function OrderDetailsScreen() {
 
   if (!order) {
     return (
-      <ScreenContainer safeArea style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={styles.centerContainer}>
+      <ScreenContainer safeArea style={{ backgroundColor: colors.background }} contentContainerStyle={styles.centerContainer}>
         <EmptyState
+          iconName="shopping-bag"
           title="Order Not Found"
-          description="We couldn't locate the requested order receipt."
-          actionLabel="View All Orders"
+          description="We couldn't locate the requested order details."
+          actionLabel="View Your Orders"
           onAction={() => router.push('/orders')}
         />
       </ScreenContainer>
     );
   }
 
+  const firstItem = order.items?.[0] || null;
+  const heroImage = firstItem?.image || firstItem?.imageUrl || null;
+  const heroTitle =
+    firstItem?.name ||
+    (order.items?.length > 0 ? `${order.items.length} items` : `Order #${order.displayCode || order.id}`);
+  const displayCode = order.displayCode || order.orderCode || order.id;
+  const isDelivered = order.status === 'DELIVERED';
+  const isCancelled = order.status === 'CANCELLED' || order.status === 'PAYMENT_FAILED';
+  const isTerminal = TERMINAL_ORDER_STATUSES.includes(order.status);
+
+  const statusHeadline = isDelivered
+    ? 'Order was delivered'
+    : isCancelled
+    ? 'Order was cancelled'
+    : order.status === 'OUT_FOR_DELIVERY'
+    ? 'Order is out for delivery'
+    : order.status === 'READY_FOR_PICKUP'
+    ? 'Order is ready for pickup'
+    : order.status === 'PREPARING'
+    ? 'Order is being prepared'
+    : 'Order was confirmed';
+
+  const subtotalVal = Number(order.subtotal ?? order.totalAmount ?? 0);
+  const discountVal = Number(order.discountAmount ?? order.discount ?? 0);
+  const deliveryVal = Number(order.deliveryFee ?? 0);
+  const taxesVal = Number(order.taxes ?? 0);
+  const packagingVal = Number(order.packagingFee ?? 0);
+  const totalSaved = discountVal;
+
   return (
     <ScreenContainer
       scrollable
       safeArea
-      style={{ backgroundColor: '#FFFFFF' }}
+      style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.container}
       header={
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-            <AppIcon name="arrow-left" size={20} color={colors.textPrimary} />
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.push('/orders'))}
+            style={styles.backBtn}
+            hitSlop={10}
+            accessibilityLabel="Go back"
+          >
+            <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary}>
-            Order Receipt #{order.displayCode || order.orderCode || order.id}
+          <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={styles.headerTitle}>
+            Order Details
           </AppText>
-          <View style={{ width: 40 }} />
+          <Pressable
+            onPress={() => router.push('/support')}
+            style={styles.supportPill}
+            hitSlop={8}
+            accessibilityLabel="Contact support"
+          >
+            <AppIcon name="message-square" size={13} color={colors.accent} />
+            <AppText variant="caption" weight="bold" color={colors.accent} style={{ marginLeft: 4 }}>
+              Support
+            </AppText>
+          </Pressable>
         </View>
       }
       footer={
         <View style={styles.footerBar}>
           <PrimaryButton
-            title={reordering ? 'Revalidating Prices...' : 'Reorder Meal'}
+            title={reordering ? 'Adding...' : 'Reorder'}
+            icon={<AppIcon name="refresh" size={15} color="#FFFFFF" />}
+            iconPosition="left"
             onPress={handleReorder}
             disabled={reordering}
             style={styles.reorderBtn}
           />
           <SecondaryButton
-            title="Track Live Status"
-            onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: order.id } })}
-            style={styles.trackBtn}
+            title={isTerminal ? 'Help' : 'Track Live'}
+            icon={<AppIcon name={isTerminal ? 'help-circle' : 'map-pin'} size={15} color={colors.primary} />}
+            iconPosition="left"
+            onPress={() =>
+              isTerminal
+                ? router.push('/support')
+                : router.push({ pathname: '/order-tracking', params: { orderId: order.id } })
+            }
+            style={styles.secondaryBtn}
           />
         </View>
       }
     >
-      {/* Kitchen Hub & Status Card */}
-      <View style={styles.card}>
-        <View style={styles.statusRow}>
-          <View style={styles.statusPill}>
-            <AppText variant="tiny" weight="bold" color={colors.accent}>
-              {(order.status || 'CONFIRMED').replace(/_/g, ' ')}
-            </AppText>
-          </View>
-          <AppText variant="caption" color={colors.textMuted}>
-            {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'Today'}
-          </AppText>
+      {/* Status Banner */}
+      <View style={styles.statusBannerCard}>
+        <View
+          style={[
+            styles.statusIconWrap,
+            isCancelled && { backgroundColor: '#FEE2E2' },
+            isDelivered && { backgroundColor: '#DCFCE7' },
+          ]}
+        >
+          <AppIcon
+            name={isDelivered ? 'check-circle' : isCancelled ? 'x' : 'package'}
+            size={18}
+            color={isDelivered ? '#15803D' : isCancelled ? '#DC2626' : colors.accent}
+          />
         </View>
-
-        <AppText variant="h3" weight="heavy" color={colors.primary} style={styles.kitchenName}>
-          {order.kitchenName || 'Macra Cloud Kitchen'}
-        </AppText>
-        <AppText variant="caption" color={colors.textSecondary}>
-          Prepared fresh in a Macra kitchen
+        <AppText variant="body" weight="bold" color={colors.textPrimary}>
+          {statusHeadline}
         </AppText>
       </View>
 
-      {/* Itemized Order List */}
+      {/* Dish & Order ID Card */}
       <View style={styles.card}>
-        <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
-          Items ordered ({order.items?.length || 0})
-        </AppText>
+        <View style={styles.dishHeaderRow}>
+          {heroImage ? (
+            <Image source={{ uri: heroImage }} style={styles.heroThumb} resizeMode="cover" />
+          ) : (
+            <View style={[styles.heroThumb, styles.heroThumbPlaceholder]}>
+              <AppIcon name="shopping-bag" size={22} color={colors.accent} />
+            </View>
+          )}
+          <View style={{ flex: 1, marginLeft: spacing.md }}>
+            <AppText variant="h3" weight="bold" color={colors.textPrimary} numberOfLines={2}>
+              {heroTitle}
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+              Order ID: #{displayCode}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.dashedDivider} />
 
         {order.items?.map((item, idx) => (
-          <View key={item.id || idx} style={styles.itemRow}>
-            {(item.image || item.imageUrl) && (
-              <Image
-                source={{ uri: item.image || item.imageUrl }}
-                style={styles.orderDishThumb}
-                resizeMode="cover"
+          <View key={item.id || idx} style={[styles.itemRow, idx > 0 && { marginTop: spacing.sm }]}>
+            <View
+              style={[
+                styles.dietaryBox,
+                { borderColor: item.isVeg === false ? colors.nonVeg : colors.veg },
+              ]}
+            >
+              <View
+                style={[
+                  styles.dietaryDot,
+                  { backgroundColor: item.isVeg === false ? colors.nonVeg : colors.veg },
+                ]}
               />
-            )}
-            <View style={styles.itemLeft}>
-              <AppText variant="body" weight="bold" color={colors.textPrimary}>
-                {item.quantity}x {item.name}
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                {item.quantity || 1} × {item.name}
               </AppText>
               {item.customizations?.length > 0 && (
-                <View style={styles.customizationChips}>
-                  {item.customizations.map((c, cIdx) => (
-                    <AppText key={cIdx} variant="tiny" color={colors.textSecondary}>
-                      + {c.name} (₹{c.price})
-                    </AppText>
-                  ))}
-                </View>
+                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                  {item.customizations.map((c) => `+ ${c.name}`).join(', ')}
+                </AppText>
               )}
             </View>
-            <AppText variant="body" weight="heavy" color={colors.textPrimary}>
-              ₹{(item.unitPrice || 0) * (item.quantity || 1)}
+            <AppText variant="body" weight="bold" color={colors.textPrimary} style={{ marginLeft: spacing.sm }}>
+              ₹{formatMoney((item.unitPrice || item.price || 0) * (item.quantity || 1))}
             </AppText>
           </View>
         ))}
       </View>
 
-      {/* Delivery Destination */}
-      <View style={styles.card}>
-        <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
-          DELIVERY ADDRESS
-        </AppText>
-        <View style={styles.addressRow}>
-          <AppIcon name="map-pin" size={18} color={colors.accent} style={{ marginRight: spacing.sm }} />
-          <AppText variant="body" color={colors.textPrimary} style={{ flex: 1 }}>
-            {order.deliveryAddress || 'Delivery address'}
+      {/* Bill Summary Card with Savings Banner */}
+      <View style={[styles.card, { paddingBottom: totalSaved > 0 ? 0 : spacing.lg, overflow: 'hidden' }]}>
+        <View style={styles.billHeaderRow}>
+          <View style={styles.billIconWrap}>
+            <AppIcon name="receipt" size={16} color={colors.primary} />
+          </View>
+          <AppText variant="h3" weight="bold" color={colors.textPrimary}>
+            Bill Summary
           </AppText>
         </View>
-      </View>
-
-      {/* Bill Summary */}
-      <View style={styles.card}>
-        <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
-          PAYMENT BREAKDOWN
-        </AppText>
 
         <View style={styles.billRow}>
-          <AppText variant="caption" color={colors.textSecondary}>Item Subtotal</AppText>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{order.subtotal || order.totalAmount}</AppText>
+          <AppText variant="body" color={colors.textSecondary}>Item total</AppText>
+          <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+            ₹{formatMoney(subtotalVal)}
+          </AppText>
         </View>
 
-        {order.discountAmount > 0 && (
+        {discountVal > 0 && (
           <View style={styles.billRow}>
-            <AppText variant="caption" color={colors.success}>Coupon Discount ({order.appliedCoupon})</AppText>
-            <AppText variant="caption" weight="bold" color={colors.success}>-₹{order.discountAmount}</AppText>
+            <AppText variant="body" color="#15803D">
+              Coupon discount{order.appliedCoupon ? ` (${order.appliedCoupon})` : ''}
+            </AppText>
+            <AppText variant="body" weight="semibold" color="#15803D">
+              -₹{formatMoney(discountVal)}
+            </AppText>
           </View>
         )}
 
         <View style={styles.billRow}>
-          <AppText variant="caption" color={colors.textSecondary}>Delivery Partner Fee</AppText>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{Number(order.deliveryFee || 0)}</AppText>
-        </View>
-
-        <View style={styles.billRow}>
-          <AppText variant="caption" color={colors.textSecondary}>Taxes & Food Packaging</AppText>
-          <AppText variant="caption" weight="bold" color={colors.textPrimary}>₹{Number(order.taxes || 0) + Number(order.packagingFee || 0)}</AppText>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.billRow}>
-          <AppText variant="body" weight="heavy" color={colors.primary}>{isCodOrder(order) && order.paymentStatus !== 'COLLECTED' ? 'Total' : 'Grand Total Paid'}</AppText>
-          <AppText variant="h3" weight="heavy" color={colors.accent}>₹{order.totalAmount}</AppText>
-        </View>
-
-        <View style={styles.txnRow}>
-          <AppIcon name="shield" size={14} color={colors.success} style={{ marginRight: 6 }} />
-          <AppText variant="tiny" color={colors.textMuted}>
-            {paymentLabel(order)}
+          <AppText variant="body" color={colors.textSecondary}>GST (govt. taxes)</AppText>
+          <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+            ₹{formatMoney(taxesVal)}
           </AppText>
         </View>
+
+        <View style={styles.billRow}>
+          <AppText variant="body" color={colors.textSecondary}>Packaging charges</AppText>
+          <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+            ₹{formatMoney(packagingVal)}
+          </AppText>
+        </View>
+
+        <View style={styles.billRow}>
+          <AppText variant="body" color={colors.textSecondary}>Delivery partner fee</AppText>
+          <AppText variant="body" weight="semibold" color={deliveryVal === 0 ? '#2563EB' : colors.textPrimary}>
+            {deliveryVal === 0 ? 'FREE' : `₹${formatMoney(deliveryVal)}`}
+          </AppText>
+        </View>
+
+        <View style={styles.solidDivider} />
+
+        <View style={[styles.billRow, { marginBottom: totalSaved > 0 ? spacing.md : 0 }]}>
+          <AppText variant="body" weight="bold" color={colors.textPrimary}>
+            {isCodOrder(order) && order.paymentStatus !== 'COLLECTED' ? 'Total' : 'Paid'}
+          </AppText>
+          <AppText variant="h3" weight="bold" color={colors.textPrimary}>
+            ₹{formatMoney(order.totalAmount)}
+          </AppText>
+        </View>
+
+        {totalSaved > 0 && <AnimatedSavingsStrip amountText={formatMoney(totalSaved)} />}
       </View>
 
-      {/* Customer Review Summary Card */}
-      {order.status === 'DELIVERED' && (
-        <View style={styles.card}>
-          <View style={styles.reviewHeaderRow}>
-            <View>
-              <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.cardLabel}>
-                ORDER REVIEW & FEEDBACK
-              </AppText>
-              <AppText variant="body" weight="heavy" color={colors.forest}>
-                {order.review ? `Rated ${order.review.overallRating ?? order.review.foodRating ?? '-'} Stars` : 'Meal Delivered'}
-              </AppText>
-            </View>
-
-            <Pressable
-              onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: order.id } })}
-              style={styles.reviewActionBtn}
-            >
-              <AppIcon name={order.review ? 'edit' : 'star'} size={14} color={colors.primary} />
-              <AppText variant="caption" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
-                {order.review ? 'Edit Review' : 'Rate Order'}
-              </AppText>
-            </Pressable>
+      {/* Customer, Payment & Address Details Card */}
+      <View style={styles.card}>
+        <View style={styles.receiverHeader}>
+          <View style={styles.receiverAvatar}>
+            <AppIcon name="user" size={18} color={colors.primary} />
           </View>
-
-          {order.review ? (
-            <View style={styles.reviewDetailsBox}>
-              <View style={styles.reviewScoreRow}>
-                <View style={styles.reviewScoreItem}>
-                  <AppText variant="tiny" color={colors.muted}>Food</AppText>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
-                    <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
-                      {order.review.foodRating ?? '-'}
-                    </AppText>
-                  </View>
-                </View>
-
-                <View style={styles.reviewScoreDivider} />
-
-                <View style={styles.reviewScoreItem}>
-                  <AppText variant="tiny" color={colors.muted}>
-                    Delivery ({order.review.riderName || order.riderName || 'Rider'})
-                  </AppText>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <AppIcon name="star" size={13} color="#F59E0B" fill="#FFB800" />
-                    <AppText variant="caption" weight="heavy" color={colors.forest} style={{ marginLeft: 4 }}>
-                      {order.review.riderRating ?? '-'}
-                    </AppText>
-                  </View>
-                </View>
-              </View>
-
-              {Array.isArray(order.review.foodTags) && order.review.foodTags.length > 0 ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                  {order.review.foodTags.map((tag) => (
-                    <View
-                      key={tag}
-                      style={{
-                        backgroundColor: '#FFF7ED',
-                        borderWidth: 1,
-                        borderColor: '#FED7AA',
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 12,
-                      }}
-                    >
-                      <AppText variant="tiny" weight="bold" color="#C2410C">
-                        {tag}
-                      </AppText>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-
-              {order.review.feedbackMessage ? (
-                <View style={styles.reviewQuoteRow}>
-                  <AppIcon name="message-square" size={12} color="#64748B" style={{ marginTop: 2 }} />
-                  <AppText variant="caption" color={colors.forest} style={{ marginLeft: 6, flex: 1, fontStyle: 'italic' }}>
-                    "{order.review.feedbackMessage}"
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-          ) : (
-            <AppText variant="caption" color={colors.muted} style={{ marginTop: 4 }}>
-              Help {order.riderName || 'your rider'} and the culinary team by sharing your rating and feedback.
+          <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+            <AppText variant="body" weight="bold" color={colors.textPrimary}>
+              {order.receiverName || customer?.name || 'Customer'}
             </AppText>
-          )}
+            {(order.receiverPhone || customer?.phone) ? (
+              <AppText variant="caption" color={colors.textSecondary}>
+                {maskPhone(order.receiverPhone || customer?.phone)}
+              </AppText>
+            ) : null}
+          </View>
         </View>
-      )}
+
+        <View style={styles.metaRow}>
+          <AppIcon name="credit-card" size={16} color={colors.textSecondary} />
+          <View style={{ flex: 1, marginLeft: spacing.md }}>
+            <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+              Payment method
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+              {paymentLabel(order)}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.metaRow}>
+          <AppIcon name="calendar" size={16} color={colors.textSecondary} />
+          <View style={{ flex: 1, marginLeft: spacing.md }}>
+            <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+              Payment date
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+              {formatFullDateTime(order.createdAt)}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={[styles.metaRow, { marginBottom: 0 }]}>
+          <AppIcon name="map-pin" size={16} color={colors.textSecondary} />
+          <View style={{ flex: 1, marginLeft: spacing.md }}>
+            <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+              Delivery address
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+              {order.deliveryAddress || 'Delivery address'}
+            </AppText>
+          </View>
+        </View>
+      </View>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.screenPadding,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xxl,
   },
   centerContainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.xl,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.screenPadding,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.background,
   },
   backBtn: {
-    padding: spacing.xs,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  card: {
-    backgroundColor: colors.surface,
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  supportPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.accentSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  statusBannerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    ...shadows.card,
+    gap: spacing.sm + 2,
+    ...shadows.subtle,
   },
-  cardLabel: {
-    marginBottom: spacing.sm,
-    letterSpacing: 0.5,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  statusIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    justifyContent: 'center',
   },
-  statusPill: {
-    backgroundColor: colors.accentLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.subtle,
   },
-  kitchenName: {
-    marginBottom: 2,
+  dishHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  heroThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  heroThumbPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+  },
+  dashedDivider: {
+    height: 1,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderLight,
+    marginVertical: spacing.md,
   },
   itemRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  dietaryBox: {
+    width: 14,
+    height: 14,
+    borderWidth: 1.5,
+    borderRadius: 3,
     alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  orderDishThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
+    justifyContent: 'center',
     marginRight: spacing.sm,
-    backgroundColor: '#F1F5F9',
+    marginTop: 3,
   },
-  itemLeft: {
-    flex: 1,
+  dietaryDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  customizationChips: {
-    marginTop: 2,
-  },
-  addressRow: {
+  billHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  billIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   billRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
-  divider: {
+  solidDivider: {
     height: 1,
     backgroundColor: colors.borderLight,
     marginVertical: spacing.sm,
   },
-  txnRow: {
+  savingsStripWrap: {
+    marginHorizontal: -spacing.lg,
+    marginTop: 6,
+  },
+  scallopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    height: 8,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  scallopDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#1E4DB7',
+    marginTop: 1,
+  },
+  savingsStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.xs,
+    justifyContent: 'center',
+    backgroundColor: '#1E4DB7',
+    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  savingsShimmer: {
+    position: 'absolute',
+    top: -12,
+    bottom: -12,
+    width: 72,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  receiverHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: spacing.md,
+    marginBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  receiverAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: spacing.md,
   },
   footerBar: {
     flexDirection: 'row',
     gap: spacing.sm,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
   },
   reorderBtn: {
     flex: 1,
   },
-  trackBtn: {
+  secondaryBtn: {
     flex: 1,
   },
-  reviewHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xs,
-  },
-  reviewActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF0F5',
-    borderWidth: 1,
-    borderColor: '#FFD6E5',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: radius.pill,
-  },
-  reviewDetailsBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    marginTop: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-  },
-  reviewScoreRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  reviewScoreItem: {
-    alignItems: 'center',
-  },
-  reviewScoreDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: colors.borderLight,
-  },
-  reviewQuoteRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.sm,
-    padding: 8,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-  },
 });
-

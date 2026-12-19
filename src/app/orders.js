@@ -9,7 +9,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, TextInput, Platform, Image } from 'react-native';
 import { TERMINAL_ORDER_STATUSES, orderStatusLabel, paymentLabel } from '../utils/orderPayment';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
@@ -42,18 +42,18 @@ const FOOD_COMPLIMENTS = [
 ];
 
 const getRatingSentiment = (rating) => {
-  if (!rating || rating === 0) return 'Tap a star to rate your food (1-5)';
+  if (!rating || rating === 0) return 'Tap a star to rate your order';
   switch (rating) {
     case 5:
-      return '5.0 / 5 · Outstanding! Loved the taste & macros';
+      return "We're glad you loved it!";
     case 4:
-      return '4.0 / 5 · Very Good · Clean & wholesome';
+      return 'Great! Thanks for rating';
     case 3:
-      return '3.0 / 5 · Good · Met expectations';
+      return 'Good — tell us what can be better';
     case 2:
-      return '2.0 / 5 · Fair · Could be improved';
+      return 'Sorry it fell short';
     case 1:
-      return '1.0 / 5 · Poor · Needs attention';
+      return "We're sorry — tell us what went wrong";
     default:
       return '';
   }
@@ -85,8 +85,22 @@ export default function OrdersScreen() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('ALL');
-  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [reorderingId, setReorderingId] = useState(null);
+
+  const formatOrderPlacedAt = (dateValue) => {
+    if (!dateValue) return 'Recently';
+    const d = new Date(dateValue);
+    if (Number.isNaN(d.getTime())) return 'Recently';
+    const day = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+    return `${day}, ${time}`;
+  };
+
+  const formatMoney = (val) => {
+    const num = Number(val || 0);
+    return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
+  };
 
   // Review Modal State (Empty stars by default: 0, separate submit states)
   const [ratingModalOrder, setRatingModalOrder] = useState(null);
@@ -98,6 +112,8 @@ export default function OrdersScreen() {
   const [modalRiderSubmitted, setModalRiderSubmitted] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [modalFeedback, setModalFeedback] = useState(null);
+  const [feedbackViewOrder, setFeedbackViewOrder] = useState(null);
+  const [pendingRatings, setPendingRatings] = useState({}); // { [orderId]: 1..5 }
 
   useEffect(() => {
     loadOrders();
@@ -177,6 +193,11 @@ export default function OrdersScreen() {
       setOrders((prev) =>
         prev.map((o) => (o.id === ratingModalOrder.id ? { ...o, review: mergedReview } : o))
       );
+      setPendingRatings((prev) => {
+        const next = { ...prev };
+        delete next[ratingModalOrder.id];
+        return next;
+      });
       setModalFoodSubmitted(true);
       setModalFeedback({ type: 'success', text: `Food review saved (${modalFoodRating}/5 stars).` });
       if (Platform.OS !== 'web') {
@@ -236,13 +257,18 @@ export default function OrdersScreen() {
     (o) => !TERMINAL_ORDER_STATUSES.includes(o.status) && o.status !== 'REJECTED_KITCHEN_BUSY'
   );
 
-  // Past orders list
+  // Past orders list (filtered by tab + live search query)
   const pastOrders = orders.filter((o) => {
-    if (activeFilter === 'DELIVERED') {
-      return o.status === 'DELIVERED';
-    }
-    // 'ALL' shows delivered and completed historical orders
-    return TERMINAL_ORDER_STATUSES.includes(o.status);
+    const matchesTab =
+      activeFilter === 'DELIVERED'
+        ? o.status === 'DELIVERED'
+        : TERMINAL_ORDER_STATUSES.includes(o.status);
+    if (!matchesTab) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    const code = String(o.displayCode || o.orderCode || o.id || '').toLowerCase();
+    const dishMatch = (o.items || []).some((it) => String(it.name || '').toLowerCase().includes(q));
+    return code.includes(q) || dishMatch;
   });
 
   const handleReorder = async (order) => {
@@ -297,23 +323,20 @@ export default function OrdersScreen() {
 
   return (
     <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
-      {/* Clean Top Header with Circular Back Button */}
+      {/* Clean Top Header — "Your Orders" centered */}
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.push('/home')}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/home'))}
           style={styles.backBtn}
           hitSlop={10}
-          accessibilityLabel="Back to Home"
+          accessibilityLabel="Go back"
         >
           <AppIcon name="arrow-left" size={18} color={colors.forest} />
         </Pressable>
 
         <View style={styles.headerTitleWrap}>
-          <AppText variant="h3" weight="heavy" color={colors.forest}>
-            My Orders
-          </AppText>
-          <AppText variant="tiny" color={colors.muted}>
-            Meal history & past deliveries
+          <AppText variant="h3" weight="heavy" color={colors.forest} align="center">
+            Your Orders
           </AppText>
         </View>
 
@@ -323,11 +346,26 @@ export default function OrdersScreen() {
           style={styles.refreshBtn}
           accessibilityLabel="Refresh orders"
         >
-          <AppIcon name="refresh" size={13} color={colors.forest} />
-          <AppText variant="caption" weight="bold" color={colors.forest} style={{ marginLeft: 4 }}>
-            Refresh
-          </AppText>
+          <AppIcon name="refresh" size={15} color={colors.forest} />
         </Pressable>
+      </View>
+
+      {/* Search by dish or order ID */}
+      <View style={styles.searchBar}>
+        <AppIcon name="search" size={16} color={colors.muted} />
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search by dish or order ID"
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+          returnKeyType="search"
+        />
+        {searchQuery ? (
+          <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+            <AppIcon name="x" size={14} color={colors.muted} />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* Prominent Active Order Banner (routes directly to dedicated live tracking) */}
@@ -408,212 +446,192 @@ export default function OrdersScreen() {
         <View style={styles.list}>
           {pastOrders.map((order) => {
             const isDelivered = order.status === 'DELIVERED';
-            const isExpanded = expandedOrderId === order.id;
+            const firstItem = order.items?.[0] || null;
+            const dishImage = firstItem?.image || firstItem?.imageUrl || null;
+            const primaryDishName =
+              firstItem?.name || `Order #${order.displayCode || order.orderCode || order.id}`;
+            const orderCode = order.displayCode || order.orderCode || order.id;
 
             return (
               <View key={order.id} style={styles.orderCard}>
-                {/* Header Row */}
-                <View style={styles.cardHeader}>
-                  <View style={styles.headerLeft}>
-                    <AppText variant="body" weight="heavy" color={colors.forest}>
-                      {order ? `#${order.displayCode || order.orderCode || order.id}` : ''}
-                    </AppText>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                      <AppIcon name="zap" size={11} color={colors.terracotta} />
-                      <AppText variant="caption" color={colors.muted}>
-                        {order.kitchenName || 'Macra kitchen'}
-                      </AppText>
+                {/* Dish Header Row (dish image + name + View menu link) */}
+                <View style={styles.dishCardHeader}>
+                  {dishImage ? (
+                    <Image source={{ uri: dishImage }} style={styles.dishThumb} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.dishThumb, styles.dishThumbFallback]}>
+                      <AppIcon name="shopping-bag" size={20} color={colors.accent} />
                     </View>
-                  </View>
+                  )}
 
-                  <View style={[styles.statusBadge, isDelivered ? styles.statusDelivered : styles.statusOther]}>
-                    <AppText
-                      variant="tiny"
-                      weight="heavy"
-                      color={isDelivered ? colors.forest : colors.muted}
-                    >
-                      {orderStatusLabel(order.status)}
+                  <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+                    <AppText variant="body" weight="heavy" color={colors.forest} numberOfLines={1}>
+                      {primaryDishName}
                     </AppText>
+                    <AppText variant="caption" color={colors.muted} numberOfLines={1}>
+                      #{orderCode}
+                    </AppText>
+                    <Pressable
+                      onPress={() => router.push('/home')}
+                      style={styles.viewMenuLink}
+                      hitSlop={6}
+                    >
+                      <AppText variant="caption" weight="bold" color={colors.accent}>
+                        View menu
+                      </AppText>
+                      <AppIcon name="chevron-right" size={12} color={colors.accent} />
+                    </Pressable>
                   </View>
                 </View>
 
-                {/* Items Summary */}
+                {/* Itemized Dishes List */}
                 <View style={styles.itemsSummary}>
                   {order.items?.map((item, idx) => (
                     <View key={idx} style={styles.itemSummaryRow}>
-                      <AppText variant="bodySmall" weight="bold" color={colors.forest} style={{ flex: 1, minWidth: 0 }}>
-                        {item.quantity || 1} × {item.name}
-                      </AppText>
-                      <AppText variant="bodySmall" weight="bold" color={colors.forest} style={{ marginLeft: 12 }}>
-                        ₹{(item.unitPrice || item.price || 0) * (item.quantity || 1)}
-                      </AppText>
+                      <View
+                        style={[
+                          styles.dietaryBox,
+                          { borderColor: item.isVeg === false ? colors.nonVeg : colors.veg },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.dietaryDot,
+                            { backgroundColor: item.isVeg === false ? colors.nonVeg : colors.veg },
+                          ]}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="body" weight="semibold" color={colors.forest}>
+                          {item.quantity || 1} × {item.name}
+                        </AppText>
+                        {item.customizations?.length > 0 ? (
+                          <AppText variant="caption" color={colors.muted} numberOfLines={1}>
+                            {item.customizations.map((c) => c.name).join(', ')}
+                          </AppText>
+                        ) : null}
+                      </View>
                     </View>
                   ))}
                 </View>
 
-                {/* Bill & Destination Toggle */}
-                {isExpanded && (
-                  <View style={styles.expandedDetails}>
-                    <View style={styles.detailLine}>
-                      <AppText variant="caption" color={colors.muted}>Destination:</AppText>
-                      <AppText variant="caption" weight="medium" color={colors.forest} style={{ flex: 1, textAlign: 'right' }}>
-                        {order.deliveryAddress || 'Delivery address'}
-                      </AppText>
-                    </View>
-                    <View style={styles.detailLine}>
-                      <AppText variant="caption" color={colors.muted}>Payment:</AppText>
-                      <AppText variant="caption" weight="bold" color={colors.forest}>
-                        {paymentLabel(order)}
-                      </AppText>
-                    </View>
-                  </View>
-                )}
+                <View style={styles.dashedDivider} />
 
+                {/* Tappable Order Placed & Price Row → Opens Order Details */}
                 <Pressable
-                  onPress={() => setExpandedOrderId(isExpanded ? null : order.id)}
-                  style={styles.expandToggleBtn}
+                  onPress={() => router.push({ pathname: '/order-details', params: { orderId: order.id } })}
+                  style={({ pressed }) => [styles.metaPriceRow, pressed && { opacity: 0.72 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View details for order ${orderCode}`}
                 >
-                  <AppText variant="tiny" weight="bold" color={colors.muted}>
-                    {isExpanded ? 'Hide Details ▲' : 'View Full Details & Bill ▼'}
-                  </AppText>
-                </Pressable>
-
-                {/* Delivered Order Review Card (Real-time application UX) */}
-                {isDelivered && (
-                  <View style={styles.reviewContainer}>
-                    {order.review ? (
-                      <View style={styles.reviewedCard}>
-                        <View style={styles.reviewedHeader}>
-                          <View style={styles.reviewedStarsRow}>
-                            <View style={styles.starBadgeContainer}>
-                              <AppIcon name="star" size={14} color="#D97706" fill="#F59E0B" />
-                              <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 4 }}>
-                                {order.review.overallRating ?? order.review.foodRating ?? '-'}
-                              </AppText>
-                            </View>
-                            <AppText variant="tiny" weight="bold" color="#64748B" style={{ marginLeft: 8 }}>
-                              Food {order.review.foodRating ?? '-'} · Rider {order.review.riderRating ?? '-'}
-                            </AppText>
-                          </View>
-
-                          <Pressable
-                            onPress={() => handleOpenReviewModal(order)}
-                            style={styles.editReviewLink}
-                            hitSlop={6}
-                          >
-                            <AppIcon name="edit" size={12} color={colors.primary} />
-                            <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
-                              Edit Review
-                            </AppText>
-                          </Pressable>
-                        </View>
-
-                        {/* Compliment badges */}
-                        {((order.review.foodTags && order.review.foodTags.length > 0) ||
-                          (order.review.riderTags && order.review.riderTags.length > 0)) && (
-                          <View style={styles.reviewedTagsWrap}>
-                            {(order.review.foodTags || []).map((tag) => (
-                              <View key={tag} style={styles.reviewedTagBadgeFood}>
-                                <AppText variant="tiny" weight="bold" color="#EA580C">
-                                  {tag}
-                                </AppText>
-                              </View>
-                            ))}
-                            {(order.review.riderTags || []).map((tag) => (
-                              <View key={tag} style={styles.reviewedTagBadgeRider}>
-                                <AppText variant="tiny" weight="bold" color={colors.primary}>
-                                  {tag}
-                                </AppText>
-                              </View>
-                            ))}
-                          </View>
-                        )}
-
-                        {/* Feedback message quote if provided */}
-                        {order.review.feedbackMessage ? (
-                          <View style={styles.reviewedQuoteBox}>
-                            <AppIcon name="message-square" size={12} color="#64748B" style={{ marginTop: 2 }} />
-                            <AppText variant="caption" color="#334155" style={{ marginLeft: 6, flex: 1, fontStyle: 'italic' }}>
-                              "{order.review.feedbackMessage}"
-                            </AppText>
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : (
-                      <View style={styles.unreviewedPromptCard}>
-                        <View style={styles.unreviewedPromptInfo}>
-                          <AppText variant="bodySmall" weight="heavy" color="#0F172A">
-                            Rate your food & delivery
-                          </AppText>
-                          <AppText variant="tiny" color="#64748B">
-                            Help chef & delivery partner improve
-                          </AppText>
-                        </View>
-
-                        <View style={styles.quickStarsRow}>
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Pressable
-                              key={star}
-                              onPress={() => handleOpenReviewModal(order, star)}
-                              style={styles.quickStarTouch}
-                              hitSlop={4}
-                            >
-                              <AppIcon name="star" size={20} color="#CBD5E1" fill="none" />
-                            </Pressable>
-                          ))}
-                        </View>
-
-                        <Pressable
-                          onPress={() => handleOpenReviewModal(order, 0)}
-                          style={styles.rateOrderBtn}
-                        >
-                          <AppIcon name="star" size={13} color="#FFFFFF" fill="none" style={{ marginRight: 4 }} />
-                          <AppText variant="tiny" weight="heavy" color="#FFFFFF">
-                            Rate Order
-                          </AppText>
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-                )}
-
-                {/* Card Footer: Total Paid & Actions */}
-                <View style={styles.cardFooter}>
-                  <View>
-                    <AppText variant="tiny" color={colors.muted}>Total Paid</AppText>
-                    <AppText variant="title2" weight="heavy" color={colors.forest}>
-                      ₹{order.totalAmount || 0}
+                  <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                    <AppText variant="caption" color={colors.muted}>
+                      Order placed on {formatOrderPlacedAt(order.createdAt)}
+                    </AppText>
+                    <AppText
+                      variant="caption"
+                      weight="bold"
+                      color={isDelivered ? colors.forest : colors.error}
+                      style={{ marginTop: 2 }}
+                    >
+                      {orderStatusLabel(order.status)}
                     </AppText>
                   </View>
 
-                  <View style={styles.cardActionsRow}>
-                    <Pressable
-                      onPress={() => router.push({ pathname: '/order-tracking', params: { orderId: order.id } })}
-                      style={({ pressed }) => [
-                        styles.trackOrderBtn,
-                        pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-                      ]}
-                      accessibilityLabel="Track this order"
-                    >
-                      <AppIcon name="map-pin" size={13} color={colors.forest} />
-                      <AppText variant="caption" weight="bold" color={colors.forest} style={{ marginLeft: 4 }}>
-                        Track
-                      </AppText>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => handleReorder(order)}
-                      disabled={reorderingId === order.id}
-                      style={({ pressed }) => [
-                        styles.reorderBtn,
-                        pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-                      ]}
-                    >
-                      <AppText variant="bodySmall" weight="bold" color="#FFFFFF">
-                        {reorderingId === order.id ? 'Reordering...' : 'Reorder'}
-                      </AppText>
-                    </Pressable>
+                  <View style={styles.priceChevronWrap}>
+                    <AppText variant="body" weight="heavy" color={colors.forest}>
+                      ₹{formatMoney(order.totalAmount || 0)}
+                    </AppText>
+                    <AppIcon name="chevron-right" size={16} color={colors.muted} />
                   </View>
+                </Pressable>
+
+                {/* Card Footer: Rate Stars + Reorder (no Track button) */}
+                <View style={styles.cardFooter}>
+                  {isDelivered ? (
+                    order.review ? (
+                      <View>
+                        <View style={styles.ratedInlineWrap}>
+                          <AppText variant="body" weight="bold" color={colors.forest}>
+                            You rated {order.review.overallRating ?? order.review.foodRating ?? '-'}
+                          </AppText>
+                          <AppIcon
+                            name="star"
+                            size={15}
+                            color="#F5C542"
+                            fill="#F5C542"
+                            style={{ marginLeft: 4 }}
+                          />
+                        </View>
+                        <Pressable
+                          onPress={() => setFeedbackViewOrder(order)}
+                          style={styles.feedbackLinkRow}
+                          hitSlop={6}
+                        >
+                          <AppText variant="caption" weight="bold" color={colors.accent}>
+                            View your feedback
+                          </AppText>
+                          <AppIcon name="chevron-right" size={12} color={colors.accent} />
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <View>
+                        <View style={styles.rateStarsInline}>
+                          <AppText variant="body" weight="bold" color={colors.forest} style={{ marginRight: 6 }}>
+                            Rate
+                          </AppText>
+                          {[1, 2, 3, 4, 5].map((star) => {
+                            const selectedForOrder = pendingRatings[order.id] || 0;
+                            const isFilled = star <= selectedForOrder;
+                            return (
+                              <Pressable
+                                key={star}
+                                onPress={() => {
+                                  setPendingRatings((prev) => ({ ...prev, [order.id]: star }));
+                                  handleOpenReviewModal(order, star);
+                                }}
+                                style={styles.quickStarTouch}
+                                hitSlop={4}
+                              >
+                                <AppIcon
+                                  name="star"
+                                  size={19}
+                                  color={isFilled ? '#E2B93B' : '#CBD5E1'}
+                                  fill={isFilled ? '#F5C542' : 'none'}
+                                />
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                        <Pressable
+                          onPress={() => handleOpenReviewModal(order, pendingRatings[order.id] || 0)}
+                          style={styles.feedbackLinkRow}
+                          hitSlop={6}
+                        >
+                          <AppText variant="caption" weight="bold" color={colors.accent}>
+                            Share more feedback
+                          </AppText>
+                          <AppIcon name="chevron-right" size={12} color={colors.accent} />
+                        </Pressable>
+                      </View>
+                    )
+                  ) : (
+                    <View />
+                  )}
+
+                  <Pressable
+                    onPress={() => handleReorder(order)}
+                    disabled={reorderingId === order.id}
+                    style={({ pressed }) => [
+                      styles.reorderBtn,
+                      pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <AppIcon name="refresh" size={13} color="#FFFFFF" />
+                    <AppText variant="bodySmall" weight="bold" color="#FFFFFF" style={{ marginLeft: 5 }}>
+                      {reorderingId === order.id ? 'Adding...' : 'Reorder'}
+                    </AppText>
+                  </Pressable>
                 </View>
               </View>
             );
@@ -716,23 +734,27 @@ export default function OrdersScreen() {
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Pressable
                           key={star}
-                          onPress={() => setModalFoodRating(star)}
+                          onPress={() => {
+                            setModalFoodRating(star);
+                            if (ratingModalOrder?.id) {
+                              setPendingRatings((prev) => ({ ...prev, [ratingModalOrder.id]: star }));
+                            }
+                          }}
                           style={styles.modalStarTouch}
                           hitSlop={6}
                         >
                           <AppIcon
                             name="star"
                             size={32}
-                            color={star <= modalFoodRating ? '#F59E0B' : '#E2E8F0'}
-                            fill={star <= modalFoodRating ? '#FFB800' : 'none'}
+                            color={star <= modalFoodRating ? '#E2B93B' : '#E2E8F0'}
+                            fill={star <= modalFoodRating ? '#F5C542' : 'none'}
                           />
                         </Pressable>
                       ))}
                     </View>
 
                     <View style={styles.sentimentBadgeFood}>
-                      <AppIcon name="star" size={13} color="#D97706" fill={modalFoodRating > 0 ? '#F59E0B' : 'none'} />
-                      <AppText variant="caption" weight="heavy" color="#B45309" style={{ marginLeft: 6 }}>
+                      <AppText variant="caption" weight="bold" color={colors.textPrimary}>
                         {getRatingSentiment(modalFoodRating)}
                       </AppText>
                     </View>
@@ -799,7 +821,6 @@ export default function OrdersScreen() {
                         pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
                       ]}
                     >
-                      <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
                       <AppText variant="body" weight="heavy" color="#FFFFFF">
                         {submittingReview ? 'Submitting...' : 'Submit Food Review'}
                       </AppText>
@@ -816,23 +837,12 @@ export default function OrdersScreen() {
                           Food Review Submitted
                         </AppText>
                         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                          <AppIcon name="star" size={14} color="#F59E0B" fill="#FFB800" />
+                          <AppIcon name="star" size={14} color="#E2B93B" fill="#F5C542" />
                           <AppText variant="caption" weight="heavy" color="#1E293B" style={{ marginLeft: 4 }}>
                             {modalFoodRating}.0 / 5.0 Rating
                           </AppText>
                         </View>
                       </View>
-
-                      <Pressable
-                        onPress={() => setModalFoodSubmitted(false)}
-                        style={styles.miniEditBtn}
-                        hitSlop={6}
-                      >
-                        <AppIcon name="edit" size={12} color={colors.primary} />
-                        <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
-                          Edit
-                        </AppText>
-                      </Pressable>
                     </View>
 
                     {modalFoodTags.length > 0 && (
@@ -859,116 +869,140 @@ export default function OrdersScreen() {
                 )}
               </View>
 
-              <View style={styles.modalDivider} />
-
-              {/* Section 2: Rider Rating (Stars only, separate submit button) */}
-              <View style={styles.modalSection}>
-                <View style={styles.modalSectionTitleRow}>
-                  <View style={styles.riderAvatarPill}>
-                    <AppText variant="bodySmall" weight="heavy" color="#FFFFFF">
-                      {(ratingModalOrder?.riderName || 'Delivery partner').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-                    </AppText>
-                  </View>
-                  <View style={{ marginLeft: 10, flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <AppText variant="body" weight="heavy" color="#1E293B">
-                        {ratingModalOrder?.riderName || 'Delivery partner'}
-                      </AppText>
-                      <View style={styles.verifiedPartnerBadge}>
-                        <AppIcon name="check-circle" size={10} color="#FFFFFF" strokeWidth={3} />
-                        <AppText variant="tiny" weight="heavy" color="#FFFFFF" style={{ marginLeft: 3, fontSize: 10 }}>
-                          Verified
-                        </AppText>
-                      </View>
-                    </View>
-                    <AppText variant="tiny" color="#64748B">
-                      Delivery Partner · Safe bike delivery
-                    </AppText>
-                  </View>
-                </View>
-
-                {!modalRiderSubmitted ? (
-                  <>
-                    {/* 5 Rider Stars (Default empty) */}
-                    <View style={styles.modalStarsRow}>
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Pressable
-                          key={star}
-                          onPress={() => setModalRiderRating(star)}
-                          style={styles.modalStarTouch}
-                          hitSlop={6}
-                        >
-                          <AppIcon
-                            name="star"
-                            size={32}
-                            color={star <= modalRiderRating ? '#F59E0B' : '#E2E8F0'}
-                            fill={star <= modalRiderRating ? '#FFB800' : 'none'}
-                          />
-                        </Pressable>
-                      ))}
-                    </View>
-
-                    <View style={styles.sentimentBadgeRider}>
-                      <AppIcon name="truck" size={13} color="#059669" />
-                      <AppText variant="caption" weight="heavy" color="#047857" style={{ marginLeft: 6 }}>
-                        {getRiderSentiment(modalRiderRating)}
-                      </AppText>
-                    </View>
-
-                    {/* Submit Rider Review Button */}
-                    <Pressable
-                      onPress={handleSubmitModalRiderReview}
-                      disabled={submittingReview}
-                      style={({ pressed }) => [
-                        styles.submitModalBtn,
-                        pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
-                      ]}
-                    >
-                      <AppIcon name="star" size={18} color="#FFFFFF" fill="#FFFFFF" style={{ marginRight: 8 }} />
-                      <AppText variant="body" weight="heavy" color="#FFFFFF">
-                        {submittingReview ? 'Submitting...' : 'Submit Rider Review'}
-                      </AppText>
-                    </Pressable>
-                  </>
-                ) : (
-                  <View style={styles.submittedCardSection}>
-                    <View style={styles.submittedHeaderRow}>
-                      <View style={styles.submittedMiniBadge}>
-                        <AppIcon name="check" size={14} color="#FFFFFF" strokeWidth={3} />
-                      </View>
-                      <View style={{ marginLeft: 8, flex: 1 }}>
-                        <AppText variant="bodySmall" weight="heavy" color="#10B981">
-                          Rider Rating Submitted
-                        </AppText>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                          <AppIcon name="star" size={14} color="#F59E0B" fill="#FFB800" />
-                          <AppText variant="caption" weight="heavy" color="#1E293B" style={{ marginLeft: 4 }}>
-                            {modalRiderRating}.0 / 5.0 Rating
-                          </AppText>
-                        </View>
-                      </View>
-
-                      <Pressable
-                        onPress={() => setModalRiderSubmitted(false)}
-                        style={styles.miniEditBtn}
-                        hitSlop={6}
-                      >
-                        <AppIcon name="edit" size={12} color={colors.primary} />
-                        <AppText variant="tiny" weight="heavy" color={colors.primary} style={{ marginLeft: 4 }}>
-                          Edit
-                        </AppText>
-                      </Pressable>
-                    </View>
-
-                    <AppText variant="caption" color="#64748B" style={{ marginTop: 6 }}>
-                      Thank you for rating {ratingModalOrder?.riderName || 'your delivery partner'}'s delivery service.
-                    </AppText>
-                  </View>
-                )}
-              </View>
-
               <View style={{ height: 24 }} />
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Read-Only "View your feedback" Bottom Sheet Modal */}
+      <Modal
+        visible={Boolean(feedbackViewOrder)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFeedbackViewOrder(null)}
+      >
+        <View style={styles.feedbackViewOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFillObject}
+            onPress={() => setFeedbackViewOrder(null)}
+            accessibilityLabel="Close feedback sheet"
+          />
+          <View style={styles.feedbackViewCard}>
+            <View style={styles.sheetHandle} />
+            {/* Header */}
+            <View style={styles.feedbackViewHeader}>
+              <Pressable
+                onPress={() => setFeedbackViewOrder(null)}
+                style={styles.feedbackViewCloseBtn}
+                hitSlop={10}
+                accessibilityLabel="Close feedback view"
+              >
+                <AppIcon name="arrow-left" size={18} color={colors.primary} />
+              </Pressable>
+              <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={{ flex: 1 }}>
+                Your Feedback
+              </AppText>
+              <View style={{ width: 36 }} />
+            </View>
+
+            {feedbackViewOrder ? (() => {
+              const rev = feedbackViewOrder.review || {};
+              const firstItem = feedbackViewOrder.items?.[0] || null;
+              const dishImg = firstItem?.image || firstItem?.imageUrl || null;
+              const ratingVal = rev.overallRating ?? rev.foodRating ?? rev.riderRating ?? '-';
+              const tags = [...(rev.foodTags || []), ...(rev.riderTags || [])];
+              return (
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {/* Author + Verified Order + Rating Pill */}
+                  <View style={styles.postAuthorRow}>
+                    <View style={styles.postAvatar}>
+                      <AppIcon name="user" size={18} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+                      <AppText variant="body" weight="bold" color={colors.textPrimary}>
+                        {customer?.name || 'Customer'}
+                      </AppText>
+                      <View style={styles.verifiedRow}>
+                        <AppIcon name="check-circle" size={12} color="#15803D" />
+                        <AppText variant="caption" color="#15803D" style={{ marginLeft: 4 }}>
+                          Verified order
+                        </AppText>
+                      </View>
+                    </View>
+                    <View style={styles.postRatingPill}>
+                      <AppText variant="caption" weight="bold" color="#FFFFFF">
+                        {ratingVal}
+                      </AppText>
+                      <AppIcon name="star" size={11} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
+                    </View>
+                  </View>
+
+                  {/* Dish Card */}
+                  <View style={styles.postDishBox}>
+                    {dishImg ? (
+                      <Image source={{ uri: dishImg }} style={styles.postDishThumb} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.postDishThumb, styles.dishThumbFallback]}>
+                        <AppIcon name="shopping-bag" size={18} color={colors.accent} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+                      <AppText variant="body" weight="bold" color={colors.textPrimary} numberOfLines={1}>
+                        {firstItem?.name || 'Macra Meal'}
+                      </AppText>
+                      <AppText variant="caption" color={colors.textSecondary}>
+                        Order #{feedbackViewOrder.displayCode || feedbackViewOrder.orderCode || feedbackViewOrder.id}
+                      </AppText>
+                    </View>
+                  </View>
+
+                  {/* Scores */}
+                  <View style={styles.postScoresRow}>
+                    {rev.foodRating != null && (
+                      <View style={styles.postScoreChip}>
+                        <AppIcon name="star" size={13} color="#E2B93B" fill="#F5C542" />
+                        <AppText variant="caption" weight="bold" color={colors.textPrimary} style={{ marginLeft: 4 }}>
+                          Food: {rev.foodRating}/5
+                        </AppText>
+                      </View>
+                    )}
+                    {rev.riderRating != null && (
+                      <View style={styles.postScoreChip}>
+                        <AppIcon name="star" size={13} color="#E2B93B" fill="#F5C542" />
+                        <AppText variant="caption" weight="bold" color={colors.textPrimary} style={{ marginLeft: 4 }}>
+                          Delivery: {rev.riderRating}/5
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Tags */}
+                  {tags.length > 0 && (
+                    <View style={styles.postTagsWrap}>
+                      {tags.map((tag) => (
+                        <View key={tag} style={styles.postTagPill}>
+                          <AppText variant="caption" weight="semibold" color={colors.accent}>
+                            {tag}
+                          </AppText>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {/* Comment */}
+                  {rev.feedbackMessage ? (
+                    <AppText variant="body" color={colors.textPrimary} style={styles.postCommentText}>
+                      {rev.feedbackMessage}
+                    </AppText>
+                  ) : null}
+
+                  <AppText variant="caption" color={colors.textMuted} style={{ marginTop: spacing.md }}>
+                    Submitted on {formatOrderPlacedAt(rev.reviewedAt || rev.updatedAt || feedbackViewOrder.createdAt)}
+                  </AppText>
+                </ScrollView>
+              );
+            })() : null}
           </View>
         </View>
       </Modal>
@@ -1003,15 +1037,15 @@ const styles = StyleSheet.create({
   },
   headerTitleWrap: {
     flex: 1,
-    marginLeft: 12,
+    alignItems: 'center',
   },
   refreshBtn: {
-    flexDirection: 'row',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.softGreen,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
   },
   activeOrderCard: {
     flexDirection: 'row',
@@ -1135,9 +1169,10 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   reorderBtn: {
+    flexDirection: 'row',
     backgroundColor: colors.forest,
-    height: 44,
-    paddingHorizontal: 18,
+    height: 40,
+    paddingHorizontal: 16,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1369,11 +1404,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 14,
     marginVertical: 8,
-    backgroundColor: '#FFFBEB',
-    borderRadius: 16,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: '#FEF3C7',
   },
   modalStarTouch: {
     padding: 4,
@@ -1382,15 +1413,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF3C7',
-    borderRadius: 10,
-    paddingVertical: 6,
+    paddingVertical: 4,
     paddingHorizontal: 12,
     alignSelf: 'center',
     marginTop: 4,
     marginBottom: 6,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
   },
   sentimentBadgeRider: {
     flexDirection: 'row',
@@ -1483,5 +1510,215 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 4,
     paddingHorizontal: 8,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingHorizontal: spacing.md,
+    height: 46,
+    marginBottom: spacing.md,
+    gap: 8,
+    ...shadows.subtle,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
+    paddingVertical: 0,
+  },
+  dishCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: spacing.sm + 2,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  dishThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  dishThumbFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+  },
+  viewMenuLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 2,
+    alignSelf: 'flex-start',
+  },
+  dietaryBox: {
+    width: 14,
+    height: 14,
+    borderWidth: 1.5,
+    borderRadius: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+    marginTop: 3,
+  },
+  dietaryDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  dashedDivider: {
+    height: 1,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderLight,
+    marginVertical: spacing.sm + 2,
+  },
+  metaPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.xs,
+  },
+  priceChevronWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  rateStarsInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratedInlineWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  feedbackLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 4,
+    alignSelf: 'flex-start',
+  },
+  feedbackViewOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(26, 11, 20, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  feedbackViewCard: {
+    width: '100%',
+    maxHeight: '85%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+    borderTopWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.card,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E2E8F0',
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  feedbackViewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: spacing.md,
+    marginBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  feedbackViewCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  postAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  postAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifiedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  postRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EAB948',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  postDishBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    padding: spacing.sm + 2,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+  },
+  postDishThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+  },
+  postScoresRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: spacing.sm,
+  },
+  postScoreChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  postTagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+    marginBottom: spacing.sm,
+  },
+  postTagPill: {
+    backgroundColor: colors.accentSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  postCommentText: {
+    lineHeight: 21,
+    marginTop: spacing.xs,
   },
 });
