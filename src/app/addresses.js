@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   labelIcon: {
-    fontSize: 18,
+    fontSize: 16,
   },
   defaultPill: {
     backgroundColor: colors.forestGreenSurface,

@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     borderRadius: radius.md,
     paddingHorizontal: 12,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textPrimary,
     marginTop: 8,
     backgroundColor: '#FFFFFF',
