@@ -27,7 +27,6 @@ import {
   AUTH_COLORS,
   AuthBackdropCircles,
   AuthHeader,
-  AuthChip,
   AuthPrimaryButton,
   AuthPromoStrip,
   AuthSecurityNote,
@@ -149,8 +148,6 @@ export default function LoginScreen() {
 
           {/* Top-Anchored Headline & Subtext */}
           <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall]}>
-            <AuthChip label="Fresh · High-protein · Cloud kitchens" style={{ marginBottom: 12 }} />
-
             <AppText style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
               Log in with your{'\n'}
               <AppText style={styles.headlineAccent}>mobile number</AppText>
