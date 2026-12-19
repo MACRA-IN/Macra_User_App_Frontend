@@ -16,6 +16,7 @@ export const useCartStore = create((set, get) => ({
   items: [], // Array of { id: string, cartItemId: string, product: object, quantity: number, customizations: array, unitPrice: number }
   cartKitchenId: null, // Kitchen hub from which items in cart originated
   appliedCoupon: null, // { code, type, discountValue, discountType, maxDiscount, minOrderAmount, computedDiscount, title }
+  couponManuallyRemoved: false,
   billing: DEFAULT_BILLING_CONFIG, // live fee rules from GET /pricing/config
 
   /** Loads the fee rules admins set in Settings. Safe to call repeatedly. */
@@ -41,8 +42,8 @@ export const useCartStore = create((set, get) => ({
   // Actions
   setCartKitchenId: (kitchenId) => set({ cartKitchenId: kitchenId }),
 
-  applyCoupon: (coupon) => set({ appliedCoupon: coupon }),
-  removeCoupon: () => set({ appliedCoupon: null }),
+  applyCoupon: (coupon) => set({ appliedCoupon: coupon, couponManuallyRemoved: false }),
+  removeCoupon: () => set({ appliedCoupon: null, couponManuallyRemoved: true }),
 
   /**
    * Cart & location protection:
@@ -127,10 +128,12 @@ export const useCartStore = create((set, get) => ({
       if (!existing) return state;
 
       if (existing.quantity <= 1) {
+        const nextItems = state.items.filter(
+          (item) => item.cartItemId !== itemId && item.id !== itemId
+        );
         return {
-          items: state.items.filter(
-            (item) => item.cartItemId !== itemId && item.id !== itemId
-          ),
+          items: nextItems,
+          ...(nextItems.length === 0 ? { appliedCoupon: null, couponManuallyRemoved: false } : {}),
         };
       }
 
@@ -145,11 +148,15 @@ export const useCartStore = create((set, get) => ({
   },
 
   removeItem: (itemId) => {
-    set((state) => ({
-      items: state.items.filter(
+    set((state) => {
+      const nextItems = state.items.filter(
         (item) => item.cartItemId !== itemId && item.id !== itemId
-      ),
-    }));
+      );
+      return {
+        items: nextItems,
+        ...(nextItems.length === 0 ? { appliedCoupon: null, couponManuallyRemoved: false } : {}),
+      };
+    });
   },
 
   updateQuantity: (itemId, quantity) => {
@@ -188,7 +195,14 @@ export const useCartStore = create((set, get) => ({
     });
   },
 
-  clearCart: () => set({ items: [], cartKitchenId: null, appliedCoupon: null, checkoutAttempt: null }),
+  clearCart: () =>
+    set({
+      items: [],
+      cartKitchenId: null,
+      appliedCoupon: null,
+      couponManuallyRemoved: false,
+      checkoutAttempt: null,
+    }),
 
   /**
    * Idempotency key for placing this exact basket. Retrying the same basket (e.g. after a
@@ -325,7 +339,8 @@ export async function hydrateCart() {
       useCartStore.setState({
         items: saved.items.filter((i) => i && i.product && i.product.id && i.quantity > 0),
         cartKitchenId: saved.cartKitchenId ?? null,
-        appliedCoupon: saved.appliedCoupon ?? null,
+        appliedCoupon: null,
+        couponManuallyRemoved: false,
       });
     }
   } catch {
@@ -338,11 +353,11 @@ export async function hydrateCart() {
 let saveTimer = null;
 useCartStore.subscribe((state, prev) => {
   if (!cartHydrated) return;
-  if (state.items === prev.items && state.cartKitchenId === prev.cartKitchenId && state.appliedCoupon === prev.appliedCoupon) return;
+  if (state.items === prev.items && state.cartKitchenId === prev.cartKitchenId) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const { items, cartKitchenId, appliedCoupon } = useCartStore.getState();
-    AsyncStorage.setItem(CART_KEY, JSON.stringify({ items, cartKitchenId, appliedCoupon })).catch(() => {});
+    const { items, cartKitchenId } = useCartStore.getState();
+    AsyncStorage.setItem(CART_KEY, JSON.stringify({ items, cartKitchenId })).catch(() => {});
   }, 150);
 });
 

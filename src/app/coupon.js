@@ -1,10 +1,11 @@
 /**
- * Macra Food — Apply Coupon Screen (Screen 3)
- * Handles coupon validation, error/expiry messaging, and promo card application.
+ * Macra Food — Apply Coupon Screen
+ * Handles coupon validation, error/expiry messaging, auto-apply for valid offers,
+ * input syncing, and a "Congratulations!" celebration effect.
  */
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -12,65 +13,137 @@ import {
   AppText,
   AppInput,
   AppIcon,
-  PrimaryButton,
   LoadingIndicator,
+  CouponCelebration,
 } from '../components';
 import couponRepository from '../repositories/couponRepository';
 import useCartStore from '../store/useCartStore';
 
 export default function CouponScreen() {
   const router = useRouter();
-  const { getSubtotal, getDeliveryFee, applyCoupon, appliedCoupon } = useCartStore();
+  const {
+    getSubtotal,
+    getDeliveryFee,
+    applyCoupon,
+    removeCoupon,
+    appliedCoupon,
+    couponManuallyRemoved,
+  } = useCartStore();
 
-  const [inputCode, setInputCode] = useState('');
+  const [inputCode, setInputCode] = useState(appliedCoupon?.code || '');
   const [availableCoupons, setAvailableCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [validating, setValidating] = useState(false);
   const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', message }
+  const [celebration, setCelebration] = useState(null); // { code, discount, returnBack }
 
   const subtotal = getSubtotal();
 
+  // Keep input field synced when an applied coupon is already active
   useEffect(() => {
+    if (appliedCoupon?.code) {
+      setInputCode(appliedCoupon.code);
+    }
+  }, [appliedCoupon?.code]);
+
+  const estimateDiscount = useCallback(
+    (coupon) => {
+      if (!coupon || subtotal < (coupon.minOrderAmount || 0)) return 0;
+      if (coupon.type === 'FREE_DELIVERY') {
+        const fee = getDeliveryFee();
+        return coupon.maxDiscount ? Math.min(fee, coupon.maxDiscount) : fee;
+      }
+      if (coupon.discountType === 'FLAT') {
+        return Math.min(coupon.discountValue || 0, subtotal);
+      }
+      if (coupon.discountType === 'PERCENTAGE') {
+        const raw = Math.round((subtotal * (coupon.discountValue || 0)) / 100);
+        return coupon.maxDiscount ? Math.min(raw, coupon.maxDiscount) : raw;
+      }
+      return 0;
+    },
+    [subtotal, getDeliveryFee]
+  );
+
+  const handleApplyCode = useCallback(
+    async (codeToApply, options = {}) => {
+      const { auto = false, goBackOnSuccess = !auto } = options;
+      const cleanCode = String(codeToApply ?? inputCode).trim().toUpperCase();
+      if (!cleanCode) {
+        if (!auto) {
+          setFeedback({ type: 'error', message: 'Please enter a coupon code.' });
+        }
+        return false;
+      }
+
+      try {
+        setValidating(true);
+        setFeedback(null);
+        const res = await couponRepository.validateCoupon(cleanCode, subtotal, getDeliveryFee());
+
+        if (res.isValid) {
+          applyCoupon(res.coupon);
+          setInputCode(res.coupon.code);
+          setFeedback({ type: 'success', message: res.message });
+          setCelebration({
+            code: res.coupon.code,
+            discount: res.coupon.computedDiscount ?? estimateDiscount(res.coupon),
+            autoApplied: auto,
+            returnBack: goBackOnSuccess,
+          });
+          return true;
+        }
+        if (!auto) {
+          setFeedback({ type: 'error', message: res.error });
+        }
+        return false;
+      } finally {
+        setValidating(false);
+      }
+    },
+    [inputCode, subtotal, getDeliveryFee, applyCoupon, estimateDiscount]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const loadCoupons = async () => {
+      try {
+        setLoading(true);
+        const res = await couponRepository.getAvailableCoupons();
+        if (!active) return;
+        const list = res.success && Array.isArray(res.coupons) ? res.coupons : [];
+        // Load available offers so user can see suggestions and tap APPLY
+        setAvailableCoupons(list);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
     loadCoupons();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const loadCoupons = async () => {
-    try {
-      setLoading(true);
-      const res = await couponRepository.getAvailableCoupons();
-      if (res.success) {
-        setAvailableCoupons(res.coupons);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleApplyCode = async (codeToApply) => {
-    const code = codeToApply || inputCode;
-    if (!code || code.trim() === '') {
-      setFeedback({ type: 'error', message: 'Please enter a coupon code.' });
-      return;
-    }
-
-    try {
-      setValidating(true);
-      setFeedback(null);
-      const res = await couponRepository.validateCoupon(code, subtotal, getDeliveryFee());
-
-      if (res.isValid) {
-        applyCoupon(res.coupon);
-        setFeedback({ type: 'success', message: res.message });
-        setTimeout(() => {
-          router.back();
-        }, 800);
+  const handleCloseCelebration = useCallback(() => {
+    const shouldGoBack = Boolean(celebration?.returnBack);
+    setCelebration(null);
+    if (shouldGoBack) {
+      if (router.canGoBack()) {
+        router.back();
       } else {
-        setFeedback({ type: 'error', message: res.error });
+        router.replace('/cart');
       }
-    } finally {
-      setValidating(false);
     }
+  }, [celebration, router]);
+
+  const handleRemoveApplied = () => {
+    removeCoupon();
+    setInputCode('');
+    setFeedback(null);
   };
+
+  const isAppliedCodeInput =
+    Boolean(appliedCoupon?.code) && inputCode.trim().toUpperCase() === appliedCoupon.code;
 
   return (
     <ScreenContainer
@@ -93,6 +166,13 @@ export default function CouponScreen() {
         </View>
       }
     >
+      <CouponCelebration
+        visible={Boolean(celebration)}
+        code={celebration?.code}
+        discount={celebration?.discount}
+        onClose={handleCloseCelebration}
+      />
+
       {/* Manual Input Box */}
       <View style={styles.inputCard}>
         <View style={styles.inputRow}>
@@ -105,22 +185,27 @@ export default function CouponScreen() {
               }}
               placeholder="ENTER COUPON CODE"
               autoCapitalize="characters"
-              containerStyle={styles.inputContainer}
+              style={styles.inputContainer}
             />
           </View>
           <Pressable
-            onPress={() => handleApplyCode(inputCode)}
-            disabled={validating || !inputCode.trim()}
+            onPress={() => (isAppliedCodeInput ? handleRemoveApplied() : handleApplyCode(inputCode))}
+            disabled={validating || (!inputCode.trim() && !isAppliedCodeInput)}
             style={[
               styles.applyBtn,
-              (!inputCode.trim() || validating) && styles.applyBtnDisabled,
+              isAppliedCodeInput && styles.removeInputBtn,
+              (!inputCode.trim() || validating) && !isAppliedCodeInput && styles.applyBtnDisabled,
             ]}
           >
             {validating ? (
               <LoadingIndicator size="small" color="#FFFFFF" />
             ) : (
-              <AppText variant="caption" weight="bold" color="#FFFFFF">
-                APPLY
+              <AppText
+                variant="caption"
+                weight="bold"
+                color={isAppliedCodeInput ? colors.primary : '#FFFFFF'}
+              >
+                {isAppliedCodeInput ? 'REMOVE' : 'APPLY'}
               </AppText>
             )}
           </Pressable>
@@ -134,16 +219,18 @@ export default function CouponScreen() {
               feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError,
             ]}
           >
-            <AppIcon
-              name={feedback.type === 'success' ? 'check' : 'alert'}
-              size={13}
-              color={feedback.type === 'success' ? colors.primary : colors.error}
-            />
+            <View style={styles.feedbackIconWrap}>
+              <AppIcon
+                name={feedback.type === 'success' ? 'check' : 'alert'}
+                size={14}
+                color={feedback.type === 'success' ? colors.primary : colors.error}
+              />
+            </View>
             <AppText
               variant="caption"
               weight="bold"
               color={feedback.type === 'success' ? colors.primary : colors.error}
-              style={{ marginLeft: 5 }}
+              style={styles.feedbackText}
             >
               {feedback.message}
             </AppText>
@@ -161,11 +248,15 @@ export default function CouponScreen() {
           <LoadingIndicator style={styles.loader} />
         ) : (
           availableCoupons.map((coupon) => {
-            const isEligible = subtotal >= coupon.minOrderAmount;
+            const isEligible = subtotal >= (coupon.minOrderAmount || 0);
             const isCurrentlyApplied = appliedCoupon?.code === coupon.code;
+            const hasDescription = Boolean(coupon.description && coupon.description.trim());
 
             return (
-              <View key={coupon.code} style={styles.couponCard}>
+              <View
+                key={coupon.code}
+                style={[styles.couponCard, isCurrentlyApplied && styles.couponCardApplied]}
+              >
                 <View style={styles.cardTopRow}>
                   <View style={styles.codeBadge}>
                     <AppText variant="caption" weight="heavy" color={colors.forestGreen}>
@@ -173,44 +264,61 @@ export default function CouponScreen() {
                     </AppText>
                   </View>
 
-                  <Pressable
-                    onPress={() => handleApplyCode(coupon.code)}
-                    disabled={isCurrentlyApplied || validating}
-                    style={[
-                      styles.cardApplyBtn,
-                      isCurrentlyApplied && styles.cardAppliedBtn,
-                      !isEligible && styles.cardIneligibleBtn,
-                    ]}
-                  >
-                    <AppText
-                      variant="caption"
-                      weight="bold"
-                      color={
-                        isCurrentlyApplied
-                          ? colors.primary
-                          : isEligible
-                          ? '#FFFFFF'
-                          : colors.textMuted
-                      }
+                  <View style={styles.cardActionRow}>
+                    {isCurrentlyApplied && (
+                      <Pressable onPress={handleRemoveApplied} style={styles.cardRemoveLink} hitSlop={6}>
+                        <AppText variant="caption" weight="bold" color={colors.error}>
+                          Remove
+                        </AppText>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      onPress={() => handleApplyCode(coupon.code)}
+                      disabled={isCurrentlyApplied || validating}
+                      style={[
+                        styles.cardApplyBtn,
+                        isCurrentlyApplied && styles.cardAppliedBtn,
+                        !isEligible && !isCurrentlyApplied && styles.cardIneligibleBtn,
+                      ]}
                     >
-                      {isCurrentlyApplied ? 'APPLIED' : 'APPLY'}
-                    </AppText>
-                  </Pressable>
+                      <AppText
+                        variant="caption"
+                        weight="bold"
+                        color={
+                          isCurrentlyApplied
+                            ? colors.primary
+                            : isEligible
+                            ? '#FFFFFF'
+                            : colors.textMuted
+                        }
+                      >
+                        {isCurrentlyApplied ? 'APPLIED' : 'APPLY'}
+                      </AppText>
+                    </Pressable>
+                  </View>
                 </View>
 
-                <AppText variant="body" weight="heavy" color={colors.forestGreenDark} style={styles.couponTitle}>
+                <AppText
+                  variant="body"
+                  weight="heavy"
+                  color={colors.forestGreenDark}
+                  style={[styles.couponTitle, !hasDescription && { marginBottom: spacing.sm }]}
+                >
                   {coupon.title}
                 </AppText>
-                <AppText variant="caption" color={colors.textSecondary} style={styles.couponDesc}>
-                  {coupon.description}
-                </AppText>
+                {hasDescription && (
+                  <AppText variant="caption" color={colors.textSecondary} style={styles.couponDesc}>
+                    {coupon.description}
+                  </AppText>
+                )}
 
                 <View style={styles.cardFooter}>
                   <AppText variant="tiny" color={colors.textMuted}>
-                    Min. order: ₹{coupon.minOrderAmount} • Expires: {coupon.expiryDate}
+                    Min. order: ₹{coupon.minOrderAmount}
+                    {coupon.expiryDate ? ` • Expires: ${coupon.expiryDate}` : ''}
                   </AppText>
                   {!isEligible && (
-                    <AppText variant="tiny" weight="bold" color={colors.coral}>
+                    <AppText variant="tiny" weight="bold" color={colors.coral} style={styles.unlockText}>
                       Add ₹{coupon.minOrderAmount - subtotal} more to unlock
                     </AppText>
                   )}
@@ -271,19 +379,37 @@ const styles = StyleSheet.create({
   },
   applyBtn: {
     backgroundColor: colors.forestGreen,
-    borderRadius: radius.md,
-    height: 48,
-    paddingHorizontal: spacing.lg,
+    borderRadius: radius.input,
+    height: 52,
+    minWidth: 88,
+    paddingHorizontal: spacing.md,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  removeInputBtn: {
+    backgroundColor: colors.sageGreenLight,
+    borderWidth: 1,
+    borderColor: colors.forestGreen,
   },
   applyBtnDisabled: {
     backgroundColor: colors.border,
   },
   feedbackBanner: {
     marginTop: spacing.sm,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
     borderRadius: radius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  feedbackIconWrap: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  feedbackText: {
+    flex: 1,
+    lineHeight: 18,
   },
   feedbackSuccess: {
     backgroundColor: colors.sageGreenLight,
@@ -306,11 +432,24 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     ...shadows.card,
   },
+  couponCardApplied: {
+    borderColor: colors.accent,
+    backgroundColor: '#FFF9FC',
+  },
   cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.xs,
+  },
+  cardActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  cardRemoveLink: {
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
   codeBadge: {
     backgroundColor: colors.sageGreenLight,
@@ -347,9 +486,16 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
     paddingTop: spacing.xs + 2,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 4,
+  },
+  unlockText: {
+    marginTop: 2,
   },
   loader: {
     marginVertical: spacing.xl,
   },
 });
-

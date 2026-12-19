@@ -5,7 +5,7 @@
  * and billing estimate before routing straight to Payment Gateway (/payment-select).
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
@@ -16,12 +16,14 @@ import {
   PrimaryButton,
   EmptyState,
   AuthSheet,
+  CouponCelebration,
 } from '../components';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import { calculateHaversineDistanceKm } from '../services/location/placesSearchService';
 import kitchenRepository from '../repositories/kitchenRepository';
+import couponRepository from '../repositories/couponRepository';
 import networkService from '../services/network/networkService';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
@@ -35,6 +37,11 @@ export default function CartReviewScreen() {
   const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [revalidating, setRevalidating] = useState(false);
   const [validationError, setValidationError] = useState(null);
+  const [couponCelebration, setCouponCelebration] = useState(null);
+  const [suggestedCoupon, setSuggestedCoupon] = useState(null);
+  const [applyingSuggested, setApplyingSuggested] = useState(false);
+  const [couponInlineError, setCouponInlineError] = useState(null);
+  const [hasAnyCoupons, setHasAnyCoupons] = useState(false);
 
   const {
     items,
@@ -42,6 +49,7 @@ export default function CartReviewScreen() {
     decrementItem,
     clearCart,
     appliedCoupon,
+    applyCoupon,
     removeCoupon,
     getSubtotal,
     getDiscountAmount,
@@ -61,6 +69,75 @@ export default function CartReviewScreen() {
   const grandTotal = getGrandTotal();
   const nutrition = getNutritionalSummary();
   const totalItemCount = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  // Load best eligible coupon suggestion for inline "Save ₹X with 'CODE'" card
+  useEffect(() => {
+    if (subtotal <= 0) {
+      setSuggestedCoupon(null);
+      return undefined;
+    }
+    let active = true;
+    const estimate = (c) => {
+      if (!c || subtotal < (c.minOrderAmount || 0)) return 0;
+      if (c.type === 'FREE_DELIVERY') {
+        return c.maxDiscount ? Math.min(deliveryFee, c.maxDiscount) : deliveryFee;
+      }
+      if (c.discountType === 'FLAT') return Math.min(c.discountValue || 0, subtotal);
+      if (c.discountType === 'PERCENTAGE') {
+        const raw = Math.round((subtotal * (c.discountValue || 0)) / 100 * 100) / 100;
+        return c.maxDiscount ? Math.min(raw, c.maxDiscount) : raw;
+      }
+      return 0;
+    };
+
+    couponRepository
+      .getAvailableCoupons()
+      .then((res) => {
+        if (!active || !res.success || !Array.isArray(res.coupons)) return;
+        const activeList = res.coupons.filter((c) => !c.isExpired);
+        setHasAnyCoupons(activeList.length > 0);
+        const eligible = activeList
+          .filter((c) => subtotal >= (c.minOrderAmount || 0))
+          .map((c) => ({ ...c, estimatedSavings: estimate(c) }))
+          .filter((c) => c.estimatedSavings > 0)
+          .sort((a, b) => b.estimatedSavings - a.estimatedSavings);
+
+        setSuggestedCoupon(eligible[0] || null);
+      })
+      .catch(() => {
+        if (active) setSuggestedCoupon(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [subtotal, deliveryFee]);
+
+  const handleApplySuggestedCoupon = async () => {
+    if (!suggestedCoupon?.code || applyingSuggested) return;
+    try {
+      setApplyingSuggested(true);
+      setCouponInlineError(null);
+      const res = await couponRepository.validateCoupon(
+        suggestedCoupon.code,
+        subtotal,
+        deliveryFee
+      );
+      if (res.isValid) {
+        applyCoupon(res.coupon);
+        setCouponCelebration({
+          code: res.coupon.code,
+          discount: res.coupon.computedDiscount ?? suggestedCoupon.estimatedSavings,
+        });
+      } else {
+        setCouponInlineError(res.error || 'Could not apply coupon.');
+      }
+    } catch {
+      setCouponInlineError('Could not apply coupon. Try again.');
+    } finally {
+      setApplyingSuggested(false);
+    }
+  };
 
   const formattedAddress =
     deliveryLocation?.formattedAddress ||
@@ -251,6 +328,13 @@ export default function CartReviewScreen() {
           setShowAuthSheet(false);
           executePaymentRevalidation();
         }}
+      />
+
+      <CouponCelebration
+        visible={Boolean(couponCelebration)}
+        code={couponCelebration?.code}
+        discount={couponCelebration?.discount}
+        onClose={() => setCouponCelebration(null)}
       />
 
       {/* Revalidation Error Banner */}
@@ -461,39 +545,84 @@ export default function CartReviewScreen() {
         })}
       </View>
 
-      {/* Coupon / Promo Code Card */}
+      {/* Coupon / Promo Code Suggestion Card (Inline APPLY + Confetti Celebration) */}
       <View style={styles.couponCard}>
         {appliedCoupon ? (
           <View style={styles.appliedCouponRow}>
+            <View style={styles.couponCheckCircle}>
+              <AppIcon name="check" size={13} color="#FFFFFF" />
+            </View>
             <View style={styles.couponInfo}>
-              <View style={styles.appliedBadgeRow}>
-                <AppIcon name="tag" size={16} color={colors.accent} />
-                <AppText variant="body" weight="heavy" color={colors.primary} style={styles.couponCodeText}>
-                  {appliedCoupon.code}
-                </AppText>
-                <View style={styles.savedPill}>
-                  <AppText variant="tiny" weight="bold" color={colors.accent}>
-                    SAVED ₹{discountAmount}
-                  </AppText>
-                </View>
-              </View>
-              <AppText variant="caption" color={colors.textSecondary}>
-                {appliedCoupon.title || appliedCoupon.description}
+              <AppText variant="body" weight="heavy" color={colors.primary} style={styles.appliedHeadline}>
+                {`You saved ₹${
+                  Number(discountAmount) % 1 === 0
+                    ? Number(discountAmount).toFixed(0)
+                    : Number(discountAmount).toFixed(2)
+                } with '${appliedCoupon.code}'`}
               </AppText>
+              <Pressable
+                onPress={() => router.push('/coupon')}
+                style={styles.viewAllCouponsLink}
+                hitSlop={6}
+              >
+                <AppText variant="caption" weight="bold" color={colors.textSecondary}>
+                  View all coupons
+                </AppText>
+                <AppIcon name="chevron-right" size={13} color={colors.accent} />
+              </Pressable>
             </View>
 
-            <View style={styles.couponActionsCol}>
-              <Pressable onPress={() => router.push('/coupon')} style={styles.removeCouponBtn} hitSlop={6}>
-                <AppText variant="caption" weight="bold" color={colors.accent}>
-                  Change
+            <Pressable onPress={removeCoupon} style={styles.removeCouponBtn} hitSlop={6}>
+              <AppText variant="caption" weight="bold" color={colors.error}>
+                Remove
+              </AppText>
+            </Pressable>
+          </View>
+        ) : suggestedCoupon ? (
+          <View>
+            <View style={styles.suggestedCouponRow}>
+              <View style={styles.couponIconCircle}>
+                <AppIcon name="tag" size={16} color={colors.accent} />
+              </View>
+              <View style={styles.couponPromptCol}>
+                <AppText variant="body" weight="heavy" color={colors.primary}>
+                  {`Save ₹${
+                    suggestedCoupon.estimatedSavings % 1 === 0
+                      ? suggestedCoupon.estimatedSavings.toFixed(0)
+                      : suggestedCoupon.estimatedSavings.toFixed(2)
+                  } with '${suggestedCoupon.code}'`}
                 </AppText>
-              </Pressable>
-              <Pressable onPress={removeCoupon} style={styles.removeCouponBtn} hitSlop={6}>
-                <AppText variant="caption" weight="bold" color={colors.error}>
-                  Remove
+                <Pressable
+                  onPress={() => router.push('/coupon')}
+                  style={styles.viewAllCouponsLink}
+                  hitSlop={6}
+                >
+                  <AppText variant="caption" weight="bold" color={colors.textSecondary}>
+                    View all coupons
+                  </AppText>
+                  <AppIcon name="chevron-right" size={13} color={colors.accent} />
+                </Pressable>
+              </View>
+              <Pressable
+                onPress={handleApplySuggestedCoupon}
+                disabled={applyingSuggested}
+                style={({ pressed }) => [
+                  styles.inlineApplyBtn,
+                  pressed && { opacity: 0.85, transform: [{ scale: 0.97 }] },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Apply coupon ${suggestedCoupon.code}`}
+              >
+                <AppText variant="caption" weight="heavy" color={colors.accent}>
+                  {applyingSuggested ? '...' : 'APPLY'}
                 </AppText>
               </Pressable>
             </View>
+            {couponInlineError ? (
+              <AppText variant="tiny" weight="bold" color={colors.error} style={{ marginTop: 6 }}>
+                {couponInlineError}
+              </AppText>
+            ) : null}
           </View>
         ) : (
           <Pressable
@@ -508,7 +637,7 @@ export default function CartReviewScreen() {
                 Apply Coupon Code
               </AppText>
               <AppText variant="caption" color={colors.textSecondary}>
-                Save up to ₹150 with Hyderabad launch offers
+                {hasAnyCoupons ? 'View all available coupons' : 'Check offers & promo codes'}
               </AppText>
             </View>
             <AppIcon name="chevron-right" size={16} color={colors.textSecondary} />
@@ -841,6 +970,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  suggestedCouponRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineApplyBtn: {
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    backgroundColor: '#FFF1F7',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radius.sm,
+    marginLeft: spacing.sm,
+    minWidth: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewAllCouponsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 2,
+    alignSelf: 'flex-start',
+  },
+  couponCheckCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm + 2,
+    marginTop: 2,
+  },
+  appliedHeadline: {
+    lineHeight: 20,
+  },
   couponIconCircle: {
     width: 40,
     height: 40,
@@ -855,8 +1020,7 @@ const styles = StyleSheet.create({
   },
   appliedCouponRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
   couponInfo: {
     flex: 1,
@@ -961,7 +1125,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   footerAmount: {
-    fontSize: 24,
+    fontSize: 22,
     lineHeight: 28,
   },
   checkoutBtn: {
