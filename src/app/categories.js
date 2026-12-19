@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   chevron: {
-    fontSize: 24,
+    fontSize: 22,
     marginLeft: spacing.sm,
   },
   loader: {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   cartArrow: {
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });
 

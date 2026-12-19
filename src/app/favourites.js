@@ -125,17 +125,6 @@ export default function FavouritesScreen() {
         ) : null
       }
     >
-      {/* Kitchen Hub Context */}
-      <View style={styles.kitchenBar}>
-        <View style={styles.kitchenDot} />
-        <AppText variant="tiny" color={colors.textMuted}>
-          Dishes prepared fresh at{' '}
-          <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Macra kitchen'}
-          </AppText>
-        </AppText>
-      </View>
-
       {/* Favourites List */}
       {loading ? (
         <ListScreenSkeleton rows={4} />
@@ -281,7 +270,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   cartArrow: {
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });
 

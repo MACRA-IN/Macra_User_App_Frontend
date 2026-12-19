@@ -283,7 +283,7 @@ export default function ProductCard({
         <View style={styles.actionCol}>
           {!isAvailable ? (
             <View style={styles.unavailableBtn}>
-              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ fontSize: 9 }}>
+              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ fontSize: 10 }}>
                 N/A
               </AppText>
             </View>
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   imageTagText: {
-    fontSize: 7.5,
+    fontSize: 10,
     lineHeight: 9,
     letterSpacing: 0.2,
   },
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   dietaryLabel: {
-    fontSize: 7.5,
+    fontSize: 10,
     lineHeight: 9.5,
     letterSpacing: 0.2,
   },
@@ -527,12 +527,12 @@ const styles = StyleSheet.create({
   },
   customizableNotice: {
     marginTop: 2,
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 11,
   },
   description: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 14,
   },
   macroContainer: {
@@ -551,12 +551,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   macroLabel: {
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 11,
     letterSpacing: 0.1,
   },
   macroVal: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 13,
   },
   macroDivider: {
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   priceLabel: {
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 11,
   },
   priceText: {

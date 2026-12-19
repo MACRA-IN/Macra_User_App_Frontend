@@ -404,7 +404,7 @@ export default function HomeScreen() {
                 </View>
 
                 <View style={styles.compactEtaBadge}>
-                  <AppText variant="tiny" weight="heavy" color={colors.forest} style={{ fontSize: 11 }}>
+                  <AppText variant="tiny" weight="heavy" color={colors.forest} style={{ fontSize: 12 }}>
                     {activeOrder.estimatedDeliveryMinutes != null
                       ? `Track · ~${activeOrder.estimatedDeliveryMinutes}m`
                       : 'Track Order'}
@@ -1250,7 +1250,7 @@ const styles = StyleSheet.create({
   },
   searchPlaceholder: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: 14,
   },
   vegToggleBtn: {
     flexDirection: 'row',
@@ -1274,7 +1274,7 @@ const styles = StyleSheet.create({
   vegToggleLabel: {
     marginLeft: 6,
     marginRight: 8,
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 0.5,
   },
   vegBox: {

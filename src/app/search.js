@@ -346,16 +346,6 @@ export default function SearchScreen() {
         </View>
       )}
 
-      {/* Kitchen Hub Context */}
-      <View style={styles.kitchenContextBar}>
-        <AppText variant="tiny" color={colors.textMuted}>
-          Searching menu at{' '}
-          <AppText variant="tiny" weight="bold" color={colors.forestGreen}>
-            {assignedKitchen?.name || 'Macra kitchen'}
-          </AppText>
-        </AppText>
-      </View>
-
       {/* Search Results */}
       {loading ? (
         <ListScreenSkeleton rows={4} />
@@ -610,7 +600,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   cartArrow: {
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });
 

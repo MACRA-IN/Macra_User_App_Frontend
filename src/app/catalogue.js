@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   cartArrow: {
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });
 
