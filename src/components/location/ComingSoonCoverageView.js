@@ -15,10 +15,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import AppText from '../common/AppText';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -92,11 +92,9 @@ export default function ComingSoonCoverageView({
   const isCompactMobile = !isDesktop && (width <= 360 || height <= 700);
 
   // Responsive typography & sizing fitted cleanly to all screen sizes
-  const headingFontSize = isDesktop
-    ? 40
-    : clamp(Math.round(width * 0.088), 26, 36);
+  const headingFontSize = isCompactMobile ? 22 : 32;
   const headingLineHeight = Math.round(headingFontSize * 1.16);
-  const bodyFontSize = isDesktop ? 15.5 : isCompactMobile ? 13.5 : 14.5;
+  const bodyFontSize = isCompactMobile ? 12 : 14;
   const illustrationWidth = isDesktop
     ? clamp(Math.round(width * 0.38), 320, 440)
     : clamp(Math.round(width * 0.86), 250, 355);
@@ -368,30 +366,30 @@ export default function ComingSoonCoverageView({
 
             <View style={styles.confirmStatusPill}>
               <View style={styles.confirmStatusDot} />
-              <Text style={styles.confirmStatusText}>
+              <AppText style={styles.confirmStatusText}>
                 {isDuplicate ? 'ALREADY REGISTERED' : 'REQUEST RECEIVED'}
-              </Text>
+              </AppText>
             </View>
 
-            <Text style={styles.confirmHeading}>
+            <AppText style={styles.confirmHeading}>
               {isDuplicate ? 'You’ve already requested Macra in this area!' : 'You’re on our map!'}
-            </Text>
+            </AppText>
 
-            <Text style={styles.confirmDesc}>
+            <AppText style={styles.confirmDesc}>
               {isDuplicate
                 ? 'We already have your request logged for this neighbourhood and we’ll notify you as soon as a Macra Pod launches nearby.'
                 : 'Thank you for helping us bring Macra closer to you. We’ve received your request for a Macra Pod in your neighbourhood.'}
-            </Text>
+            </AppText>
 
             <View style={styles.confirmAreaBox}>
               <View style={styles.confirmAreaRow}>
                 <AppIcon name="map-pin" size={16} color={THEME.pink} />
-                <Text style={styles.confirmAreaTitle}>{areaDisplay}</Text>
+                <AppText style={styles.confirmAreaTitle}>{areaDisplay}</AppText>
               </View>
               {confirmationResult.pincode ? (
-                <Text style={styles.confirmAreaMeta}>
+                <AppText style={styles.confirmAreaMeta}>
                   Area code: {confirmationResult.pincode} · Notify on launch active
-                </Text>
+                </AppText>
               ) : null}
             </View>
 
@@ -407,7 +405,7 @@ export default function ComingSoonCoverageView({
               style={styles.confirmBackLink}
               hitSlop={8}
             >
-              <Text style={styles.confirmBackLinkText}>Back to Coming Soon</Text>
+              <AppText style={styles.confirmBackLinkText}>Back to Coming Soon</AppText>
             </Pressable>
           </View>
         </ScrollView>
@@ -441,9 +439,9 @@ export default function ComingSoonCoverageView({
         accessibilityLabel="Change delivery location"
       >
         <AppIcon name="map-pin" size={12} color={THEME.pink} />
-        <Text style={styles.changeChipText} numberOfLines={1}>
+        <AppText style={styles.changeChipText} numberOfLines={1}>
           Change
-        </Text>
+        </AppText>
       </Pressable>
     </View>
   );
@@ -457,7 +455,7 @@ export default function ComingSoonCoverageView({
       ]}
     >
       <View style={styles.titleRowWrap}>
-        <Text
+        <AppText
           style={[
             styles.headlineDark,
             isDesktop && styles.headlineDesktop,
@@ -465,7 +463,7 @@ export default function ComingSoonCoverageView({
           ]}
         >
           Macra is
-        </Text>
+        </AppText>
         {/* Subtle 3-dash burst mark matching the reference design */}
         <Svg width={28} height={28} viewBox="0 0 28 28" style={styles.burstSvg}>
           <Path d="M5 12 L10 3" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
@@ -474,7 +472,7 @@ export default function ComingSoonCoverageView({
         </Svg>
       </View>
 
-      <Text
+      <AppText
         style={[
           styles.headlinePink,
           isDesktop && styles.headlineDesktop,
@@ -482,9 +480,9 @@ export default function ComingSoonCoverageView({
         ]}
       >
         Coming Soon
-      </Text>
+      </AppText>
 
-      <Text
+      <AppText
         style={[
           styles.headlineDark,
           isDesktop && styles.headlineDesktop,
@@ -492,7 +490,7 @@ export default function ComingSoonCoverageView({
         ]}
       >
         to Your Area!
-      </Text>
+      </AppText>
 
       {/* Subtle pastel curve accent beneath heading */}
       <View style={[styles.curveUnderlineWrap, isDesktop && { alignSelf: 'flex-start' }]}>
@@ -507,7 +505,7 @@ export default function ComingSoonCoverageView({
         </Svg>
       </View>
 
-      <Text
+      <AppText
         style={[
           styles.descriptionText,
           isDesktop && styles.descriptionDesktop,
@@ -515,9 +513,9 @@ export default function ComingSoonCoverageView({
         ]}
       >
         We’re expanding to more neighbourhoods. Request a{' '}
-        <Text style={styles.macraPodInline}> Macra Pod </Text>{' '}
+        <AppText style={styles.macraPodInline}> Macra Pod </AppText>{' '}
         in your location and help us bring fresh, healthy meals closer to you!
-      </Text>
+      </AppText>
 
       {locationSummary ? (
         <Pressable
@@ -525,10 +523,10 @@ export default function ComingSoonCoverageView({
           style={[styles.selectedAreaPill, isDesktop && { alignSelf: 'flex-start' }]}
         >
           <AppIcon name="map-pin" size={13} color={THEME.pink} />
-          <Text style={styles.selectedAreaText} numberOfLines={1}>
+          <AppText style={styles.selectedAreaText} numberOfLines={1}>
             {locationSummary}
-          </Text>
-          <Text style={styles.selectedAreaEdit}>Edit</Text>
+          </AppText>
+          <AppText style={styles.selectedAreaEdit}>Edit</AppText>
         </Pressable>
       ) : null}
     </Animated.View>
@@ -558,9 +556,9 @@ export default function ComingSoonCoverageView({
               color={THEME.white}
             />
           </View>
-          <Text style={styles.ctaLabel}>
+          <AppText style={styles.ctaLabel}>
             {alreadyRequested ? 'Pod Requested · View Status' : 'Request a Macra Pod'}
-          </Text>
+          </AppText>
           {submitting ? (
             <ActivityIndicator size="small" color={THEME.white} />
           ) : (
@@ -574,9 +572,9 @@ export default function ComingSoonCoverageView({
         <View style={styles.notifyBellWrap}>
           <AppIcon name="bell" size={16} color={THEME.pink} />
         </View>
-        <Text style={styles.notifyText}>
+        <AppText style={styles.notifyText}>
           We’ll notify you as soon as Macra starts delivering in your area.
-        </Text>
+        </AppText>
       </View>
 
       {/* Minimal secondary footer */}
@@ -589,7 +587,7 @@ export default function ComingSoonCoverageView({
           <View style={styles.footerIconCircle}>
             <AppIcon name="help-circle" size={13} color={THEME.plum} />
           </View>
-          <Text style={styles.footerLinkText}>Need help?</Text>
+          <AppText style={styles.footerLinkText}>Need help?</AppText>
         </Pressable>
 
         <View style={styles.footerDivider} />
@@ -608,7 +606,7 @@ export default function ComingSoonCoverageView({
           <View style={styles.footerIconSquare}>
             <AppIcon name="bell" size={12} color={THEME.plum} />
           </View>
-          <Text style={styles.footerLinkText}>Get updates</Text>
+          <AppText style={styles.footerLinkText}>Get updates</AppText>
         </Pressable>
       </View>
     </View>
@@ -694,10 +692,10 @@ export default function ComingSoonCoverageView({
                 <AppIcon name="map-pin" size={18} color={THEME.pink} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.sheetTitle}>Request a Macra Pod</Text>
-                <Text style={styles.sheetSubtitle}>
+                <AppText style={styles.sheetTitle}>Request a Macra Pod</AppText>
+                <AppText style={styles.sheetSubtitle}>
                   Confirm your selected area so our expansion team can prioritize it
-                </Text>
+                </AppText>
               </View>
               <Pressable
                 onPress={() => !submitting && setSheetVisible(false)}
@@ -716,41 +714,41 @@ export default function ComingSoonCoverageView({
               {/* Location Summary Preview */}
               <View style={styles.previewCard}>
                 <View style={styles.previewRow}>
-                  <Text style={styles.previewLabel}>NEIGHBOURHOOD</Text>
-                  <Text style={styles.previewValue}>
+                  <AppText style={styles.previewLabel}>NEIGHBOURHOOD</AppText>
+                  <AppText style={styles.previewValue}>
                     {areaName || cityName || 'Selected neighbourhood'}
-                  </Text>
+                  </AppText>
                 </View>
 
                 {cityName ? (
                   <View style={styles.previewRow}>
-                    <Text style={styles.previewLabel}>CITY</Text>
-                    <Text style={styles.previewValue}>
+                    <AppText style={styles.previewLabel}>CITY</AppText>
+                    <AppText style={styles.previewValue}>
                       {[cityName, stateName].filter(Boolean).join(', ')}
-                    </Text>
+                    </AppText>
                   </View>
                 ) : null}
 
                 {initialPincode ? (
                   <View style={styles.previewRow}>
-                    <Text style={styles.previewLabel}>POSTAL CODE</Text>
-                    <Text style={styles.previewValue}>{initialPincode}</Text>
+                    <AppText style={styles.previewLabel}>POSTAL CODE</AppText>
+                    <AppText style={styles.previewValue}>{initialPincode}</AppText>
                   </View>
                 ) : null}
 
                 {formattedAddress ? (
                   <View style={styles.previewRow}>
-                    <Text style={styles.previewLabel}>SELECTED LOCATION</Text>
-                    <Text style={styles.previewAddress}>{formattedAddress}</Text>
+                    <AppText style={styles.previewLabel}>SELECTED LOCATION</AppText>
+                    <AppText style={styles.previewAddress}>{formattedAddress}</AppText>
                   </View>
                 ) : null}
 
                 {Number.isFinite(lat) && Number.isFinite(lng) ? (
                   <View style={styles.coordsPill}>
                     <AppIcon name="navigation" size={12} color={THEME.pink} />
-                    <Text style={styles.coordsText}>
+                    <AppText style={styles.coordsText}>
                       Pin coordinates: {lat.toFixed(4)}, {lng.toFixed(4)}
-                    </Text>
+                    </AppText>
                   </View>
                 ) : null}
               </View>
@@ -788,7 +786,7 @@ export default function ComingSoonCoverageView({
               {submitError ? (
                 <View style={styles.errorBanner}>
                   <AppIcon name="alert" size={15} color="#DC2626" />
-                  <Text style={styles.errorText}>{submitError}</Text>
+                  <AppText style={styles.errorText}>{submitError}</AppText>
                 </View>
               ) : null}
             </ScrollView>
@@ -809,7 +807,7 @@ export default function ComingSoonCoverageView({
                 style={styles.sheetChangeLocBtn}
                 disabled={submitting}
               >
-                <Text style={styles.sheetChangeLocText}>Change location</Text>
+                <AppText style={styles.sheetChangeLocText}>Change location</AppText>
               </Pressable>
             </View>
           </View>
@@ -829,10 +827,10 @@ export default function ComingSoonCoverageView({
             <View style={styles.updatesBellCircle}>
               <AppIcon name="bell" size={22} color={THEME.pink} />
             </View>
-            <Text style={styles.updatesTitle}>Launch Notifications</Text>
-            <Text style={styles.updatesBody}>
+            <AppText style={styles.updatesTitle}>Launch Notifications</AppText>
+            <AppText style={styles.updatesBody}>
               Sign in with your mobile number so we can send you an instant push & SMS notification as soon as Macra opens in {areaName || 'your area'}.
-            </Text>
+            </AppText>
             <PrimaryButton
               title="Sign In for Launch Alerts"
               onPress={() => {
@@ -846,7 +844,7 @@ export default function ComingSoonCoverageView({
               onPress={() => setUpdatesModalVisible(false)}
               style={{ marginTop: 12, paddingVertical: 6 }}
             >
-              <Text style={styles.confirmBackLinkText}>Maybe later</Text>
+              <AppText style={styles.confirmBackLinkText}>Maybe later</AppText>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -954,13 +952,13 @@ const styles = StyleSheet.create({
     marginTop: -6,
   },
   headlineDark: {
-    fontWeight: '800',
+    fontWeight: '700',
     color: THEME.plum,
     textAlign: 'center',
     letterSpacing: -0.6,
   },
   headlinePink: {
-    fontWeight: '800',
+    fontWeight: '700',
     color: THEME.pink,
     textAlign: 'center',
     letterSpacing: -0.6,
@@ -986,7 +984,7 @@ const styles = StyleSheet.create({
   macraPodInline: {
     backgroundColor: '#FFE0EF',
     color: THEME.pink,
-    fontWeight: '800',
+    fontWeight: '700',
     borderRadius: 6,
     overflow: 'hidden',
   },
@@ -1010,8 +1008,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   selectedAreaEdit: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     color: THEME.pink,
     marginLeft: 2,
   },
@@ -1066,7 +1064,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: THEME.white,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.2,
   },
   notifyPill: {
@@ -1091,7 +1089,7 @@ const styles = StyleSheet.create({
   },
   notifyText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 12,
     lineHeight: 17,
     fontWeight: '600',
     color: THEME.plum,
@@ -1130,7 +1128,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerLinkText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
     color: THEME.plum,
   },
@@ -1188,12 +1186,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: THEME.plum,
   },
   sheetSubtitle: {
-    fontSize: 12.5,
+    fontSize: 12,
     color: THEME.muted,
     marginTop: 2,
     lineHeight: 17,
@@ -1213,18 +1211,18 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   previewLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '700',
     letterSpacing: 0.7,
     color: THEME.muted,
   },
   previewValue: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '700',
     color: THEME.plum,
   },
   previewAddress: {
-    fontSize: 13,
+    fontSize: 12,
     lineHeight: 18,
     color: THEME.plum,
   },
@@ -1242,7 +1240,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   coordsText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '600',
     color: THEME.muted,
   },
@@ -1259,7 +1257,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '600',
     color: '#DC2626',
   },
@@ -1334,14 +1332,14 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.pink,
   },
   confirmStatusText: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     color: THEME.pink,
     letterSpacing: 0.6,
   },
   confirmHeading: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '700',
     color: THEME.plum,
     textAlign: 'center',
     marginBottom: 8,
@@ -1369,8 +1367,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   confirmAreaTitle: {
-    fontSize: 14.5,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     color: THEME.plum,
   },
   confirmAreaMeta: {
@@ -1386,7 +1384,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   confirmBackLinkText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: THEME.muted,
   },
@@ -1416,13 +1414,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   updatesTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: THEME.plum,
     marginBottom: 6,
   },
   updatesBody: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
     color: THEME.muted,
     textAlign: 'center',

@@ -552,11 +552,11 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   tooltipTitleText: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 14,
   },
   tooltipSubText: {
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 12,
     marginTop: 1,
   },

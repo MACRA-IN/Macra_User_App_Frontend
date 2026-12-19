@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textPrimary,
     fontFamily: typography.fontFamily,
   },

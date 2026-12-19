@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   title: {
     textAlign: 'center',
     marginBottom: spacing.sm,
-    fontSize: 24,
+    fontSize: 22,
     lineHeight: 30,
   },
   subtitle: {
