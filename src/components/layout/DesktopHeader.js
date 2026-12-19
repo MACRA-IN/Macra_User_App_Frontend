@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     marginLeft: spacing.sm,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textPrimary,
     outlineStyle: 'none',
   },

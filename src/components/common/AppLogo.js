@@ -156,14 +156,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   brandTitle: {
-    fontWeight: '900',
+    fontWeight: '700',
     textTransform: 'uppercase',
   },
   brandDot: {
     alignSelf: 'center',
   },
   foodLabel: {
-    fontWeight: '800',
+    fontWeight: '700',
     textTransform: 'uppercase',
   },
   tagline: {

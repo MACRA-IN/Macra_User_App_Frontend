@@ -91,5 +91,6 @@ const styles = StyleSheet.create({
   },
   button: {
     minWidth: 160,
+    alignSelf: 'center',
   },
 });

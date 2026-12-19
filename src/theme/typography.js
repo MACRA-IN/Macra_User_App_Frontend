@@ -32,59 +32,72 @@ export const typography = {
   bodyFontFamily,
 
   sizes: {
-    hero: 34,          // Figma: 34px
-    title1: 26,
-    title2: 21,
-    title3: 19,        // Figma Section heading: 19px
-    h1: 34,            // Figma H1: 34px
-    h2: 19,            // Figma H2: 19px
-    h3: 16,
-    bodyLarge: 16,
-    body: 14,          // Figma Body: 14px
-    bodySmall: 13,
-    caption: 12,       // Figma Caption/details: 12px
-    tiny: 10,
-    button: 14,        // Figma Button: 14px
+    // Canonical 6-size scale (legacy aliases retained for full compatibility)
+    display: 32,
+    hero: 32,          // Display
+    h1: 32,            // Display
+    title: 22,
+    title1: 22,        // Title
+    title2: 22,        // Title
+    heading: 16,
+    title3: 16,        // Heading
+    h2: 16,            // Heading
+    h3: 16,            // Heading
+    bodyLarge: 16,     // Heading/Large body
+    body: 14,          // Body
+    button: 14,        // Body
+    caption: 12,       // Caption
+    bodySmall: 12,     // Caption
+    micro: 10,
+    tiny: 10,          // Micro
   },
 
   weights: {
     regular: '400',
     medium: '500',
-    semibold: '600',   // Clean standard for buttons & headings
-    bold: '600',       // Balanced emphasis
-    heavy: '700',      // Refined from 800 to eliminate blunt AI-shouting typography
+    semibold: '600',
+    bold: '700',
+    heavy: '700',
   },
 
   lineHeights: {
-    hero: 41.5,        // Figma: 122% (41.48 px)
-    title1: 34,
+    display: 38,
+    hero: 38,
+    h1: 38,
+    title: 28,
+    title1: 28,
     title2: 28,
-    title3: 25,
-    h1: 41.5,
-    h2: 25,
+    heading: 22,
+    title3: 22,
+    h2: 22,
     h3: 22,
-    bodyLarge: 24,
-    body: 21,          // Figma: 150% (21 px)
-    bodySmall: 19,
-    caption: 18,       // Figma: 150% (18 px)
-    tiny: 14,
+    bodyLarge: 22,
+    body: 20,
     button: 20,
+    caption: 17,
+    bodySmall: 17,
+    micro: 14,
+    tiny: 14,
   },
 
   letterSpacings: {
+    display: -0.6,
     hero: -0.6,
-    title1: -0.4,
-    title2: -0.2,
-    title3: -0.1,
     h1: -0.6,
-    h2: -0.2,
-    h3: 0,
+    title: -0.3,
+    title1: -0.3,
+    title2: -0.3,
+    heading: -0.1,
+    title3: -0.1,
+    h2: -0.1,
+    h3: -0.1,
     bodyLarge: 0,
     body: 0,
-    bodySmall: 0,
-    caption: 0,
-    tiny: 0.2,
     button: 0,
+    caption: 0,
+    bodySmall: 0,
+    micro: 0.2,
+    tiny: 0.2,
   },
 };
 

@@ -20,9 +20,12 @@ export default function AppText({
   ...rest
 }) {
   const isHeading =
+    variant === 'display' ||
     variant === 'hero' ||
+    variant === 'title' ||
     variant === 'title1' ||
     variant === 'title2' ||
+    variant === 'heading' ||
     variant === 'title3' ||
     variant === 'h1' ||
     variant === 'h2' ||

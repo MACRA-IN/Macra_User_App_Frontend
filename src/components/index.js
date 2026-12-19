@@ -22,6 +22,7 @@ export { default as LottieBanner } from './common/LottieBanner';
 export { default as LottieBannerCarousel } from './common/LottieBannerCarousel';
 export { default as RealMapView } from './common/RealMapView';
 export { default as MiniMapView } from './common/MiniMapView';
+export { default as CouponCelebration } from './common/CouponCelebration';
 
 // Layout Components
 export { default as DesktopHeader } from './layout/DesktopHeader';

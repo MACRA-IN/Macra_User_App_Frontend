@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   hubSubtext: {
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 11,
   },
   rightGroup: {
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 10,
     lineHeight: 11,
   },
 });

@@ -4,7 +4,8 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Text, Platform, Pressable, Animated, AppState } from 'react-native';
+import { View, StyleSheet, Platform, Pressable, Animated, AppState } from 'react-native';
+import AppText from '../components/common/AppText';
 import { Stack, useRouter, usePathname } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -134,7 +135,7 @@ export default function RootLayout() {
         ]}
       >
         <AppIcon name="alert" size={13} color="#FFFFFF" />
-        <Text style={layoutStyles.offlineText}>No internet connection. Waiting for network...</Text>
+        <AppText style={layoutStyles.offlineText}>No internet connection. Waiting for network...</AppText>
       </View>
     );
   }
@@ -216,20 +217,20 @@ export default function RootLayout() {
               <AppIcon name={liveBanner.icon || 'bell'} size={18} color="#FF2B85" />
             </View>
             <View style={layoutStyles.liveBannerContent}>
-              <Text style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
+              <AppText style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
                 {liveBanner.eyebrow || 'MACRA NOTIFICATION'}
-              </Text>
-              <Text style={layoutStyles.liveBannerTitle} numberOfLines={1}>
+              </AppText>
+              <AppText style={layoutStyles.liveBannerTitle} numberOfLines={1}>
                 {liveBanner.title}
-              </Text>
-              <Text style={layoutStyles.liveBannerBody} numberOfLines={2}>
+              </AppText>
+              <AppText style={layoutStyles.liveBannerBody} numberOfLines={2}>
                 {liveBanner.body}
-              </Text>
+              </AppText>
             </View>
           </Pressable>
           <View style={layoutStyles.liveBannerActions}>
             <Pressable onPress={handleOpen} style={layoutStyles.liveBannerViewBtn} hitSlop={8}>
-              <Text style={layoutStyles.liveBannerViewText}>View</Text>
+              <AppText style={layoutStyles.liveBannerViewText}>View</AppText>
             </Pressable>
             <Pressable
               onPress={handleDismiss}
@@ -678,13 +679,13 @@ const layoutStyles = StyleSheet.create({
   liveBannerEyebrow: {
     color: '#FF2B85',
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.6,
     marginBottom: 1,
   },
   liveBannerTitle: {
     color: '#0F172A',
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
   },
   liveBannerBody: {
@@ -706,7 +707,7 @@ const layoutStyles = StyleSheet.create({
   },
   liveBannerViewText: {
     color: '#FFFFFF',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   liveBannerCloseBtn: {
