@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   brandTitle: {
-    fontSize: 28,
+    fontSize: 32,
     letterSpacing: -0.6,
     fontFamily: typography.headingFontFamily,
   },
@@ -220,12 +220,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   kicker: {
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 1.2,
     marginBottom: 6,
   },
   heading: {
-    fontSize: 34,
+    fontSize: 32,
     lineHeight: 41.5,
     letterSpacing: -0.8,
     fontFamily: typography.headingFontFamily,

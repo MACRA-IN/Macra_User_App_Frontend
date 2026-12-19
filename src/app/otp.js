@@ -8,7 +8,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TextInput,
   Pressable,
@@ -20,6 +19,7 @@ import {
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import AppText from '../components/common/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -133,6 +133,28 @@ export default function OtpScreen() {
       handleVerify(cleanText);
     }
   };
+
+  // Web OTP API auto-read for supported mobile browsers (e.g. Chrome on Android)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !('OTPCredential' in window)) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    navigator.credentials
+      ?.get?.({
+        otp: { transport: ['sms'] },
+        signal: controller.signal,
+      })
+      .then((otp) => {
+        if (otp?.code) {
+          handleOtpChange(otp.code);
+        }
+      })
+      .catch(() => {
+        // Ignored when aborted or unsupported by the browser.
+      });
+    return () => controller.abort();
+  }, []);
 
   const handleVerify = async (codeOverride) => {
     if (verifyingRef.current || loading) return;
@@ -315,29 +337,29 @@ export default function OtpScreen() {
                 style={{ marginBottom: 12 }}
               />
 
-              <Text style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
-                Enter <Text style={styles.headlineAccent}>verification</Text>
+              <AppText style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+                Enter <AppText style={styles.headlineAccent}>verification</AppText>
                 {'\n'}code
-              </Text>
+              </AppText>
 
-              <Text style={styles.subtext}>We sent a 4-digit code to</Text>
+              <AppText style={styles.subtext}>We sent a 4-digit code to</AppText>
 
               <View style={styles.phoneEditRow}>
-                <Text style={styles.phoneNumberText}>+91 {phone}</Text>
+                <AppText style={styles.phoneNumberText}>+91 {phone}</AppText>
                 <Pressable
                   onPress={handleBack}
                   style={({ pressed }) => [styles.editPillBtn, pressed && { opacity: 0.8 }]}
                   accessibilityRole="button"
                   accessibilityLabel="Edit mobile number"
                 >
-                  <Text style={styles.editPillText}>Edit</Text>
+                  <AppText style={styles.editPillText}>Edit</AppText>
                 </Pressable>
               </View>
             </View>
 
             {/* Form Card */}
             <View style={[styles.formCard, isSmallPhone && styles.formCardSmall]}>
-              <Text style={styles.fieldLabel}>Verification code</Text>
+              <AppText style={styles.fieldLabel}>Verification code</AppText>
 
               {/* Single logical TextInput controlling 4 bottom-bordered visual cells (SMS autofill + leading zeros) */}
               <Pressable
@@ -361,6 +383,7 @@ export default function OtpScreen() {
                       ? 'one-time-code'
                       : undefined
                   }
+                  importantForAutofill="yes"
                   editable={!loading}
                   caretHidden
                   autoFocus
@@ -391,7 +414,7 @@ export default function OtpScreen() {
                           Boolean(error) && styles.otpCellError,
                         ]}
                       >
-                        <Text style={[styles.otpDigit, isSmallPhone && styles.otpDigitSmall]}>{digit}</Text>
+                        <AppText style={[styles.otpDigit, isSmallPhone && styles.otpDigitSmall]}>{digit}</AppText>
                       </View>
                     );
                   })}
@@ -402,7 +425,7 @@ export default function OtpScreen() {
               {error ? (
                 <View style={styles.errorRow}>
                   <AlertIcon size={14} color={AUTH_COLORS.error} />
-                  <Text style={styles.errorText}>{error}</Text>
+                  <AppText style={styles.errorText}>{error}</AppText>
                 </View>
               ) : null}
 
@@ -415,17 +438,17 @@ export default function OtpScreen() {
                     accessibilityRole="button"
                     style={styles.resendTouchTarget}
                   >
-                    <Text style={styles.resendBtnText}>Resend code</Text>
+                    <AppText style={styles.resendBtnText}>Resend code</AppText>
                   </Pressable>
                 ) : (
                   <View style={styles.timerInline}>
                     <ClockIcon size={14} color={AUTH_COLORS.muted} />
-                    <Text style={styles.timerLabel}>
+                    <AppText style={styles.timerLabel}>
                       Resend code in{' '}
-                      <Text style={styles.timerCountdown}>
+                      <AppText style={styles.timerCountdown}>
                         00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
-                      </Text>
-                    </Text>
+                      </AppText>
+                    </AppText>
                   </View>
                 )}
               </View>
@@ -461,7 +484,7 @@ export default function OtpScreen() {
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={OTP_ACCESSORY_ID}>
           <View style={styles.keyboardAccessoryBar}>
-            <Text style={styles.accessoryHint}>Enter {OTP_LENGTH}-digit verification code</Text>
+            <AppText style={styles.accessoryHint}>Enter {OTP_LENGTH}-digit verification code</AppText>
             <Pressable
               onPress={() => Keyboard.dismiss()}
               hitSlop={10}
@@ -469,7 +492,7 @@ export default function OtpScreen() {
               accessibilityRole="button"
               accessibilityLabel="Done entering code"
             >
-              <Text style={styles.accessoryDoneText}>Done</Text>
+              <AppText style={styles.accessoryDoneText}>Done</AppText>
             </Pressable>
           </View>
         </InputAccessoryView>
@@ -534,23 +557,23 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   headline: {
-    fontSize: 31,
+    fontSize: 32,
     lineHeight: 36,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.8,
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
     marginBottom: 8,
   },
   headlineSmall: {
-    fontSize: 27,
+    fontSize: 22,
     lineHeight: 32,
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
   },
   subtext: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 21,
     color: AUTH_COLORS.body,
     fontFamily: FONT_BODY,
@@ -563,8 +586,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   phoneNumberText: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
   },
@@ -584,7 +607,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   editPillText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: AUTH_COLORS.primary,
     fontFamily: FONT_HEAD,
@@ -611,7 +634,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   fieldLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: AUTH_COLORS.label,
     fontFamily: FONT_HEAD,
@@ -664,9 +687,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF5F5',
   },
   otpDigit: {
-    fontSize: 24,
+    fontSize: 22,
     lineHeight: 28,
-    fontWeight: '800',
+    fontWeight: '700',
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
   },
@@ -682,7 +705,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginLeft: 6,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: AUTH_COLORS.error,
     fontFamily: FONT_BODY,
@@ -701,13 +724,13 @@ const styles = StyleSheet.create({
   },
   timerLabel: {
     marginLeft: 6,
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '500',
     color: AUTH_COLORS.body,
     fontFamily: FONT_BODY,
   },
   timerCountdown: {
-    fontWeight: '800',
+    fontWeight: '700',
     color: AUTH_COLORS.primary,
     fontFamily: FONT_HEAD,
   },
@@ -718,7 +741,7 @@ const styles = StyleSheet.create({
   },
   resendBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: AUTH_COLORS.primary,
     fontFamily: FONT_HEAD,
   },
@@ -743,7 +766,7 @@ const styles = StyleSheet.create({
     backgroundColor: AUTH_COLORS.blushSoft,
   },
   accessoryDoneText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: AUTH_COLORS.primary,
   },

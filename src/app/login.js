@@ -8,7 +8,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   Pressable,
   TextInput,
@@ -19,6 +18,7 @@ import {
   InputAccessoryView,
   useWindowDimensions,
 } from 'react-native';
+import AppText from '../components/common/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -151,19 +151,19 @@ export default function LoginScreen() {
           <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall]}>
             <AuthChip label="Fresh · High-protein · Cloud kitchens" style={{ marginBottom: 12 }} />
 
-            <Text style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+            <AppText style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
               Log in with your{'\n'}
-              <Text style={styles.headlineAccent}>mobile number</Text>
-            </Text>
+              <AppText style={styles.headlineAccent}>mobile number</AppText>
+            </AppText>
 
-            <Text style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
+            <AppText style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
               We'll send a quick 4-digit code by SMS to get you started.
-            </Text>
+            </AppText>
           </View>
 
           {/* Form Card */}
           <View style={[styles.formCard, isSmallPhone && styles.formCardSmall]}>
-            <Text style={styles.fieldLabel}>Mobile number</Text>
+            <AppText style={styles.fieldLabel}>Mobile number</AppText>
 
             <Pressable
               onPress={() => phoneInputRef.current?.focus?.()}
@@ -175,7 +175,7 @@ export default function LoginScreen() {
               ]}
             >
               <View style={styles.countryBtn}>
-                <Text style={styles.countryText}>+91</Text>
+                <AppText style={styles.countryText}>+91</AppText>
               </View>
 
               <TextInput
@@ -225,12 +225,12 @@ export default function LoginScreen() {
               {error ? (
                 <>
                   <AlertIcon size={14} color={AUTH_COLORS.error} />
-                  <Text style={styles.errorHelperText}>{error}</Text>
+                  <AppText style={styles.errorHelperText}>{error}</AppText>
                 </>
               ) : (
-                <Text style={styles.mutedHelperText}>
+                <AppText style={styles.mutedHelperText}>
                   Enter your 10-digit Indian mobile number
-                </Text>
+                </AppText>
               )}
             </View>
 
@@ -244,27 +244,27 @@ export default function LoginScreen() {
             />
 
             <View style={styles.registerRow}>
-              <Text style={styles.registerLead}>New to Macra Food? </Text>
+              <AppText style={styles.registerLead}>New to Macra Food? </AppText>
               <Pressable
                 onPress={() => router.push('/register')}
                 hitSlop={10}
                 accessibilityRole="link"
               >
-                <Text style={styles.registerLink}>Create an account</Text>
+                <AppText style={styles.registerLink}>Create an account</AppText>
               </Pressable>
             </View>
 
-            <Text style={styles.termsText}>
+            <AppText style={styles.termsText}>
               By continuing, you agree to our{' '}
-              <Text style={styles.termsLink} onPress={() => router.push('/terms')}>
+              <AppText style={styles.termsLink} onPress={() => router.push('/terms')}>
                 Terms
-              </Text>{' '}
+              </AppText>{' '}
               and{' '}
-              <Text style={styles.termsLink} onPress={() => router.push('/privacy')}>
+              <AppText style={styles.termsLink} onPress={() => router.push('/privacy')}>
                 Privacy Policy
-              </Text>
+              </AppText>
               .
-            </Text>
+            </AppText>
           </View>
 
           {/* Lower Nutrition Promo Strip */}
@@ -288,9 +288,9 @@ export default function LoginScreen() {
       {Platform.OS === 'ios' && (
         <InputAccessoryView nativeID={PHONE_ACCESSORY_ID}>
           <View style={styles.keyboardAccessoryBar}>
-            <Text style={styles.accessoryHint}>
+            <AppText style={styles.accessoryHint}>
               {isValidPhone ? '10 digits entered' : '+91 · Enter 10-digit mobile number'}
-            </Text>
+            </AppText>
             <Pressable
               onPress={() => Keyboard.dismiss()}
               hitSlop={10}
@@ -298,7 +298,7 @@ export default function LoginScreen() {
               accessibilityRole="button"
               accessibilityLabel="Done entering phone number"
             >
-              <Text style={styles.accessoryDoneText}>Done</Text>
+              <AppText style={styles.accessoryDoneText}>Done</AppText>
             </Pressable>
           </View>
         </InputAccessoryView>
@@ -360,30 +360,30 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   headline: {
-    fontSize: 31,
+    fontSize: 32,
     lineHeight: 36,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.8,
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
     marginBottom: 8,
   },
   headlineSmall: {
-    fontSize: 27,
+    fontSize: 22,
     lineHeight: 32,
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
   },
   subtext: {
-    fontSize: 14.5,
+    fontSize: 14,
     lineHeight: 20,
     color: AUTH_COLORS.body,
     fontFamily: FONT_BODY,
     maxWidth: 310,
   },
   subtextSmall: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   formCard: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   fieldLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: AUTH_COLORS.label,
     fontFamily: FONT_HEAD,
@@ -452,8 +452,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countryText: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     color: AUTH_COLORS.primary,
     fontFamily: FONT_HEAD,
   },
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: '100%',
     paddingHorizontal: 14,
-    fontSize: 19,
+    fontSize: 16,
     fontWeight: '700',
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', width: 0, flexBasis: 0 } : {}),
   },
   phoneInputSmall: {
-    fontSize: 17,
+    fontSize: 16,
     paddingHorizontal: 12,
   },
   clearTouchTarget: {
@@ -497,14 +497,14 @@ const styles = StyleSheet.create({
     minHeight: 18,
   },
   mutedHelperText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '500',
     color: AUTH_COLORS.muted,
     fontFamily: FONT_BODY,
   },
   errorHelperText: {
     marginLeft: 6,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: AUTH_COLORS.error,
     fontFamily: FONT_BODY,
@@ -517,13 +517,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   registerLead: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: AUTH_COLORS.body,
     fontFamily: FONT_BODY,
   },
   registerLink: {
-    fontSize: 13.5,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     color: AUTH_COLORS.primary,
     fontFamily: FONT_HEAD,
   },
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
     backgroundColor: AUTH_COLORS.blushSoft,
   },
   accessoryDoneText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: AUTH_COLORS.primary,
   },

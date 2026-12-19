@@ -7,12 +7,12 @@
 import React from 'react';
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
+import AppText from '../common/AppText';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import AppLogo from '../common/AppLogo';
 import colors from '../../theme/colors';
@@ -263,7 +263,7 @@ export function AuthHeader({ onBack, onSkip, topPadding = 16 }) {
             accessibilityRole="button"
             accessibilityLabel="Skip sign in"
           >
-            <Text style={styles.skipText}>Skip</Text>
+            <AppText style={styles.skipText}>Skip</AppText>
           </Pressable>
         ) : (
           <View style={styles.headerSpacer} />
@@ -277,7 +277,7 @@ export function AuthChip({ label, icon = null, style }) {
   return (
     <View style={[styles.chipPill, style]}>
       {icon ? <View style={styles.chipIconWrap}>{icon}</View> : null}
-      <Text style={styles.chipText}>{label}</Text>
+      <AppText style={styles.chipText}>{label}</AppText>
     </View>
   );
 }
@@ -301,13 +301,13 @@ export function AuthPrimaryButton({ title, onPress, disabled, loading, compact =
       {loading ? (
         <View style={styles.primaryBtnInner}>
           <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 8 }} />
-          <Text style={styles.primaryBtnText}>{title}</Text>
+          <AppText style={styles.primaryBtnText}>{title}</AppText>
         </View>
       ) : (
         <View style={styles.primaryBtnInner}>
-          <Text style={[styles.primaryBtnText, isDisabled && styles.primaryBtnTextDisabled]}>
+          <AppText style={[styles.primaryBtnText, isDisabled && styles.primaryBtnTextDisabled]}>
             {title}
-          </Text>
+          </AppText>
           <View style={styles.primaryBtnArrow}>
             <ArrowRightIcon size={18} color={isDisabled ? '#FFFFFF' : '#FFFFFF'} />
           </View>
@@ -322,8 +322,8 @@ export function AuthPromoStrip({ badge, title, description, compact = false, sty
     <View style={[styles.promoStrip, compact && styles.promoStripCompact, style]}>
       <View style={[styles.promoCircle, compact && styles.promoCircleCompact]}>{badge}</View>
       <View style={styles.promoTextWrap}>
-        <Text style={styles.promoTitle}>{title}</Text>
-        <Text style={styles.promoDesc}>{description}</Text>
+        <AppText style={styles.promoTitle}>{title}</AppText>
+        <AppText style={styles.promoDesc}>{description}</AppText>
       </View>
     </View>
   );
@@ -333,7 +333,7 @@ export function AuthSecurityNote({ text, bottomPadding = 16 }) {
   return (
     <View style={[styles.securityRow, { paddingBottom: bottomPadding }]}>
       <LockIcon size={13} color={AUTH_COLORS.muted} />
-      <Text style={styles.securityText}>{text}</Text>
+      <AppText style={styles.securityText}>{text}</AppText>
     </View>
   );
 }
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: AUTH_COLORS.deepPink,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     fontFamily: FONT_HEAD,
     letterSpacing: 0.1,
   },
@@ -491,8 +491,8 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     fontFamily: FONT_HEAD,
     letterSpacing: 0.1,
   },
@@ -544,14 +544,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   promoTitle: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     color: AUTH_COLORS.ink,
     fontFamily: FONT_HEAD,
     marginBottom: 4,
   },
   promoDesc: {
-    fontSize: 13,
+    fontSize: 12,
     lineHeight: 18.5,
     color: AUTH_COLORS.promoBody,
     fontFamily: FONT_BODY,

@@ -36,7 +36,7 @@ import useLocationStore from '../store/useLocationStore';
 import { markSplashSeen } from '../services/session/splashState';
 
 const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
-const SPLASH_BG_COLOR = '#FDE8F2'; // Base tone matching the Lottie gradient background
+const SPLASH_BG_COLOR = '#FFFBFC'; // Base tone matching "Macra Splash · Responsive Master" background
 
 // Resolve native LottieView dynamically at module load
 let NativeLottieView = null;
@@ -68,10 +68,34 @@ export default function SplashScreen() {
 
   // Navigation transition helper with idempotent single-fire guard
   const hasNavigatedRef = useRef(false);
+  const completionTimerRef = useRef(null);
+  const safetyTimerRef = useRef(null);
   const navigateNext = useRef(() => {});
+  const scheduleCompleteTransition = useRef((holdMs = 350) => {});
+
+  scheduleCompleteTransition.current = (holdMs = 350) => {
+    if (hasNavigatedRef.current || completionTimerRef.current) return;
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+    completionTimerRef.current = setTimeout(() => {
+      completionTimerRef.current = null;
+      navigateNext.current();
+    }, holdMs);
+  };
+
   navigateNext.current = () => {
     if (hasNavigatedRef.current) return;
     hasNavigatedRef.current = true;
+    if (completionTimerRef.current) {
+      clearTimeout(completionTimerRef.current);
+      completionTimerRef.current = null;
+    }
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
 
     markSplashSeen();
 
@@ -159,7 +183,7 @@ export default function SplashScreen() {
           animInstance = window.lottie.loadAnimation({
             container: lottieContainerRef.current,
             renderer: 'svg',
-            loop: true,
+            loop: false,
             autoplay: !reducedMotion,
             animationData: SPLASH_LOTTIE_DATA,
             rendererSettings: {
@@ -180,14 +204,29 @@ export default function SplashScreen() {
                 svgEl.style.height = '100%';
                 svgEl.style.display = 'block';
               }
+              if (reducedMotion) {
+                scheduleCompleteTransition.current(1500);
+              }
+            }
+          });
+
+          animInstance.addEventListener('complete', () => {
+            if (isMounted) {
+              scheduleCompleteTransition.current(350);
             }
           });
 
           animInstance.addEventListener('data_failed', () => {
-            if (isMounted) setHasLottieError(true);
+            if (isMounted) {
+              setHasLottieError(true);
+              scheduleCompleteTransition.current(1000);
+            }
           });
         } catch (err) {
-          if (isMounted) setHasLottieError(true);
+          if (isMounted) {
+            setHasLottieError(true);
+            scheduleCompleteTransition.current(1000);
+          }
         }
       };
 
@@ -216,17 +255,30 @@ export default function SplashScreen() {
       }
     }
 
-    // Auto-transition timer (short splash pause so startup feels responsive)
-    const transitionDelay = Platform.OS === 'web' ? 1000 : 1400;
-    const timer = setTimeout(() => {
-      if (isMounted) {
-        navigateNext.current();
-      }
-    }, transitionDelay);
+    // Primary transition is driven by Lottie completion (`complete` on web, `onAnimationFinish` on native).
+    // Fallback timers only run when reduced motion is enabled, native Lottie is unavailable, or loading stalls.
+    if (Platform.OS !== 'web' && !NativeLottieView) {
+      scheduleCompleteTransition.current(1200);
+    } else if (reducedMotion && Platform.OS !== 'web') {
+      scheduleCompleteTransition.current(1500);
+    } else {
+      safetyTimerRef.current = setTimeout(() => {
+        if (isMounted) {
+          navigateNext.current();
+        }
+      }, 12000);
+    }
 
     return () => {
       isMounted = false;
-      clearTimeout(timer);
+      if (completionTimerRef.current) {
+        clearTimeout(completionTimerRef.current);
+        completionTimerRef.current = null;
+      }
+      if (safetyTimerRef.current) {
+        clearTimeout(safetyTimerRef.current);
+        safetyTimerRef.current = null;
+      }
       if (animInstance && typeof animInstance.destroy === 'function') {
         try {
           animInstance.destroy();
@@ -257,7 +309,16 @@ export default function SplashScreen() {
             <NativeLottieView
               source={SPLASH_LOTTIE_DATA}
               autoPlay={!reducedMotion}
-              loop={true}
+              loop={false}
+              onAnimationFinish={(isCancelled) => {
+                if (!isCancelled) {
+                  scheduleCompleteTransition.current(350);
+                }
+              }}
+              onAnimationFailure={() => {
+                setHasLottieError(true);
+                scheduleCompleteTransition.current(1000);
+              }}
               style={styles.lottieNative}
               resizeMode="cover"
             />
@@ -275,11 +336,18 @@ export default function SplashScreen() {
           )}
         </View>
 
-        {/* Footer Container: pinned at bottom, waves land seamlessly right on top of footerRule */}
+        {/* Footer Container: pinned cleanly to the bottom footer area */}
         <View
           style={[
             styles.footerContainer,
-            { paddingBottom: Math.max(insets.bottom + 12, Platform.OS === 'ios' ? 36 : 24) },
+            {
+              paddingBottom:
+                insets.bottom > 0
+                  ? Math.max(insets.bottom - 12, 12)
+                  : Platform.OS === 'ios'
+                    ? 16
+                    : 12,
+            },
           ]}
           pointerEvents="none"
         >
@@ -370,7 +438,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     paddingTop: 0,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    paddingBottom: Platform.OS === 'ios' ? 16 : 12,
     zIndex: 10,
     backgroundColor: SPLASH_BG_COLOR,
   },
@@ -378,7 +446,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 1,
     backgroundColor: 'rgba(184, 0, 74, 0.15)',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   bottomTagline: {
     fontSize: 12,

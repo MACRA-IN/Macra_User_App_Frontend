@@ -410,7 +410,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
                     Gender
                   </AppText>
-                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11 }}>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 12 }}>
                     (Optional)
                   </AppText>
                 </View>
@@ -445,7 +445,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
                     Email Address
                   </AppText>
-                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 11 }}>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 12 }}>
                     (For invoices & updates)
                   </AppText>
                 </View>
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   },
   termsText: {
     marginTop: spacing.sm + 4,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   otpInputBox: {
@@ -613,11 +613,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   otpTextInput: {
-    fontSize: 24,
+    fontSize: 22,
     letterSpacing: 10,
     textAlign: 'center',
     fontFamily: typography.headingFontFamily,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: colors.primary,
     width: '100%',
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),

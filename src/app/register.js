@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionalTag: {
-    fontSize: 11,
+    fontSize: 12,
   },
   genderPillsWrap: {
     flexDirection: 'row',
