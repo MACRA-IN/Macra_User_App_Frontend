@@ -3,6 +3,7 @@
  * Manages FAQ queries and customer support tickets via /support/*.
  */
 
+import ENV from '../config/env';
 import supportService from '../services/api/supportService';
 import useCustomerStore from '../store/useCustomerStore';
 
@@ -55,6 +56,9 @@ export const supportRepository = {
     if (data.orderId && String(data.orderId).trim()) {
       payload.orderId = String(data.orderId).trim();
     }
+    if (Array.isArray(data.attachmentUrls) && data.attachmentUrls.length > 0) {
+      payload.attachmentUrls = data.attachmentUrls.slice(0, 5);
+    }
 
     try {
       const res = await supportService.submitTicket(payload);
@@ -67,6 +71,38 @@ export const supportRepository = {
     } catch (error) {
       return { success: false, error: error?.message || 'Failed to submit support ticket.' };
     }
+  },
+
+  uploadAttachment: async (asset) => {
+    if (!(await hasAuthenticatedSession())) {
+      throw new Error('Please sign in to upload photos.');
+    }
+    const { authToken } = useCustomerStore.getState();
+    const base = String(ENV.apiUrl || '').replace(/\/+$/, '');
+    const formData = new FormData();
+    const name = asset.name || asset.fileName || `issue_${Date.now()}.jpg`;
+    const type = asset.mimeType || 'image/jpeg';
+
+    if (asset.file) {
+      formData.append('image', asset.file, name);
+    } else if (typeof window !== 'undefined' && typeof asset.uri === 'string' && asset.uri.startsWith('blob:')) {
+      const resp = await fetch(asset.uri);
+      const blob = await resp.blob();
+      formData.append('image', blob, name);
+    } else {
+      formData.append('image', { uri: asset.uri, name, type });
+    }
+
+    const res = await fetch(`${base}/api/v1/support/attachments`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+      body: formData,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(json?.error?.message || json?.message || `Upload failed (${res.status})`);
+    }
+    return json?.data || json;
   },
 
   getMyTickets: async () => {
