@@ -154,47 +154,71 @@ export default function AddressesScreen() {
 
   return (
     <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
-      {/* Header */}
+      {/* Balanced 3-slot centered header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12} accessibilityLabel="Go back">
           <AppIcon name="arrow-left" size={18} color={colors.primary} />
         </Pressable>
-        <AppText variant="h3" weight="bold" color={colors.textPrimary}>
-          Saved Addresses
+        <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={styles.headerTitle}>
+          Address Book
         </AppText>
-        <Pressable
-          onPress={handleAddNewAddress}
-          style={styles.addNavBtn}
-          hitSlop={8}
-        >
-          <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-            Add New
-          </AppText>
-        </Pressable>
+        <View style={styles.headerSpacer} />
       </View>
 
-      {/* Address Count Indicator */}
-      <View style={styles.countRow}>
-        <AppText variant="tiny" weight="medium" color={colors.textSecondary}>
-          {addresses.length} of 10 addresses saved
-        </AppText>
-      </View>
+      {/* Top Add Address Action Card (matching reference) */}
+      <Pressable
+        onPress={handleAddNewAddress}
+        style={styles.addTopCard}
+        accessibilityRole="button"
+        accessibilityLabel="Add Address"
+      >
+        <View style={styles.addTopLeft}>
+          <View style={styles.addPlusCircle}>
+            <AppIcon name="plus" size={16} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="body" weight="bold" color={colors.accent}>
+              Add New Address
+            </AppText>
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 1 }}>
+              {addresses.length} of 10 saved
+            </AppText>
+          </View>
+        </View>
+        <AppIcon name="chevron-right" size={18} color={colors.textMuted} />
+      </Pressable>
 
       {/* Error Message */}
       {errorMsg ? (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
-          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 5, flex: 1 }}>
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6, flex: 1 }}>
             {errorMsg}
           </AppText>
         </View>
       ) : null}
 
-      {loadState === 'ready' && addresses.length === 0 && (
-        <AppText variant="body" color={colors.textSecondary} style={{ paddingHorizontal: 16 }}>
-          No saved addresses yet. Tap "Add New" to add one.
-        </AppText>
-      )}
+      <AppText variant="caption" weight="bold" color={colors.textMuted} style={styles.sectionLabel}>
+        SAVED ADDRESSES
+      </AppText>
+
+      {loadState === 'loading' && addresses.length === 0 ? (
+        <ListScreenSkeleton count={3} />
+      ) : null}
+
+      {loadState === 'ready' && addresses.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <View style={styles.emptyIconCircle}>
+            <AppIcon name="map-pin" size={24} color={colors.accent} />
+          </View>
+          <AppText variant="body" weight="bold" color={colors.textPrimary}>
+            No saved addresses yet
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
+            Add your Home, Work, or custom delivery spots for faster checkout.
+          </AppText>
+        </View>
+      ) : null}
 
       {/* Address List */}
       <View style={styles.list}>
@@ -208,119 +232,105 @@ export default function AddressesScreen() {
               : addr.label === 'Friend & Family' || addr.label === 'Friends'
               ? 'users'
               : 'map-pin';
+          const recipient = addr.recipientName || addr.receiverName || '';
+          const phone = addr.recipientPhone || addr.receiverPhone || '';
 
           return (
-            <View key={addr.id} style={[styles.card, isSelected && styles.selectedCard]}>
-              {/* Card Header */}
-              <View style={styles.cardHeader}>
-                <View style={styles.labelRow}>
-                  <AppIcon name={iconName} size={16} color={colors.accent} />
-                  <AppText variant="body" weight="bold" color={colors.primary} style={{ marginLeft: 6 }}>
-                    {addr.label}
-                  </AppText>
-                  {addr.isDefault && (
-                    <View style={styles.defaultPill}>
-                      <AppText variant="caption" weight="bold" color={colors.accent}>
-                        DEFAULT
-                      </AppText>
-                    </View>
-                  )}
-                </View>
-
-                {isSelected ? (
-                  <View style={styles.activePill}>
-                    <AppText variant="caption" weight="bold" color={colors.surface}>
-                      ACTIVE DELIVER TO
-                    </AppText>
+            <Pressable
+              key={addr.id}
+              onPress={() => handleSelectAddress(addr)}
+              style={[styles.card, isSelected && styles.selectedCard]}
+            >
+              <View style={styles.cardBodyRow}>
+                {/* Left Icon Column */}
+                <View style={styles.leftIconCol}>
+                  <View style={[styles.typeIconCircle, isSelected && { backgroundColor: colors.accentSoft }]}>
+                    <AppIcon name={iconName} size={18} color={isSelected ? colors.accent : colors.primary} />
                   </View>
-                ) : (
-                  <Pressable
-                    onPress={() => handleSelectAddress(addr)}
-                    style={styles.deliverHereBtn}
-                  >
-                    <AppText variant="caption" weight="bold" color={colors.primary}>
-                      Deliver Here
+                  {addr.isDefault ? (
+                    <AppText variant="tiny" weight="bold" color={colors.accent} style={{ marginTop: 4 }}>
+                      Default
                     </AppText>
-                  </Pressable>
-                )}
-              </View>
-
-              {/* Recipient Details if ordering for someone else */}
-              {addr.receiverName ? (
-                <View style={styles.recipientRow}>
-                  <AppIcon name="user" size={12} color={colors.textSecondary} />
-                  <AppText variant="tiny" color={colors.textSecondary} style={{ marginLeft: 4 }}>
-                    Recipient: {addr.receiverName} {addr.receiverPhone ? `• Phone: ${addr.receiverPhone}` : ''}
-                  </AppText>
+                  ) : null}
                 </View>
-              ) : null}
 
-              {/* Address Details */}
-              <AppText variant="body" color={colors.textPrimary} style={styles.formattedText}>
-                {addr.formattedAddress}
-              </AppText>
-
-              {addr.deliveryInstructions ? (
-                <View style={styles.instructionBox}>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Note: "{addr.deliveryInstructions}"
-                  </AppText>
-                </View>
-              ) : null}
-
-              {/* Kitchen Association */}
-              <View style={styles.kitchenRow}>
-                <AppIcon name="zap" size={12} color={colors.accent} />
-                <AppText variant="caption" weight="semibold" color={colors.primary} style={{ marginLeft: 4, flex: 1 }}>
-                  {addr.assignedKitchenName ? `Serviced by: ${addr.assignedKitchenName}` : 'Delivery checked when you select it'}
-                </AppText>
-              </View>
-
-              {/* Card Actions */}
-              <View style={styles.cardActions}>
-                {!addr.isDefault && (
-                  <Pressable
-                    onPress={() => handleSetDefault(addr.id)}
-                    style={styles.actionBtn}
-                    hitSlop={6}
-                  >
-                    <AppText variant="caption" weight="semibold" color={colors.textSecondary}>
-                      Set as Default
+                {/* Right Content Column */}
+                <View style={{ flex: 1 }}>
+                  <View style={styles.cardTitleRow}>
+                    <AppText variant="body" weight="bold" color={colors.textPrimary} style={{ flex: 1 }} numberOfLines={1}>
+                      {addr.label}
                     </AppText>
-                  </Pressable>
-                )}
+                    {isSelected ? (
+                      <View style={styles.activePill}>
+                        <AppText variant="tiny" weight="bold" color={colors.surface}>
+                          SELECTED
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </View>
 
-                <Pressable
-                  onPress={() => router.push(`/address-edit?id=${addr.id}`)}
-                  style={styles.actionBtn}
-                  hitSlop={6}
-                >
-                  <AppText variant="caption" weight="semibold" color={colors.primary}>
-                    Edit
-                  </AppText>
-                </Pressable>
+                  {recipient ? (
+                    <AppText variant="caption" weight="semibold" color={colors.textPrimary} style={{ marginTop: 2 }}>
+                      {recipient}
+                    </AppText>
+                  ) : null}
 
-                <Pressable
-                  onPress={() => promptDelete(addr)}
-                  style={styles.actionBtn}
-                  hitSlop={6}
-                >
-                  <AppText variant="caption" weight="semibold" color={colors.error}>
-                    Delete
+                  <AppText variant="caption" color={colors.textSecondary} style={styles.formattedText}>
+                    {addr.formattedAddress}
                   </AppText>
-                </Pressable>
+
+                  {phone ? (
+                    <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
+                      Phone number: {phone}
+                    </AppText>
+                  ) : null}
+
+                  {/* Compact Icon Actions Row (matching reference) */}
+                  <View style={styles.iconActionsRow}>
+                    <Pressable
+                      onPress={() => router.push(`/address-edit?id=${addr.id}`)}
+                      style={styles.circleActionBtn}
+                      hitSlop={6}
+                      accessibilityLabel="Edit address"
+                    >
+                      <AppIcon name="edit" size={14} color={colors.primary} />
+                    </Pressable>
+                    {!addr.isDefault ? (
+                      <Pressable
+                        onPress={() => handleSetDefault(addr.id)}
+                        style={styles.circleActionBtn}
+                        hitSlop={6}
+                        accessibilityLabel="Set as default"
+                      >
+                        <AppIcon name="star" size={14} color={colors.accent} />
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      onPress={() => promptDelete(addr)}
+                      style={[styles.circleActionBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
+                      hitSlop={6}
+                      accessibilityLabel="Delete address"
+                    >
+                      <AppIcon name="trash-2" size={14} color={colors.error} />
+                    </Pressable>
+                    {!isSelected ? (
+                      <Pressable
+                        onPress={() => handleSelectAddress(addr)}
+                        style={styles.deliverHereBtn}
+                        hitSlop={6}
+                      >
+                        <AppText variant="tiny" weight="bold" color={colors.accent}>
+                          Deliver Here
+                        </AppText>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </View>
               </View>
-            </View>
+            </Pressable>
           );
         })}
       </View>
-
-      {/* Floating Add Address Bar */}
-      <PrimaryButton
-        title="Add Address"
-        onPress={handleAddNewAddress}
-        style={styles.bottomAddBtn}
-      />
 
       {/* Kitchen Mismatch & Cart Protection Modal */}
       <Modal
@@ -414,16 +424,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   backBtn: {
-    paddingVertical: spacing.xs,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  addNavBtn: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.forestGreenSurface,
-    borderRadius: radius.pill,
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  headerSpacer: {
+    width: 40,
+    height: 40,
+  },
+  addTopCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    marginBottom: spacing.lg,
+  },
+  addTopLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: spacing.sm + 2,
+  },
+  addPlusCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionLabel: {
+    letterSpacing: 0.8,
+    marginBottom: spacing.sm,
+    paddingHorizontal: 2,
+  },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    marginBottom: spacing.lg,
+  },
+  emptyIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -436,96 +502,76 @@ const styles = StyleSheet.create({
     borderColor: colors.error,
   },
   list: {
-    gap: spacing.md,
-    marginBottom: spacing.xl,
+    gap: spacing.sm + 4,
+    marginBottom: spacing.xxl,
   },
   card: {
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
+    backgroundColor: '#FFFFFF',
+    padding: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.borderLight,
   },
   selectedCard: {
-    borderColor: colors.forestGreen,
-    borderWidth: 2,
-    backgroundColor: '#FCFBF9',
+    borderColor: colors.accent,
+    borderWidth: 1.5,
+    backgroundColor: '#FFFAFC',
   },
-  cardHeader: {
+  cardBodyRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm + 2,
+  },
+  leftIconCol: {
+    alignItems: 'center',
+    width: 44,
+  },
+  typeIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F8F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.xs,
   },
-  labelIcon: {
-    fontSize: 16,
-  },
-  defaultPill: {
-    backgroundColor: colors.forestGreenSurface,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-    marginLeft: spacing.xs,
-  },
   activePill: {
-    backgroundColor: colors.forestGreen,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
-  deliverHereBtn: {
-    backgroundColor: colors.forestGreenSurface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: radius.pill,
   },
   formattedText: {
-    lineHeight: 20,
-    marginBottom: spacing.sm,
+    lineHeight: 19,
+    marginTop: 3,
   },
-  countRow: {
-    paddingHorizontal: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  recipientRow: {
+  iconActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.xs,
-    marginBottom: spacing.xs,
+    gap: 8,
+    marginTop: spacing.sm + 2,
   },
-  instructionBox: {
-    backgroundColor: colors.surfaceSecondary,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
-    marginBottom: spacing.sm,
-  },
-  kitchenRow: {
-    flexDirection: 'row',
+  circleActionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    justifyContent: 'center',
   },
-  cardActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.md,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
-  },
-  actionBtn: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  bottomAddBtn: {
-    marginBottom: spacing.xxl,
+  deliverHereBtn: {
+    marginLeft: 'auto',
+    backgroundColor: colors.accentSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
   },
   modalOverlay: {
     flex: 1,

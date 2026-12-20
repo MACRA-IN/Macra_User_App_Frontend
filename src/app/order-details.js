@@ -23,6 +23,7 @@ import {
   EmptyState,
 } from '../components';
 import orderRepository from '../repositories/orderRepository';
+import { downloadAndOpenOrderInvoice } from '../services/api/invoiceService';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
 
@@ -131,6 +132,28 @@ export default function OrderDetailsScreen() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+
+  const handleInvoice = async () => {
+    if (!order || downloadingInvoice) return;
+    try {
+      setDownloadingInvoice(true);
+      const code = order.displayCode || order.orderCode || order.id;
+      const result = await downloadAndOpenOrderInvoice(order.id, code);
+      if (result?.invoiceType === 'DRAFT_PREVIEW') {
+        Alert.alert(
+          'Invoice Draft Downloaded',
+          'Downloaded draft preview. Final tax invoice details (GSTIN/FSSAI) are pending admin configuration.'
+        );
+      } else if (Platform.OS === 'web') {
+        Alert.alert('Invoice Downloaded', `Saved ${result.filename}`);
+      }
+    } catch (err) {
+      Alert.alert('Invoice Unavailable', err?.message || 'Could not download the invoice right now. Please try again.');
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  };
 
   useEffect(() => {
     loadOrderDetails();
@@ -275,14 +298,22 @@ export default function OrderDetailsScreen() {
           >
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={styles.headerTitle}>
-            Order Details
-          </AppText>
+          <View style={styles.headerTitleOverlay} pointerEvents="none">
+            <AppText
+              variant="h3"
+              weight="bold"
+              color={colors.textPrimary}
+              align="center"
+              numberOfLines={1}
+            >
+              Order Details
+            </AppText>
+          </View>
           <Pressable
-            onPress={() => router.push('/support')}
+            onPress={() => router.push({ pathname: '/support-ticket', params: { orderId: order.id } })}
             style={styles.supportPill}
             hitSlop={8}
-            accessibilityLabel="Contact support"
+            accessibilityLabel="Report an issue"
           >
             <AppIcon name="message-square" size={13} color={colors.accent} />
             <AppText variant="caption" weight="bold" color={colors.accent} style={{ marginLeft: 4 }}>
@@ -302,14 +333,12 @@ export default function OrderDetailsScreen() {
             style={styles.reorderBtn}
           />
           <SecondaryButton
-            title={isTerminal ? 'Help' : 'Track Live'}
-            icon={<AppIcon name={isTerminal ? 'help-circle' : 'map-pin'} size={15} color={colors.primary} />}
+            title={downloadingInvoice ? 'Loading...' : 'Invoice'}
+            icon={<AppIcon name="receipt" size={15} color={colors.primary} />}
             iconPosition="left"
-            onPress={() =>
-              isTerminal
-                ? router.push('/support')
-                : router.push({ pathname: '/order-tracking', params: { orderId: order.id } })
-            }
+            onPress={handleInvoice}
+            loading={downloadingInvoice}
+            disabled={downloadingInvoice}
             style={styles.secondaryBtn}
           />
         </View>
@@ -538,9 +567,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
+  headerTitleOverlay: {
+    position: 'absolute',
+    left: 64,
+    right: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   supportPill: {
     flexDirection: 'row',

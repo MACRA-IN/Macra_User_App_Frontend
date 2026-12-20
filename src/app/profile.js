@@ -273,6 +273,30 @@ export default function ProfileScreen() {
             <View style={styles.divider} />
 
             <Pressable
+              onPress={() => router.push('/addresses')}
+              style={styles.menuRow}
+              accessibilityRole="button"
+              accessibilityLabel="Address Book"
+            >
+              <View style={styles.rowLeft}>
+                <View style={styles.menuIconBox}>
+                  <AppIcon name="map-pin" size={18} color={colors.accent} />
+                </View>
+                <View style={styles.menuTextContainer}>
+                  <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                    Address Book
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                    Manage saved delivery addresses
+                  </AppText>
+                </View>
+              </View>
+              <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+            </Pressable>
+
+            <View style={styles.divider} />
+
+            <Pressable
               onPress={() => router.push('/favourites')}
               style={styles.menuRow}
               accessibilityRole="button"

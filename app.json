@@ -52,7 +52,8 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      "./plugins/withMacraLiveActivity"
+      "./plugins/withMacraLiveActivity",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true
