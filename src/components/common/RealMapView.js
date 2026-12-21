@@ -59,7 +59,7 @@ export default function RealMapView({
       toValue: 1,
       friction: 6,
       tension: 90,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [onDragStateChange, pinLiftAnim]);
 
@@ -70,7 +70,7 @@ export default function RealMapView({
         toValue: 0,
         friction: 5,
         tension: 80,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
 
       if (onLocationChange && Number.isFinite(Number(newLat)) && Number.isFinite(Number(newLng))) {

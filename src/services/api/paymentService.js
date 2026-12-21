@@ -18,6 +18,14 @@ export const paymentService = {
   verifyPayment: (paymentData) => {
     return apiClient.post('/payments/verify', paymentData);
   },
+
+  getPaymentStatus: (orderId) => {
+    return apiClient.get(`/payments/${encodeURIComponent(String(orderId))}/status`);
+  },
+
+  retryPayment: (orderId) => {
+    return apiClient.post(`/payments/${encodeURIComponent(String(orderId))}/retry`);
+  },
 };
 
 export default paymentService;

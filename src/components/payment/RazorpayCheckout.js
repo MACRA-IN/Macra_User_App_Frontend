@@ -1,22 +1,29 @@
 /**
- * Razorpay Checkout (UPI, cards, netbanking, wallets).
+ * Razorpay Checkout — Native Android & iOS implementation.
  *
- * Opens Razorpay's own checkout for a server-created payment intent
- * ({ keyId, orderId, amount, currency } from POST /orders or /payments/create-intent).
- * The amount comes from the server, never from the cart. The result is only a claim:
- * the caller must send it to POST /payments/verify, which checks the signature server-side.
- *
- * Web: loads checkout.js into the page. Native: runs checkout.js inside a WebView and hands
- * UPI app links (upi://, intent://, tez://, phonepe://, paytmmp://) to the phone.
+ * - Inside an Expo Development Build / standalone Android or iOS build where the native
+ *   `react-native-razorpay` module is linked, invokes `NativeRazorpay.open(options)` directly
+ *   (full native UPI intent for GPay, PhonePe, Paytm, BHIM, plus Cards, Netbanking & Wallets).
+ * - Inside Expo Go (where native Razorpay isn't linked), gracefully falls back to Razorpay's
+ *   official `checkout.js` inside a WebView with external UPI scheme handoff.
  */
-import React, { useMemo } from 'react';
-import { Linking, Modal, StyleSheet, View, ActivityIndicator } from 'react-native';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Linking, Modal, NativeModules, StyleSheet, View, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { colors } from '../../theme';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
 
+let NativeRazorpay = null;
+try {
+  if (NativeModules?.RNRazorpayCheckout) {
+    const pkg = require('react-native-razorpay');
+    NativeRazorpay = pkg.default || pkg;
+  }
+} catch {
+  NativeRazorpay = null;
+}
+
 function nativeHtml(options) {
-  // Escape "<" so no value can close the script tag.
   const json = JSON.stringify(options).replace(/</g, '\\u003c');
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="${CHECKOUT_SRC}"></script></head><body style="margin:0;background:#fff">
@@ -36,8 +43,39 @@ function nativeHtml(options) {
 
 const EXTERNAL_SCHEMES = /^(upi|intent|tez|phonepe|paytmmp|gpay|bhim|credpay|mobikwik):/i;
 
-function NativeCheckout({ intent, prefill, onSuccess, onDismiss, onFailure }) {
-  const html = useMemo(() => (intent ? nativeHtml(checkoutOptions(intent, prefill)) : null), [intent, prefill]);
+function NativeSdkCheckout({ intent, prefill, preferredMethod, onSuccess, onDismiss, onFailure }) {
+  const handlers = useRef({ onSuccess, onDismiss, onFailure });
+  handlers.current = { onSuccess, onDismiss, onFailure };
+  const openedRef = useRef(null);
+
+  useEffect(() => {
+    if (!intent?.orderId || openedRef.current === intent.orderId) return;
+    openedRef.current = intent.orderId;
+    const opts = checkoutOptions(intent, prefill, preferredMethod);
+    NativeRazorpay.open(opts)
+      .then((response) => {
+        handlers.current.onSuccess(response);
+      })
+      .catch((error) => {
+        const code = Number(error?.code);
+        if (code === 0 || /cancel/i.test(String(error?.description || ''))) {
+          handlers.current.onDismiss();
+        } else {
+          handlers.current.onFailure(
+            error?.description || 'Payment failed. Please try again.'
+          );
+        }
+      });
+  }, [intent, prefill, preferredMethod]);
+
+  return null;
+}
+
+function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, onDismiss, onFailure }) {
+  const html = useMemo(
+    () => (intent ? nativeHtml(checkoutOptions(intent, prefill, preferredMethod)) : null),
+    [intent, prefill, preferredMethod]
+  );
 
   const onMessage = (event) => {
     let msg;
@@ -53,7 +91,9 @@ function NativeCheckout({ intent, prefill, onSuccess, onDismiss, onFailure }) {
 
   const onShouldStart = (req) => {
     if (EXTERNAL_SCHEMES.test(req.url)) {
-      Linking.openURL(req.url).catch(() => onFailure('No UPI app found on this phone. Choose another payment option.'));
+      Linking.openURL(req.url).catch(() =>
+        onFailure('No UPI app found on this phone. Choose another payment option.')
+      );
       return false;
     }
     return true;
@@ -85,7 +125,10 @@ function NativeCheckout({ intent, prefill, onSuccess, onDismiss, onFailure }) {
 
 export default function RazorpayCheckout(props) {
   if (!props.intent) return null;
-  return <NativeCheckout {...props} />;
+  if (NativeRazorpay && typeof NativeRazorpay.open === 'function') {
+    return <NativeSdkCheckout {...props} />;
+  }
+  return <WebViewFallbackCheckout {...props} />;
 }
 
 const styles = StyleSheet.create({

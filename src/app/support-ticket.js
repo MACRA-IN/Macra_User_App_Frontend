@@ -48,6 +48,17 @@ const MAX_DESC_LENGTH = 1000;
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
 
+const GENERAL_ISSUE_CATEGORIES = [
+  { id: 'Account & Login issue', label: 'Account & Login issue', icon: 'user', itemRelated: false },
+  { id: 'Payment & Billing issue', label: 'Payment & Billing issue', icon: 'credit-card', itemRelated: false },
+  { id: 'Offers & Coupons issue', label: 'Offers & Coupons issue', icon: 'tag', itemRelated: false },
+  { id: 'Delivery Coverage / Location', label: 'Delivery Coverage / Location', icon: 'map-pin', itemRelated: false },
+  { id: 'Nutrition & Allergen inquiry', label: 'Nutrition & Allergen inquiry', icon: 'heart', itemRelated: false },
+  { id: 'App bug or technical issue', label: 'App bug or technical issue', icon: 'alert', itemRelated: false },
+  { id: 'Feedback or suggestion', label: 'Feedback or suggestion', icon: 'message-square', itemRelated: false },
+  { id: 'Other general inquiry', label: 'Other general inquiry', icon: 'help-circle', itemRelated: false },
+];
+
 const ALL_ISSUE_CATEGORIES = [
   { id: 'Missing item', label: 'Missing item', icon: 'shopping-bag', itemRelated: true },
   { id: 'Incorrect item received', label: 'Incorrect item received', icon: 'package', itemRelated: true },
@@ -184,11 +195,12 @@ export default function ReportIssueScreen() {
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [createdTicket, setCreatedTicket] = useState(null);
+  const idempotencyKeyRef = useRef(`tkt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
 
   useEffect(() => {
     let alive = true;
     async function load() {
-      if (!isAuthenticated || !authToken || customer?.isGuest) {
+      if (params.general === '1' || !isAuthenticated || !authToken || customer?.isGuest) {
         if (alive) setLoadingOrder(false);
         return;
       }
@@ -213,7 +225,8 @@ export default function ReportIssueScreen() {
     };
   }, [params.orderId, isAuthenticated, authToken]);
 
-  const categories = ALL_ISSUE_CATEGORIES;
+  const isGeneralInquiry = params.general === '1';
+  const categories = isGeneralInquiry ? GENERAL_ISSUE_CATEGORIES : ALL_ISSUE_CATEGORIES;
   const isItemRelated = Boolean(selectedCategory?.itemRelated);
   const orderItems = Array.isArray(order?.items) ? order.items : [];
   const firstItem = orderItems[0] || null;
@@ -416,6 +429,7 @@ export default function ReportIssueScreen() {
         description: fullDescription,
         orderId: order?.id ? String(order.id) : undefined,
         attachmentUrls,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       if (!res?.success || !res?.ticket) {
         setErrorMsg(res?.error || 'Could not submit your issue. Please try again.');
@@ -454,7 +468,7 @@ export default function ReportIssueScreen() {
         </Pressable>
         <View style={styles.headerTitleOverlay} pointerEvents="none">
           <AppText variant="h2" weight="bold" color={TEXT_DARK} align="center">
-            Report an issue
+            {isGeneralInquiry ? 'General inquiry' : 'Report an issue'}
           </AppText>
         </View>
         <View style={styles.headerSpacer} />
@@ -696,19 +710,6 @@ export default function ReportIssueScreen() {
               </AppText>
             )}
           </Pressable>
-
-          {/* Secondary Email Support */}
-          <Pressable
-            onPress={handleEmailSupport}
-            style={styles.emailBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Email support"
-          >
-            <AppIcon name="mail" size={18} color={PRIMARY_PINK} />
-            <AppText variant="body" weight="bold" color={TEXT_DARK} style={{ marginLeft: 8 }}>
-              Email support
-            </AppText>
-          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -803,28 +804,65 @@ export default function ReportIssueScreen() {
       </Modal>
 
       {/* Success Confirmation Modal */}
-      <Modal visible={Boolean(createdTicket)} transparent animationType="fade" onRequestClose={handleBackToOrder}>
+      <Modal visible={Boolean(createdTicket)} transparent animationType="fade" onRequestClose={() => router.replace('/orders')}>
         <View style={styles.centerModalBackdrop}>
           <View style={styles.successCard}>
             <View style={styles.successIconCircle}>
               <AppIcon name="check" size={28} color={GREEN_TEXT} />
             </View>
             <AppText variant="h2" weight="bold" color={TEXT_DARK} align="center">
-              Issue submitted successfully
+              Support ticket submitted!
             </AppText>
             <AppText variant="body" color={TEXT_MUTED} align="center" style={{ marginTop: 8, lineHeight: 21 }}>
-              We've received your request. Our support team will review it.
+              We're here to help. Our Macra Care team will review your request and respond through your support ticket.
             </AppText>
-            {createdTicket?.ticketCode ? (
-              <View style={styles.ticketPill}>
-                <AppText variant="caption" weight="bold" color={PRIMARY_PINK}>
-                  Ticket #{createdTicket.ticketCode}
-                </AppText>
+            {createdTicket ? (
+              <View style={styles.successMetaBox}>
+                <View style={styles.successMetaRow}>
+                  <AppText variant="caption" color={TEXT_MUTED}>Ticket ID</AppText>
+                  <AppText variant="caption" weight="bold" color={PRIMARY_PINK}>#{createdTicket.ticketCode || createdTicket.id}</AppText>
+                </View>
+                {displayCode ? (
+                  <View style={styles.successMetaRow}>
+                    <AppText variant="caption" color={TEXT_MUTED}>Order ID</AppText>
+                    <AppText variant="caption" weight="bold" color={TEXT_DARK}>#{displayCode}</AppText>
+                  </View>
+                ) : null}
+                <View style={styles.successMetaRow}>
+                  <AppText variant="caption" color={TEXT_MUTED}>Issue</AppText>
+                  <AppText variant="caption" weight="bold" color={TEXT_DARK}>{createdTicket.category || selectedCategory?.label}</AppText>
+                </View>
+                <View style={styles.successMetaRow}>
+                  <AppText variant="caption" color={TEXT_MUTED}>Status</AppText>
+                  <AppText variant="caption" weight="bold" color="#1D4ED8">{String(createdTicket.status || 'OPEN').replace(/_/g, ' ')}</AppText>
+                </View>
               </View>
             ) : null}
-            <Pressable onPress={handleBackToOrder} style={[styles.submitBtn, { width: '100%', marginTop: 20 }]}>
+            <Pressable
+              onPress={() => {
+                const tid = createdTicket?.id;
+                setCreatedTicket(null);
+                if (tid) {
+                  router.replace({ pathname: '/ticket-details', params: { ticketId: tid } });
+                } else {
+                  router.replace('/my-tickets');
+                }
+              }}
+              style={[styles.submitBtn, { width: '100%', marginTop: 18 }]}
+            >
               <AppText variant="body" weight="bold" color="#FFFFFF">
-                Back to order
+                View Support Ticket
+              </AppText>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setCreatedTicket(null);
+                router.replace('/orders');
+              }}
+              style={styles.backToOrdersBtn}
+            >
+              <AppText variant="body" weight="bold" color={PRIMARY_PINK}>
+                Back to Orders
               </AppText>
             </Pressable>
           </View>
@@ -1217,6 +1255,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
+  },
+  successMetaBox: {
+    width: '100%',
+    backgroundColor: BG_SNOW,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: BORDER_COLOR,
+    gap: 6,
+  },
+  successMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  backToOrdersBtn: {
+    width: '100%',
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: PASTEL_PINK,
+    backgroundColor: SOFT_PINK,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
   },
   ticketPill: {
     marginTop: 14,

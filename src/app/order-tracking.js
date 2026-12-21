@@ -22,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import Svg, { Path } from 'react-native-svg';
 import { colors, radius, shadows, spacing } from '../theme';
 import { AppIcon, AppText, EmptyState } from '../components';
 import { OrderTrackingSkeleton } from '../components/common/Skeletons';
@@ -236,7 +237,20 @@ export default function OrderTrackingScreen() {
     };
   }, [order?.id, order?.status]);
 
-  const orderStatus = order?.status || 'CONFIRMED';
+  const isCod =
+    String(order?.paymentMethod || tracking?.paymentMethod || '').toUpperCase() === 'COD';
+  const paymentStatus = tracking?.paymentStatus || order?.paymentStatus || null;
+  const rawOrderStatus = order?.status || '';
+  const isPaymentFailed = rawOrderStatus === 'PAYMENT_FAILED';
+  const isPendingPayment =
+    !isCod &&
+    !isPaymentFailed &&
+    rawOrderStatus !== 'CANCELLED' &&
+    rawOrderStatus !== 'REFUNDED' &&
+    rawOrderStatus !== 'DELIVERED' &&
+    (rawOrderStatus === 'PENDING_PAYMENT' ||
+      ['PENDING', 'AUTHORIZED', 'FAILED'].includes(String(paymentStatus || '').toUpperCase()));
+  const orderStatus = rawOrderStatus || (isCod ? 'CONFIRMED' : 'PENDING_PAYMENT');
   const stageIndex = stageIndexForStatus(orderStatus);
   const currentStage = STAGES[stageIndex] || STAGES[0];
   const isDelivered = orderStatus === 'DELIVERED';
@@ -246,9 +260,6 @@ export default function OrderTrackingScreen() {
 
   const displayOrderId = order?.displayCode || order?.id || '';
   const totalAmount = order?.totalAmount != null ? Math.round(Number(order.totalAmount)) : 0;
-  const isCod =
-    String(order?.paymentMethod || tracking?.paymentMethod || '').toUpperCase() === 'COD';
-  const paymentStatus = tracking?.paymentStatus || order?.paymentStatus || null;
   const cashToCollect = tracking?.cashToCollect ?? order?.cashToCollect ?? null;
   const paymentSummary = isCod
     ? paymentStatus === 'COLLECTED'
@@ -471,7 +482,13 @@ export default function OrderTrackingScreen() {
           </Pressable>
 
           <AppText variant="h3" weight="heavy" color="#111827" style={styles.headerTitle}>
-            {isDelivered ? 'Order Completed' : 'Order Tracking'}
+            {isDelivered
+              ? 'Order Completed'
+              : isPendingPayment
+              ? 'Payment Pending'
+              : isPaymentFailed
+              ? 'Payment Failed'
+              : 'Order Tracking'}
           </AppText>
 
           <Pressable
@@ -491,7 +508,9 @@ export default function OrderTrackingScreen() {
             tracking={tracking}
             paymentSummary={paymentSummary}
             riderName={riderName}
+            riderInitials={riderInitials}
             reordering={reordering}
+            onSubmitReview={handleSubmitReview}
             onOpenSummary={() => setShowSummarySheet(true)}
             onOpenFoodReview={() => setShowFoodReviewSheet(true)}
             onOpenRiderReview={() => setShowRiderReviewSheet(true)}
@@ -507,15 +526,33 @@ export default function OrderTrackingScreen() {
           >
             {/* Compact Status Header */}
             <View style={styles.statusHeroRow}>
-              <View style={styles.statusIconCircle}>
-                <AppIcon name={currentStage.icon} size={22} color={colors.primary} />
+              <View style={[styles.statusIconCircle, (isPendingPayment || isPaymentFailed) && { backgroundColor: isPaymentFailed ? '#FEF2F2' : '#FEF3C7' }]}>
+                <AppIcon
+                  name={isPendingPayment ? 'clock' : isPaymentFailed ? 'alert-circle' : currentStage.icon}
+                  size={22}
+                  color={isPaymentFailed ? '#DC2626' : isPendingPayment ? '#B45309' : colors.primary}
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <AppText variant="h2" weight="heavy" color="#111827" numberOfLines={1}>
-                  {isCancelled ? 'Order Cancelled' : isDeliveryFailed ? 'Delivery Issue' : currentStage.fullTitle}
+                  {isCancelled
+                    ? 'Order Cancelled'
+                    : isDeliveryFailed
+                    ? 'Delivery Issue'
+                    : isPaymentFailed
+                    ? 'Payment Not Completed'
+                    : isPendingPayment
+                    ? 'Awaiting Payment Confirmation'
+                    : currentStage.fullTitle}
                 </AppText>
-                <AppText variant="caption" color="#475569" numberOfLines={1}>
-                  {isCancelled ? 'No charges applied for cancelled COD' : currentStage.subtitle}
+                <AppText variant="caption" color="#475569" numberOfLines={2}>
+                  {isCancelled
+                    ? 'No charges applied for cancelled COD'
+                    : isPaymentFailed
+                    ? 'Your order was not sent to the kitchen. Retry payment to confirm it.'
+                    : isPendingPayment
+                    ? 'Complete payment to confirm your order. The kitchen will receive it only after payment is verified.'
+                    : currentStage.subtitle}
                 </AppText>
                 <View style={styles.orderTagPill}>
                   <AppText variant="tiny" weight="bold" color="#334155">
@@ -525,8 +562,46 @@ export default function OrderTrackingScreen() {
               </View>
             </View>
 
+            {/* Unpaid Online Order Action Card (blocks fake confirmation) */}
+            {(isPendingPayment || isPaymentFailed) && (
+              <View style={styles.pendingPayCard}>
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/payment-pending',
+                      params: { orderId: order.id },
+                    })
+                  }
+                  style={({ pressed }) => [styles.pendingPayPrimaryBtn, pressed && { opacity: 0.9 }]}
+                >
+                  <AppText variant="bodySmall" weight="bold" color="#FFFFFF">
+                    {isPaymentFailed ? 'Retry Payment' : 'Check / Complete Payment'}
+                  </AppText>
+                </Pressable>
+                <Pressable
+                  onPress={() => refreshTracking(order.id)}
+                  style={({ pressed }) => [styles.pendingPaySecondaryBtn, pressed && { opacity: 0.85 }]}
+                >
+                  <AppText variant="bodySmall" weight="bold" color={colors.primary}>
+                    Refresh Status
+                  </AppText>
+                </Pressable>
+                {canCancel && (
+                  <Pressable
+                    onPress={handleCancelOrder}
+                    disabled={cancelling}
+                    style={{ alignSelf: 'center', marginTop: 4 }}
+                  >
+                    <AppText variant="caption" weight="semibold" color="#DC2626">
+                      {cancelling ? 'Cancelling...' : 'Cancel Unpaid Order'}
+                    </AppText>
+                  </Pressable>
+                )}
+              </View>
+            )}
+
             {/* Primary Road-Based Live Map Card */}
-            {!isTerminal && (
+            {!isTerminal && !isPendingPayment && !isPaymentFailed && (
               <View style={styles.mapCard}>
                 <View style={styles.mapCardHeader}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -674,8 +749,8 @@ export default function OrderTrackingScreen() {
               </View>
             )}
 
-            {/* Compact Rider Card (hidden for cancelled/failed orders) */}
-            {!isCancelled && !isDeliveryFailed && (
+            {/* Compact Rider Card (hidden for cancelled/failed/unpaid orders) */}
+            {!isCancelled && !isDeliveryFailed && !isPendingPayment && !isPaymentFailed && (
             <View style={styles.riderCard}>
               <View style={styles.riderTopRow}>
                 <View style={styles.riderAvatar}>
@@ -703,15 +778,6 @@ export default function OrderTrackingScreen() {
                 </Pressable>
               </View>
 
-              {deliveryOtp && (
-                <View style={styles.otpStrip}>
-                  <AppIcon name="shield" size={13} color="#0F766E" />
-                  <AppText variant="tiny" weight="bold" color="#0F766E" style={{ marginLeft: 6 }}>
-                    Delivery verification PIN: {deliveryOtp}
-                  </AppText>
-                </View>
-              )}
-
               {!hasAssignedRider && !isTerminal && (
                 <View style={styles.chatNoticeRow}>
                   <AppIcon name="truck" size={13} color={colors.primary} />
@@ -721,6 +787,42 @@ export default function OrderTrackingScreen() {
                 </View>
               )}
             </View>
+            )}
+
+            {/* Prominent Delivery PIN Card */}
+            {!isCancelled && !isDeliveryFailed && !isPendingPayment && !isPaymentFailed && deliveryOtp && (
+              <View style={styles.pinCard} accessibilityLabel={`Delivery PIN ${deliveryOtp}`}>
+                <View style={styles.pinIconWrap}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                    <Path
+                      d="M12 2.5L4.5 5.8v5.7c0 4.7 3.2 9 7.5 10.2 4.3-1.2 7.5-5.5 7.5-10.2V5.8L12 2.5z"
+                      stroke="#0B874B"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <Path
+                      d="M9 12.2l2.1 2.1 4.2-4.4"
+                      stroke="#0B874B"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </Svg>
+                </View>
+                <View style={styles.pinDivider} />
+                <View style={styles.pinTextWrap}>
+                  <AppText variant="body" weight="bold" color="#0F172A">
+                    Delivery PIN
+                  </AppText>
+                  <AppText variant="caption" color="#475569" style={{ marginTop: 1 }}>
+                    Share only when your order arrives.
+                  </AppText>
+                </View>
+                <AppText style={styles.pinCodeText} weight="bold">
+                  {deliveryOtp}
+                </AppText>
+              </View>
             )}
 
             {/* Compact Support Action */}
@@ -865,6 +967,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     marginTop: 6,
+  },
+  pendingPayCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#FCE1EE',
+    gap: 10,
+    ...shadows.subtle,
+  },
+  pendingPayPrimaryBtn: {
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingPaySecondaryBtn: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FFF5F9',
+    borderWidth: 1,
+    borderColor: '#FFCAE4',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mapCard: {
     backgroundColor: '#FFFFFF',
@@ -1051,13 +1178,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  otpStrip: {
+  pinCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    backgroundColor: '#E6F8EE',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#C6EED8',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  pinIconWrap: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  pinDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#BBE8D0',
+    marginHorizontal: 12,
+  },
+  pinTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 10,
+  },
+  pinCodeText: {
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '800',
+    color: '#0B874B',
+    letterSpacing: 1.5,
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   chatNoticeRow: {
     flexDirection: 'row',

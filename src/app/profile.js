@@ -4,9 +4,10 @@
  * Customer identity, automatic kitchen mapping, account shortcuts, and session management.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import Svg, { Polygon } from 'react-native-svg';
 import { colors, spacing, radius, shadows } from '../theme';
 import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton, AuthSheet } from '../components';
 import authRepository from '../repositories/authRepository';
@@ -48,6 +49,24 @@ export default function ProfileScreen() {
     };
   }, [assignedKitchen, deliveryLocation?.latitude, deliveryLocation?.longitude]);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLoggedIn) return;
+      let alive = true;
+      profileRepository
+        .getProfile()
+        .then((fresh) => {
+          if (alive && fresh && fresh.id) {
+            useCustomerStore.getState().updateProfile(fresh);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }, [isLoggedIn])
+  );
+
   useEffect(() => {
     if (!isLoggedIn) {
       setActiveOrder(null);
@@ -75,7 +94,14 @@ export default function ProfileScreen() {
     logout();
   };
 
-  const initialLetter = customer?.name ? customer.name[0].toUpperCase() : 'A';
+  const getInitials = (rawName) => {
+    const clean = String(rawName || '').trim();
+    if (!clean) return 'M';
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  };
+  const initialLetter = getInitials(customer?.name);
 
   const formatMaskedPhone = (phone) => {
     if (!phone) return '';
@@ -108,22 +134,49 @@ export default function ProfileScreen() {
 
       {/* Profile Header Section: Authenticated Member Card vs. Swiggy/Zomato Guest Card */}
       {isLoggedIn ? (
-        <View style={styles.profileCard}>
-          <Pressable
-            onPress={() => router.push('/profile-edit')}
-            style={styles.editCornerBtn}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Edit Profile"
-          >
-            <AppIcon name="edit" size={16} color={colors.accent} />
-          </Pressable>
+        <Pressable
+          onPress={() => router.push('/profile-edit')}
+          style={styles.profileCard}
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile"
+        >
+          {/* Subtle geometric diamond pattern on the right (matching reference) */}
+          <View style={styles.bannerPattern} pointerEvents="none">
+            <Svg width="220" height="110" viewBox="0 0 220 110" fill="none">
+              <Polygon points="40,-10 58,20 40,50 22,20" stroke="#FF2B85" strokeWidth="1" opacity="0.06" />
+              <Polygon points="95,-10 113,20 95,50 77,20" stroke="#FF2B85" strokeWidth="1" opacity="0.10" />
+              <Polygon points="150,-10 168,20 150,50 132,20" stroke="#FF2B85" strokeWidth="1" opacity="0.14" />
+              <Polygon points="205,-10 223,20 205,50 187,20" stroke="#FF2B85" strokeWidth="1" opacity="0.18" />
+              <Polygon points="68,38 86,68 68,98 50,68" stroke="#FF2B85" strokeWidth="1" opacity="0.08" />
+              <Polygon points="123,38 141,68 123,98 105,68" stroke="#FF2B85" strokeWidth="1" opacity="0.12" />
+              <Polygon points="178,38 196,68 178,98 160,68" stroke="#FF2B85" strokeWidth="1" opacity="0.18" />
+              <Polygon points="150,86 168,116 150,146 132,116" stroke="#FF2B85" strokeWidth="1" opacity="0.12" />
+              <Polygon points="205,86 223,116 205,146 187,116" stroke="#FF2B85" strokeWidth="1" opacity="0.16" />
+            </Svg>
+          </View>
 
-          <View style={[styles.avatarRow, { paddingRight: 36 }]}>
-            <View style={styles.avatar}>
-              <AppText variant="h1" color={colors.surface} weight="bold">
+          <View style={styles.avatarRow}>
+            <View style={[styles.avatar, { position: 'relative' }]}>
+              <AppText variant="title" color={colors.surface} weight="bold" style={styles.avatarInitials}>
                 {initialLetter}
               </AppText>
+              {(customer?.avatarBadge || customer?.avatarUri) ? (
+                <View style={{
+                  position: 'absolute',
+                  bottom: -2,
+                  right: -2,
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1.5,
+                  borderColor: '#FFCAE4',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  <AppIcon name={customer.avatarBadge || customer.avatarUri} size={12} color={colors.accent} />
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.profileMeta}>
@@ -131,26 +184,14 @@ export default function ProfileScreen() {
                 {customer.name || 'Macra Customer'}
               </AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                <View style={{ width: 18, alignItems: 'center', marginRight: 6 }}>
-                  <AppIcon name="phone" size={13} color={colors.textSecondary} />
-                </View>
-                <AppText variant="bodySmall" color={colors.textSecondary}>
-                  {formatMaskedPhone(customer.phone)}
+                <AppText variant="bodySmall" weight="semibold" color={colors.accent}>
+                  Edit profile
                 </AppText>
+                <AppIcon name="chevron-right" size={14} color={colors.accent} style={{ marginLeft: 3 }} />
               </View>
-              {customer.email ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-                  <View style={{ width: 18, alignItems: 'center', marginRight: 6 }}>
-                    <AppIcon name="mail" size={13} color={colors.textMuted} />
-                  </View>
-                  <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-                    {customer.email}
-                  </AppText>
-                </View>
-              ) : null}
             </View>
           </View>
-        </View>
+        </Pressable>
       ) : (
         /* Swiggy/Zomato Style Clean Guest Card */
         <View style={styles.guestProfileCard}>
@@ -183,12 +224,6 @@ export default function ProfileScreen() {
             <AppIcon name="arrow-right" size={15} color="#FFFFFF" style={{ marginLeft: 6 }} />
           </Pressable>
 
-          <View style={styles.guestTrustPill}>
-            <View style={styles.guestPulseDot} />
-            <AppText variant="tiny" weight="bold" color={colors.textMuted}>
-              Browsing as Guest • Pure Veg & Macro Filters Active
-            </AppText>
-          </View>
         </View>
       )}
 
@@ -242,7 +277,7 @@ export default function ProfileScreen() {
               onPress={() => router.push(activeOrder ? { pathname: '/order-tracking', params: { orderId: activeOrder.id } } : '/orders')}
               style={styles.menuRow}
               accessibilityRole="button"
-              accessibilityLabel="My Orders"
+              accessibilityLabel="Your Orders"
             >
               <View style={styles.rowLeft}>
                 <View style={styles.menuIconBox}>
@@ -250,7 +285,7 @@ export default function ProfileScreen() {
                 </View>
                 <View style={styles.menuTextContainer}>
                   <AppText variant="body" weight="semibold" color={colors.textPrimary}>
-                    My Orders
+                    Your Orders
                   </AppText>
                   <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
                     {activeOrder
@@ -600,26 +635,39 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     position: 'relative',
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
+    backgroundColor: '#FFF5F9',
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.borderLight,
+    borderColor: '#FFCAE4',
     marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  bannerPattern: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   avatarRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.md,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.forestGreen,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.accent,
+    borderWidth: 2.5,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
+  },
+  avatarInitials: {
+    letterSpacing: 0.5,
   },
   profileMeta: {
     flex: 1,

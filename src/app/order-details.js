@@ -8,10 +8,10 @@
  * - Sticky Reorder & Support/Track footer
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Alert, Image, Platform, Animated } from 'react-native';
 import { isCodOrder, paymentLabel, TERMINAL_ORDER_STATUSES } from '../utils/orderPayment';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
@@ -23,6 +23,7 @@ import {
   EmptyState,
 } from '../components';
 import orderRepository from '../repositories/orderRepository';
+import supportRepository from '../repositories/supportRepository';
 import { downloadAndOpenOrderInvoice } from '../services/api/invoiceService';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
@@ -133,6 +134,80 @@ export default function OrderDetailsScreen() {
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const [orderTickets, setOrderTickets] = useState([]);
+  const [ticketsState, setTicketsState] = useState('idle'); // idle | loading | ready | error
+  const ticketReqSeqRef = useRef(0);
+
+  // Immediately clear stale tickets whenever switching to a different order
+  useEffect(() => {
+    ticketReqSeqRef.current += 1;
+    setOrderTickets([]);
+    setTicketsState('idle');
+  }, [params.orderId, order?.id]);
+
+  const loadOrderTickets = useCallback(async (targetOrder) => {
+    if (!targetOrder?.id || !isAuthenticated || !authToken || customer?.isGuest) {
+      setOrderTickets([]);
+      setTicketsState('ready');
+      return;
+    }
+    const seq = ++ticketReqSeqRef.current;
+    const targetId = String(targetOrder.id);
+    const targetCode = String(targetOrder.orderCode || targetOrder.displayCode || '');
+    setTicketsState('loading');
+    try {
+      const list = await supportRepository.getMyTickets({ orderId: targetId });
+      // Ignore stale responses if the user already navigated to a different order
+      if (seq !== ticketReqSeqRef.current) return;
+      // Strict client-side guard: only retain tickets explicitly linked to THIS exact order
+      const matching = (Array.isArray(list) ? list : []).filter((t) => {
+        if (!t?.orderId) return false;
+        const tid = String(t.orderId);
+        return tid === targetId || (targetCode && tid === targetCode);
+      });
+      setOrderTickets(matching);
+      setTicketsState('ready');
+    } catch {
+      if (seq !== ticketReqSeqRef.current) return;
+      // Never assume "no ticket exists" on network/API failure
+      setOrderTickets([]);
+      setTicketsState('error');
+    }
+  }, [isAuthenticated, authToken, customer?.isGuest]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (order?.id) loadOrderTickets(order);
+    }, [order?.id, loadOrderTickets])
+  );
+
+  const handleSupportPress = () => {
+    if (!order) return;
+    if (ticketsState === 'error') {
+      loadOrderTickets(order);
+      return;
+    }
+    if (ticketsState === 'loading') return;
+    if (orderTickets.length === 1) {
+      router.push({ pathname: '/ticket-details', params: { ticketId: orderTickets[0].id } });
+    } else if (orderTickets.length > 1) {
+      router.push({ pathname: '/my-tickets', params: { orderId: order.id } });
+    } else {
+      router.push({ pathname: '/support-ticket', params: { orderId: order.id } });
+    }
+  };
+
+  const hasUnreadTicket = orderTickets.some((t) => Number(t.unreadCount || 0) > 0);
+  const supportBtnLabel =
+    ticketsState === 'loading'
+      ? 'Checking...'
+      : ticketsState === 'error'
+      ? 'Retry Support'
+      : orderTickets.length === 1
+      ? 'View Ticket'
+      : orderTickets.length > 1
+      ? 'View Tickets'
+      : 'Support';
 
   const handleInvoice = async () => {
     if (!order || downloadingInvoice) return;
@@ -310,15 +385,16 @@ export default function OrderDetailsScreen() {
             </AppText>
           </View>
           <Pressable
-            onPress={() => router.push({ pathname: '/support-ticket', params: { orderId: order.id } })}
+            onPress={handleSupportPress}
             style={styles.supportPill}
             hitSlop={8}
-            accessibilityLabel="Report an issue"
+            accessibilityLabel={supportBtnLabel}
           >
             <AppIcon name="message-square" size={13} color={colors.accent} />
             <AppText variant="caption" weight="bold" color={colors.accent} style={{ marginLeft: 4 }}>
-              Support
+              {supportBtnLabel}
             </AppText>
+            {hasUnreadTicket ? <View style={styles.supportUnreadDot} /> : null}
           </Pressable>
         </View>
       }
@@ -581,6 +657,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
+  },
+  supportUnreadDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#FF2B85',
+    marginLeft: 5,
   },
   statusBannerCard: {
     flexDirection: 'row',

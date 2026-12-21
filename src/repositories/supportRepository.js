@@ -59,6 +59,9 @@ export const supportRepository = {
     if (Array.isArray(data.attachmentUrls) && data.attachmentUrls.length > 0) {
       payload.attachmentUrls = data.attachmentUrls.slice(0, 5);
     }
+    if (data.idempotencyKey) {
+      payload.idempotencyKey = String(data.idempotencyKey).trim();
+    }
 
     try {
       const res = await supportService.submitTicket(payload);
@@ -105,22 +108,32 @@ export const supportRepository = {
     return json?.data || json;
   },
 
-  getMyTickets: async () => {
+  getMyTickets: async (params) => {
     if (!(await hasAuthenticatedSession())) return [];
-    const res = await supportService.fetchMyTickets();
+    const query = {};
+    if (params?.orderId) query.orderId = String(params.orderId);
+    if (params?.status && params.status !== 'ALL') query.status = String(params.status);
+    const res = await supportService.fetchMyTickets(Object.keys(query).length ? query : undefined);
     return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
   },
 
   getTicket: async (ticketId) => {
     if (!(await hasAuthenticatedSession())) return null;
-    return supportService.fetchTicket(ticketId);
+    const res = await supportService.fetchTicket(ticketId);
+    return res?.data && !res?.id ? res.data : res;
   },
 
-  replyToTicket: async (ticketId, text) => {
+  replyToTicket: async (ticketId, text, attachmentUrls = []) => {
     if (!(await hasAuthenticatedSession())) {
       return { success: false, error: 'Please sign in to reply to a ticket.' };
     }
-    return supportService.replyToTicket(ticketId, text);
+    try {
+      const res = await supportService.replyToTicket(ticketId, text, attachmentUrls);
+      const ticket = res?.data && !res?.id ? res.data : res;
+      return { success: true, ticket };
+    } catch (error) {
+      return { success: false, error: error?.message || 'Failed to send message.' };
+    }
   },
 };
 

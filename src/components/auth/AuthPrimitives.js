@@ -7,6 +7,7 @@
 import React from 'react';
 import {
   View,
+  Image,
   Pressable,
   StyleSheet,
   ActivityIndicator,
@@ -14,9 +15,10 @@ import {
 } from 'react-native';
 import AppText from '../common/AppText';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
-import AppLogo from '../common/AppLogo';
 import colors from '../../theme/colors';
 import typography from '../../theme/typography';
+
+const MACRA_WORDMARK = require('../../../assets/macra-wordmark.png');
 
 export const AUTH_COLORS = {
   primary: colors.primary,            // #FF2B85 (Macra Neon Pink)
@@ -251,8 +253,12 @@ export function AuthHeader({ onBack, onSkip, topPadding = 16 }) {
         </Pressable>
       </View>
 
-      <View style={styles.logoCenterWrap} accessibilityLabel="Macra Food">
-        <AppLogo size="small" variant="dark" showIcon showTagline={false} />
+      <View style={styles.logoCenterWrap} accessibilityLabel="Macra">
+        <Image
+          source={MACRA_WORDMARK}
+          style={isSmallPhone ? styles.brandWordmarkSmall : styles.brandWordmark}
+          resizeMode="contain"
+        />
       </View>
 
       <View style={styles.headerSideRight}>
@@ -391,6 +397,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  brandWordmark: {
+    width: 122,
+    height: 40,
+  },
+  brandWordmarkSmall: {
+    width: 108,
+    height: 35,
   },
   backCircleBtn: {
     width: 44,

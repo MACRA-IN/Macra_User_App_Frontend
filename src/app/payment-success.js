@@ -101,7 +101,17 @@ export default function PaymentSuccessScreen() {
       setCreatingOrder(true);
       const res = await orderRepository.getOrderById(orderId);
       if (res?.order) {
-        setOrder(res.order);
+        const fetched = res.order;
+        const isOnlineOrder = !isCodOrder(fetched);
+        const payStat = String(fetched.paymentStatus || '').toUpperCase();
+        if (isOnlineOrder && payStat !== 'CAPTURED' && fetched.status !== 'CONFIRMED') {
+          router.replace({
+            pathname: fetched.status === 'PAYMENT_FAILED' ? '/payment-failed' : '/payment-pending',
+            params: { orderId: fetched.id || orderId, fromCheckout: '1' },
+          });
+          return;
+        }
+        setOrder(fetched);
       } else {
         setLoadError('Order placed! Opening live tracking...');
       }

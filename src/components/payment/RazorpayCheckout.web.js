@@ -1,19 +1,37 @@
 /**
- * Razorpay Checkout (UPI, cards, netbanking, wallets).
- *
- * Opens Razorpay's own checkout for a server-created payment intent
- * ({ keyId, orderId, amount, currency } from POST /orders or /payments/create-intent).
- * The amount comes from the server, never from the cart. The result is only a claim:
- * the caller must send it to POST /payments/verify, which checks the signature server-side.
- *
- * Web: loads checkout.js into the page. Native: runs checkout.js inside a WebView and hands
- * UPI app links (upi://, intent://, tez://, phonepe://, paytmmp://) to the phone.
+ * Razorpay Checkout — Web implementation.
+ * Loads official checkout.js and ensures the modal renders cleanly across full viewport
+ * (even inside Chrome DevTools mobile emulation or narrow desktop containers).
  */
 import { useEffect, useRef } from 'react';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
 
+const STYLE_ID = 'macra-razorpay-web-fix';
+
+function injectModalFixStyle() {
+  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = `
+    .razorpay-container {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 2147483647 !important;
+    }
+    .razorpay-checkout-frame {
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 100vh !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function loadWebScript() {
   if (typeof window === 'undefined') return Promise.reject(new Error('No browser window'));
+  injectModalFixStyle();
   if (window.Razorpay) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src="${CHECKOUT_SRC}"]`);
@@ -28,7 +46,7 @@ function loadWebScript() {
   });
 }
 
-export default function RazorpayCheckout({ intent, prefill, onSuccess, onDismiss, onFailure }) {
+export default function RazorpayCheckout({ intent, prefill, preferredMethod, onSuccess, onDismiss, onFailure }) {
   const handlers = useRef({ onSuccess, onDismiss, onFailure });
   handlers.current = { onSuccess, onDismiss, onFailure };
 
@@ -40,12 +58,14 @@ export default function RazorpayCheckout({ intent, prefill, onSuccess, onDismiss
       .then(() => {
         if (cancelled) return;
         const rzp = new window.Razorpay({
-          ...checkoutOptions(intent, prefill),
+          ...checkoutOptions(intent, prefill, preferredMethod),
           handler: (response) => {
             finished = true;
             handlers.current.onSuccess(response);
           },
           modal: {
+            escape: true,
+            backdropclose: false,
             ondismiss: () => {
               if (!finished) handlers.current.onDismiss();
             },
@@ -66,4 +86,3 @@ export default function RazorpayCheckout({ intent, prefill, onSuccess, onDismiss
 
   return null;
 }
-

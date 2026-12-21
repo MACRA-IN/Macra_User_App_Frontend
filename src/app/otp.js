@@ -110,12 +110,13 @@ export default function OtpScreen() {
   }, [secondsRemaining]);
 
   const triggerShake = () => {
+    const useNative = Platform.OS !== 'web';
     Animated.sequence([
-      Animated.timing(shakeAnim, { toValue: -8, duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 8, duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: -6, duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 6, duration: 55, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 0, duration: 55, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -8, duration: 55, useNativeDriver: useNative }),
+      Animated.timing(shakeAnim, { toValue: 8, duration: 55, useNativeDriver: useNative }),
+      Animated.timing(shakeAnim, { toValue: -6, duration: 55, useNativeDriver: useNative }),
+      Animated.timing(shakeAnim, { toValue: 6, duration: 55, useNativeDriver: useNative }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 55, useNativeDriver: useNative }),
     ]).start();
   };
 
@@ -337,8 +338,8 @@ export default function OtpScreen() {
                 style={{ marginBottom: 12 }}
               />
 
-              <AppText style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
-                Enter <AppText style={styles.headlineAccent}>verification</AppText>
+              <AppText weight="bold" style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+                Enter <AppText weight="bold" style={[styles.headline, isSmallPhone && styles.headlineSmall, styles.headlineAccent]}>verification</AppText>
                 {'\n'}code
               </AppText>
 
@@ -571,6 +572,8 @@ const styles = StyleSheet.create({
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
+    fontWeight: '700',
+    fontFamily: FONT_HEAD,
   },
   subtext: {
     fontSize: 14,

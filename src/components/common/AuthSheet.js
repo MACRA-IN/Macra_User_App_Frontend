@@ -23,6 +23,7 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import colors from '../../theme/colors';
 import spacing from '../../theme/spacing';
@@ -91,10 +92,21 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
       if (res.success && res.customer) {
         // The verified number is signed in (or its account was just created) either way.
         setCustomer(res.customer, res.token);
-        if (authMode === 'signup' || res.isNewUser) {
-          // Collect the name and email, then save them on the account.
+        const rawName = String(res.customer.name || '').trim().toLowerCase();
+        const hasExistingProfile =
+          !res.isNewUser &&
+          Boolean(rawName && !['member', 'customer', 'macra customer', 'macra member'].includes(rawName));
+
+        if (res.isNewUser || !hasExistingProfile) {
+          // Truly new user (or incomplete profile) — collect details.
           setStep('details');
         } else {
+          if (authMode === 'signup') {
+            Alert.alert(
+              'You already have an account',
+              `Welcome back, ${res.customer.name}! We’ve signed you in.`
+            );
+          }
           if (onSuccess) onSuccess(res.customer);
           handleClose();
         }
@@ -324,7 +336,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
               <View style={styles.otpMetaRow}>
                 <Pressable onPress={() => setStep('phone')} hitSlop={8}>
-                  <AppText variant="caption" weight="bold" color={colors.secondary}>
+                  <AppText variant="caption" weight="bold" color="#FF2B85">
                     Change Number
                   </AppText>
                 </Pressable>

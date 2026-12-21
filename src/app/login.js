@@ -148,9 +148,14 @@ export default function LoginScreen() {
 
           {/* Top-Anchored Headline & Subtext */}
           <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall]}>
-            <AppText style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+            <AppText weight="bold" style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
               Log in with your{'\n'}
-              <AppText style={styles.headlineAccent}>mobile number</AppText>
+              <AppText
+                weight="bold"
+                style={[styles.headline, isSmallPhone && styles.headlineSmall, styles.headlineAccent]}
+              >
+                mobile number
+              </AppText>
             </AppText>
 
             <AppText style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
@@ -371,6 +376,8 @@ const styles = StyleSheet.create({
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
+    fontFamily: FONT_HEAD,
+    fontWeight: '700',
   },
   subtext: {
     fontSize: 14,

@@ -154,12 +154,12 @@ export default function RootLayout() {
           toValue: 0,
           tension: 90,
           friction: 11,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacity, {
           toValue: 1,
           duration: 180,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start();
     }, [liveBanner, opacity, slideY]);

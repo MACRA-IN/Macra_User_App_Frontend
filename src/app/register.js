@@ -10,7 +10,7 @@
  * - ZERO emojis (100% vector Lucide icons via AppIcon)
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import colors from '../theme/colors';
@@ -29,7 +29,18 @@ export default function RegisterScreen() {
   const params = useLocalSearchParams();
   // verified=1: the phone was just verified by OTP (new number). Only the profile is collected; no second OTP.
   const verifiedCustomer = useCustomerStore((state) => (params.verified === '1' && state.isAuthenticated ? state.customer : null));
+  const isAlreadyLoggedIn = useCustomerStore(
+    (state) => state.isAuthenticated && Boolean(state.authToken) && !state.customer?.isGuest
+  );
   const isVerifiedMode = Boolean(verifiedCustomer);
+
+  // If the customer is already logged in (and not completing first-time OTP profile setup),
+  // take them straight home instead of asking for registration details again.
+  useEffect(() => {
+    if (isAlreadyLoggedIn && !isVerifiedMode) {
+      router.replace('/home');
+    }
+  }, [isAlreadyLoggedIn, isVerifiedMode, router]);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -152,7 +163,7 @@ export default function RegisterScreen() {
           {/* Skip / Continue as Guest Action */}
           <Pressable
             onPress={() => {
-              useCustomerStore.getState().logout();
+              useCustomerStore.getState().setGuestSession();
               router.replace('/home');
             }}
             style={styles.guestSkipBtn}

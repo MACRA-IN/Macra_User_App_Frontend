@@ -62,12 +62,17 @@ export default function AddressesScreen() {
 
   const handleSelectAddress = async (addr) => {
     setErrorMsg('');
+    if (!addr || selectedAddress?.id === addr.id) return;
 
     if (addr.latitude == null || addr.longitude == null) {
       setErrorMsg('Pin this address on the map before delivering to it.');
       return;
     }
-    // Revalidate kitchen assignment for target address coordinates
+
+    const previousAddress = selectedAddress;
+    // Optimistically update selection immediately for instant, lag-free switching
+    setSelectedAddress(addr);
+
     let assignment;
     try {
       assignment = await kitchenRepository.assignKitchen({
@@ -75,10 +80,12 @@ export default function AddressesScreen() {
         longitude: addr.longitude,
       });
     } catch (err) {
+      setSelectedAddress(previousAddress);
       setErrorMsg(err?.message || 'Could not check delivery for this address. Please try again.');
       return;
     }
     if (!assignment?.assignedKitchen) {
+      setSelectedAddress(previousAddress);
       setErrorMsg(assignment?.assignmentReason || 'Macra does not deliver to this address yet.');
       return;
     }
@@ -88,22 +95,24 @@ export default function AddressesScreen() {
 
     // Check if cart has items and kitchen differs
     if (cartItems && cartItems.length > 0 && targetKitchen && targetKitchen.id !== currentKitchenId) {
+      setSelectedAddress(previousAddress);
       setPendingAddress(addr);
       setPendingKitchen(targetKitchen);
       setShowMismatchModal(true);
       return;
     }
 
-    // Apply address change directly
     applyAddressSelection(addr, targetKitchen);
   };
 
   const applyAddressSelection = (addr, kitchen) => {
-    setSelectedAddress(addr);
+    setSelectedAddress({ ...addr, isDefault: true });
+    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === addr.id })));
     if (kitchen) {
       setAssignedKitchen(kitchen);
     }
-    Alert.alert('Delivery Address Updated', `Delivering to ${addr.label} (${addr.area}).`);
+    // Persist default selection silently in background
+    addressRepository.setDefaultAddress(addr.id).catch(() => {});
   };
 
   const handleConfirmClearCartAndSwitch = () => {
@@ -295,16 +304,6 @@ export default function AddressesScreen() {
                     >
                       <AppIcon name="edit" size={14} color={colors.primary} />
                     </Pressable>
-                    {!addr.isDefault ? (
-                      <Pressable
-                        onPress={() => handleSetDefault(addr.id)}
-                        style={styles.circleActionBtn}
-                        hitSlop={6}
-                        accessibilityLabel="Set as default"
-                      >
-                        <AppIcon name="star" size={14} color={colors.accent} />
-                      </Pressable>
-                    ) : null}
                     <Pressable
                       onPress={() => promptDelete(addr)}
                       style={[styles.circleActionBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
