@@ -108,7 +108,7 @@
           "mobikwik",
           "upi"
         ],
-        "NSLocationWhenInUseUsageDescription": "We need your precise location to deliver to your door.",
+        "NSLocationWhenInUseUsageDescription": "Macra Food uses your location while the app is open to check delivery coverage, assign the nearest kitchen, and show live order tracking.",
         "NSLocationTemporaryUsageDescriptionDictionary": {
           "DeliveryDoorstep": "Macra requires precise doorstep GPS accuracy to ensure your rider reaches the exact gate or door."
         },
@@ -142,6 +142,14 @@
       "expo-font",
       "expo-secure-store",
       "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Macra Food uses your photos so you can attach a picture of an order problem to a support ticket.",
+          "cameraPermission": "Macra Food uses your camera so you can photograph an order problem for support.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-notifications",
         {
