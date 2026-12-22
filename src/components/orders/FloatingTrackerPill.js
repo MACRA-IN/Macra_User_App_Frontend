@@ -576,8 +576,8 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   ctaBtn: {
-    height: 30,
-    paddingHorizontal: 10,
+    minHeight: 36,
+    paddingHorizontal: 12,
     borderRadius: 999,
     backgroundColor: TOKENS.brandPink,
     flexDirection: 'row',

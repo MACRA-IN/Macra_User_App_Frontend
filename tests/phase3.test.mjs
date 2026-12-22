@@ -154,3 +154,30 @@ test('Search removes Trending Searches and renders Recent Searches with Clear op
   assert.match(searchSrc, /Recent Searches/);
   assert.match(searchSrc, /Clear recent searches/);
 });
+
+test('Regression: cold-start notification tap, smart identity flow, gender normalization, and socket/security guards', () => {
+  const notifSrc = fs.readFileSync(path.join(ROOT, 'src/services/notifications/notificationService.js'), 'utf8');
+  const otpSrc = fs.readFileSync(path.join(ROOT, 'src/app/otp.js'), 'utf8');
+  const regSrc = fs.readFileSync(path.join(ROOT, 'src/app/register.js'), 'utf8');
+  const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/_layout.js'), 'utf8');
+  const socketSrc = fs.readFileSync(path.join(ROOT, 'src/services/socket/orderSocketService.js'), 'utf8');
+  const mapSrc = fs.readFileSync(path.join(ROOT, 'src/components/common/LiveTrackingMap.js'), 'utf8');
+
+  // Cold-start notification tap
+  assert.match(notifSrc, /getLastNotificationResponseAsync/);
+  assert.match(notifSrc, /lastHandledResponseId/);
+
+  // Smart identity flow: never overwrite existing account on sign-up, guide unknown sign-in users
+  assert.match(otpSrc, /res\.isNewUser\s*&&\s*\(params\.name \|\| params\.email \|\| params\.gender\)/);
+  assert.match(otpSrc, /fromSignIn:\s*'1'/);
+  assert.match(regSrc, /No account found for this number/);
+  assert.match(regSrc, /replace\(\/\\s\+\/g,\s*'_'\)/);
+  assert.match(otpSrc, /replace\(\/\\s\+\/g,\s*'_'\)/);
+
+  // Phase 2 security & stability regressions
+  assert.match(socketSrc, /export function disconnectOrderSocket/);
+  assert.match(layoutSrc, /export function ErrorBoundary/);
+  assert.match(layoutSrc, /!target\.startsWith\('\/\/'\)/);
+  assert.match(otpSrc, /!params\.redirect\.startsWith\('\/\/'\)/);
+  assert.match(mapSrc, /function escapeHtml/);
+});

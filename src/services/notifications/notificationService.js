@@ -154,11 +154,28 @@ class NotificationService {
     // 2. Background / Tap Response Listener (User tapped notification to open app)
     this.responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data || {};
+      const responseId = response.notification.request.identifier || null;
+      if (responseId) this.lastHandledResponseId = responseId;
       console.log('[NotificationService] Notification tapped by user with data:', data);
 
       callbacks.onNotificationResponse?.(data, response);
       this.onNotificationResponseCallback?.(data, response);
     });
+
+    // 3. Cold-start Tap Handler (App was killed when user tapped the notification)
+    if (typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (!response?.notification?.request) return;
+          const responseId = response.notification.request.identifier || null;
+          if (responseId && this.lastHandledResponseId === responseId) return;
+          this.lastHandledResponseId = responseId;
+          const data = response.notification.request.content.data || {};
+          callbacks.onNotificationResponse?.(data, response);
+          this.onNotificationResponseCallback?.(data, response);
+        })
+        .catch(() => {});
+    }
   }
 
   playAlertChime() {

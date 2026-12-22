@@ -43,8 +43,6 @@ import realTimeLocationService from '../services/location/realTimeLocationServic
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 export default function PinDeliverySpotScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();

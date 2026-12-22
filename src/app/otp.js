@@ -204,16 +204,27 @@ export default function OtpScreen() {
           }),
         ]).catch(() => {});
 
-        if (params.name || params.email) {
+        // Only save sign-up details when creating a brand-new account; never overwrite an existing user's profile.
+        if (res.isNewUser && (params.name || params.email || params.gender)) {
           try {
-            await authRepository.register({ name: params.name, email: params.email });
+            const normalizedGender = params.gender
+              ? String(params.gender).trim().toUpperCase().replace(/\s+/g, '_')
+              : undefined;
+            await authRepository.register({
+              name: params.name,
+              email: params.email,
+              ...(normalizedGender ? { gender: normalizedGender } : {}),
+            });
           } catch (saveError) {
             console.warn('[OTP] Could not save sign-up details:', saveError?.message);
           }
         }
 
         if (res.isNewUser && !params.name) {
-          router.replace({ pathname: '/register', params: { verified: '1', redirect: params.redirect || '' } });
+          router.replace({
+            pathname: '/register',
+            params: { verified: '1', fromSignIn: '1', redirect: params.redirect || '' },
+          });
           return;
         }
 

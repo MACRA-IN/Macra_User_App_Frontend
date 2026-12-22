@@ -639,10 +639,10 @@ export function ErrorBoundary({ error, retry }) {
         padding: 24,
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: '700', color: '#14121F', marginBottom: 8 }}>
+      <AppText style={{ fontSize: 18, fontWeight: '700', color: '#14121F', marginBottom: 8 }}>
         Something went wrong
-      </Text>
-      <Text
+      </AppText>
+      <AppText
         style={{
           fontSize: 14,
           color: '#5E5A6E',
@@ -652,7 +652,7 @@ export function ErrorBoundary({ error, retry }) {
         }}
       >
         {error?.message || 'An unexpected error occurred. Please try again.'}
-      </Text>
+      </AppText>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Try again"
@@ -664,7 +664,7 @@ export function ErrorBoundary({ error, retry }) {
           borderRadius: 12,
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Try again</Text>
+        <AppText style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Try again</AppText>
       </Pressable>
     </View>
   );

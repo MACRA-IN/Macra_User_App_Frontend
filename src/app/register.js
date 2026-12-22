@@ -33,6 +33,7 @@ export default function RegisterScreen() {
     (state) => state.isAuthenticated && Boolean(state.authToken) && !state.customer?.isGuest
   );
   const isVerifiedMode = Boolean(verifiedCustomer);
+  const fromSignIn = params.fromSignIn === '1';
 
   // If the customer is already logged in (and not completing first-time OTP profile setup),
   // take them straight home instead of asking for registration details again.
@@ -78,7 +79,7 @@ export default function RegisterScreen() {
         await authRepository.register({
           name: fullName,
           email: cleanEmail,
-          ...(gender ? { gender: String(gender).toUpperCase() } : {}),
+          ...(gender ? { gender: String(gender).trim().toUpperCase().replace(/\s+/g, '_') } : {}),
         });
         useCustomerStore.getState().updateProfile({
           name: fullName,
@@ -212,7 +213,9 @@ export default function RegisterScreen() {
             Create Account
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={styles.subtitle}>
-            Join Macra to enjoy chef-prepared, clean meals made to your taste.
+            {fromSignIn
+              ? "No account found for this number — let's create one."
+              : 'Join Macra to enjoy chef-prepared, clean meals made to your taste.'}
           </AppText>
         </View>
 
