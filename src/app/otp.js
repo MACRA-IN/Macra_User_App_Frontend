@@ -38,6 +38,7 @@ import {
   AlertIcon,
 } from '../components/auth/AuthPrimitives';
 import authRepository from '../repositories/authRepository';
+import apiClient from '../services/api/apiClient';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
@@ -188,6 +189,20 @@ export default function OtpScreen() {
           gender: params.gender || null,
         };
         setCustomer(enrichedCustomer, res.token, res.refreshToken || null);
+
+        // Record implicit acceptance of Terms & Privacy Policy shown on sign-in.
+        Promise.allSettled([
+          apiClient.put('/users/me/privacy-consent', {
+            consentType: 'TERMS',
+            consentVersion: 'v1.0',
+            accepted: true,
+          }),
+          apiClient.put('/users/me/privacy-consent', {
+            consentType: 'PRIVACY',
+            consentVersion: 'v1.0',
+            accepted: true,
+          }),
+        ]).catch(() => {});
 
         if (params.name || params.email) {
           try {

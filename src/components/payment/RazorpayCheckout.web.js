@@ -1,7 +1,7 @@
 /**
  * Razorpay Checkout — Web implementation.
- * Loads official checkout.js and ensures the modal renders cleanly across full viewport
- * (even inside Chrome DevTools mobile emulation or narrow desktop containers).
+ * Loads official checkout.js and lets Razorpay manage its own responsive modal/iframe sizing
+ * across desktop, tablet, and Chrome DevTools mobile viewports without conflicting !important rules.
  */
 import { useEffect, useRef } from 'react';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
@@ -14,16 +14,21 @@ function injectModalFixStyle() {
   style.id = STYLE_ID;
   style.textContent = `
     .razorpay-container {
-      position: fixed !important;
-      inset: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
       z-index: 2147483647 !important;
     }
-    .razorpay-checkout-frame {
-      width: 100% !important;
-      height: 100% !important;
-      min-height: 100vh !important;
+    @media (max-width: 768px) {
+      .razorpay-container > iframe.razorpay-checkout-frame {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        border: 0 !important;
+        margin: 0 !important;
+        transform: none !important;
+      }
     }
   `;
   document.head.appendChild(style);

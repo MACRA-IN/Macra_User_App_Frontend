@@ -60,8 +60,8 @@ test('Post-order navigation resets checkout stack and tracking uses modular shee
   assert.match(trackingSrc, /FoodReviewSheet/);
   assert.match(trackingSrc, /RiderReviewSheet/);
   assert.match(trackingSrc, /OrderTrackingSkeleton/);
-  assert.match(homeSrc, /centeredTrackingWrapper/);
-  assert.match(homeSrc, /Track Order/);
+  assert.match(homeSrc, /FloatingTrackerPill/);
+  assert.match(homeSrc, /orderStageFromStatus/);
 });
 
 test('App config enables Android resize mode and iOS Live Activities native plugin files exist', () => {

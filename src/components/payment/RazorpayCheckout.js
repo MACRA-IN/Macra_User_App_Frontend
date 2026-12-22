@@ -8,19 +8,44 @@
  *   official `checkout.js` inside a WebView with external UPI scheme handoff.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Linking, Modal, NativeModules, StyleSheet, View, ActivityIndicator } from 'react-native';
+import { Linking, Modal, NativeModules, Platform, StyleSheet, TurboModuleRegistry, View, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { colors } from '../../theme';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
 
+// The app runs on the New Architecture, where a native module is found through TurboModuleRegistry;
+// NativeModules is checked too for older builds. Expo Go has neither, and uses the WebView below.
+function hasNativeRazorpay() {
+  try {
+    if (TurboModuleRegistry?.get?.('RNRazorpayCheckout')) return true;
+  } catch {}
+  return Boolean(NativeModules?.RNRazorpayCheckout);
+}
+
 let NativeRazorpay = null;
 try {
-  if (NativeModules?.RNRazorpayCheckout) {
+  if (hasNativeRazorpay()) {
     const pkg = require('react-native-razorpay');
     NativeRazorpay = pkg.default || pkg;
   }
 } catch {
   NativeRazorpay = null;
+}
+
+// Error codes of the Razorpay SDKs differ by platform: Android 0 = cancelled (2 = network error),
+// iOS 2 = cancelled (0 = network error).
+const CANCEL_CODE = Platform.OS === 'ios' ? 2 : 0;
+
+// Android sends the description as a JSON string ({"error":{"description":"..."}}); iOS as plain text.
+function readableError(error) {
+  const raw = error?.description;
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const parsed = JSON.parse(raw);
+    return String(parsed?.error?.description || parsed?.description || '');
+  } catch {
+    return raw;
+  }
 }
 
 function nativeHtml(options) {
@@ -58,12 +83,11 @@ function NativeSdkCheckout({ intent, prefill, preferredMethod, onSuccess, onDism
       })
       .catch((error) => {
         const code = Number(error?.code);
-        if (code === 0 || /cancel/i.test(String(error?.description || ''))) {
+        const message = readableError(error);
+        if (code === CANCEL_CODE || /cancel/i.test(message)) {
           handlers.current.onDismiss();
         } else {
-          handlers.current.onFailure(
-            error?.description || 'Payment failed. Please try again.'
-          );
+          handlers.current.onFailure(message || 'Payment failed. Please try again.');
         }
       });
   }, [intent, prefill, preferredMethod]);
@@ -71,11 +95,25 @@ function NativeSdkCheckout({ intent, prefill, preferredMethod, onSuccess, onDism
   return null;
 }
 
+// Razorpay's page opens a UPI app with an Android intent URL
+// (intent://pay?...#Intent;scheme=upi;package=...;end), which Linking cannot open: turn it into upi://pay?...
+function toLaunchUrl(url) {
+  if (!/^intent:/i.test(url)) return url;
+  const match = url.match(/^intent:\/\/([^#]*)#Intent;(.*)$/i);
+  const scheme = match && (match[2].match(/(?:^|;)scheme=([^;]+)/i) || [])[1];
+  return scheme ? `${scheme}://${match[1]}` : null;
+}
+
 function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, onDismiss, onFailure }) {
-  const html = useMemo(
-    () => (intent ? nativeHtml(checkoutOptions(intent, prefill, preferredMethod)) : null),
-    [intent, prefill, preferredMethod]
-  );
+  const latest = useRef({ intent, prefill, preferredMethod });
+  latest.current = { intent, prefill, preferredMethod };
+  // Built once for each payment: a new source on every render of the parent (prefill is a new object
+  // each time) would reload the payment page while the customer is paying.
+  const source = useMemo(() => {
+    const { intent: i, prefill: p, preferredMethod: m } = latest.current;
+    return i ? { html: nativeHtml(checkoutOptions(i, p, m)), baseUrl: 'https://checkout.razorpay.com' } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent?.orderId]);
 
   const onMessage = (event) => {
     let msg;
@@ -91,9 +129,10 @@ function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, 
 
   const onShouldStart = (req) => {
     if (EXTERNAL_SCHEMES.test(req.url)) {
-      Linking.openURL(req.url).catch(() =>
-        onFailure('No UPI app found on this phone. Choose another payment option.')
-      );
+      const target = toLaunchUrl(req.url);
+      const noApp = () => onFailure('No UPI app found on this phone. Choose another payment option.');
+      if (target) Linking.openURL(target).catch(noApp);
+      else noApp();
       return false;
     }
     return true;
@@ -102,10 +141,10 @@ function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, 
   return (
     <Modal visible={Boolean(intent)} animationType="slide" onRequestClose={onDismiss}>
       <View style={styles.native}>
-        {html ? (
+        {source ? (
           <WebView
             originWhitelist={['*']}
-            source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
+            source={source}
             onMessage={onMessage}
             onShouldStartLoadWithRequest={onShouldStart}
             setSupportMultipleWindows={false}

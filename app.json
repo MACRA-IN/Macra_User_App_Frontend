@@ -18,18 +18,9 @@
       "newArchEnabled": true,
       "infoPlist": {
         "UIBackgroundModes": [
-          "remote-notification",
           "remote-notification"
         ],
         "LSApplicationQueriesSchemes": [
-          "tez",
-          "phonepe",
-          "paytmmp",
-          "bhim",
-          "paytm",
-          "credpay",
-          "mobikwik",
-          "upi",
           "tez",
           "phonepe",
           "paytmmp",
@@ -73,7 +64,14 @@
       "expo-font",
       "expo-secure-store",
       "./plugins/withMacraLiveActivity",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#FF2B85"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

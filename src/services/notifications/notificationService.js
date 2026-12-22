@@ -4,10 +4,13 @@
  * Built with expo-notifications and expo-device with Firebase Cloud Messaging (FCM) support.
  */
 
-import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+
+// Push notifications exist only on iOS and Android. On web, expo-notifications adds a push-token
+// listener as soon as it loads, which does nothing there and logs a warning, so it is not loaded on web.
+const Notifications = Platform.OS === 'web' ? null : require('expo-notifications');
 
 // Configure foreground notification behavior: alert, sound, and badge on native platforms
 if (Platform.OS !== 'web') {
@@ -209,6 +212,7 @@ class NotificationService {
    * Schedule a local notification (e.g. for mock order milestones: Preparing, Dispatched, Delivered).
    */
   async sendLocalNotification({ title, body, data = {}, channelId = 'order-updates', seconds = 0 }) {
+    if (!Notifications) return null;
     try {
       return await Notifications.scheduleNotificationAsync({
         content: {
@@ -240,6 +244,7 @@ class NotificationService {
    * Cleanup listeners
    */
   removeListeners() {
+    if (!Notifications) return;
     if (this.notificationListener) {
       Notifications.removeNotificationSubscription(this.notificationListener);
       this.notificationListener = null;

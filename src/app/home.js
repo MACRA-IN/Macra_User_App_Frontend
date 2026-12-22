@@ -18,6 +18,7 @@ import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
+import FloatingTrackerPill, { orderStageFromStatus } from '../components/orders/FloatingTrackerPill';
 import {
   ScreenContainer,
   AppText,
@@ -353,80 +354,17 @@ export default function HomeScreen() {
       footerStyle={styles.floatingFooterWrapper}
       footer={
         <View style={styles.bottomBarContainer}>
-          {/* Centered Compact Live Tracking Pill (Bigger than Menu, lesser than screen width, centered in middle of screen) */}
-          {activeOrder && activeOrder.status !== 'DELIVERED' && (
-            <View style={styles.centeredTrackingWrapper}>
-              <Pressable
-                onPress={() =>
-                  router.push({
-                    pathname: '/order-tracking',
-                    params: { orderId: activeOrder.id },
-                  })
-                }
-                style={({ pressed }) => [
-                  styles.compactTrackingPill,
-                  pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-                ]}
-                accessibilityLabel="Live Order Tracking Widget"
-              >
-                <View style={styles.compactIconCircle}>
-                  <AppIcon
-                    name={
-                      activeOrder.status === 'OUT_FOR_DELIVERY'
-                        ? 'truck'
-                        : ['PREPARING', 'READY_FOR_PICKUP'].includes(activeOrder.status)
-                        ? 'clock'
-                        : 'check'
-                    }
-                    size={12}
-                    color={colors.forest}
-                  />
-                </View>
-
-                <View style={styles.compactTextCol}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <View style={styles.liveDotGreen} />
-                    <AppText variant="caption" weight="heavy" color="#183029" numberOfLines={1} style={styles.compactStatusText}>
-                      {activeOrder.status === 'OUT_FOR_DELIVERY'
-                        ? 'Out for Delivery'
-                        : activeOrder.status === 'READY_FOR_PICKUP'
-                        ? 'Ready · Rider arriving'
-                        : activeOrder.status === 'PREPARING'
-                        ? 'Preparing Meal'
-                        : activeOrder.status === 'ACCEPTED'
-                        ? 'Kitchen Accepted'
-                        : 'Order Confirmed'}
-                    </AppText>
-                    <AppText variant="tiny" weight="bold" color="#64748B" numberOfLines={1}>
-                      #{activeOrder.displayCode || activeOrder.id}
-                    </AppText>
-                  </View>
-                </View>
-
-                <View style={styles.compactEtaBadge}>
-                  <AppText variant="tiny" weight="heavy" color={colors.forest} style={{ fontSize: 12 }}>
-                    {activeOrder.estimatedDeliveryMinutes != null
-                      ? `Track · ~${activeOrder.estimatedDeliveryMinutes}m`
-                      : 'Track Order'}
-                  </AppText>
-                  <AppIcon name="chevron-right" size={11} color={colors.forest} style={{ marginLeft: 2 }} />
-                </View>
-
-                {/* Integrated bottom progress line */}
-                <View style={styles.compactProgressBg}>
-                  <View
-                    style={[
-                      styles.compactProgressFill,
-                      activeOrder.status === 'CONFIRMED' && { width: '20%' },
-                      activeOrder.status === 'ACCEPTED' && { width: '35%' },
-                      activeOrder.status === 'PREPARING' && { width: '55%' },
-                      activeOrder.status === 'READY_FOR_PICKUP' && { width: '72%' },
-                      activeOrder.status === 'OUT_FOR_DELIVERY' && { width: '88%' },
-                    ]}
-                  />
-                </View>
-              </Pressable>
-            </View>
+          {/* Animated Dark Floating Order Tracker Pill */}
+          {activeOrder && orderStageFromStatus(activeOrder.status) && (
+            <FloatingTrackerPill
+              order={activeOrder}
+              onPress={() =>
+                router.push({
+                  pathname: '/order-tracking',
+                  params: { orderId: activeOrder.id },
+                })
+              }
+            />
           )}
 
           {/* Floating Menu Pill (Anchored to right corner) */}
