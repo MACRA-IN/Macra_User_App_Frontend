@@ -90,7 +90,7 @@ function formatError(error) {
     code: error.response?.data?.error?.code || error.response?.data?.code || (error.response ? 'SERVER_ERROR' : 'NETWORK_ERROR'),
     details: error.response?.data?.error?.details,
     isNetworkError: !error.response,
-    rawError: error,
+    ...(typeof __DEV__ !== 'undefined' && __DEV__ ? { rawError: error } : {}),
   };
 }
 

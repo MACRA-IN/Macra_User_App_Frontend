@@ -150,6 +150,19 @@ export function onOrderSocketReconnect(handler) {
   return () => reconnectHandlers.delete(handler);
 }
 
+export function disconnectOrderSocket() {
+  joinedOrders.clear();
+  if (socket) {
+    try {
+      socket.removeAllListeners();
+      socket.disconnect();
+    } catch {}
+    socket = null;
+  }
+  activeToken = null;
+  setConnectionState('disconnected');
+}
+
 export function subscribeSocketStatus(handler) {
   statusListeners.add(handler);
   try {

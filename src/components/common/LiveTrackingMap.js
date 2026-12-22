@@ -153,6 +153,12 @@ function buildLeafletHtml(initialState) {
         if (!state || typeof L === 'undefined') return;
         var points = [];
 
+        function escapeHtml(str) {
+          return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+          });
+        }
+
         if (state.kitchen && typeof state.kitchen.latitude === 'number' && typeof state.kitchen.longitude === 'number') {
           var kLatLng = [state.kitchen.latitude, state.kitchen.longitude];
           points.push(kLatLng);
@@ -165,7 +171,7 @@ function buildLeafletHtml(initialState) {
                 iconAnchor: [15, 15]
               })
             }).addTo(map);
-            kitchenMarker.bindTooltip(state.kitchenName || 'Kitchen', {
+            kitchenMarker.bindTooltip(escapeHtml(state.kitchenName || 'Kitchen'), {
               direction: 'top',
               offset: [0, -14],
               className: 'macra-tooltip'
@@ -211,7 +217,7 @@ function buildLeafletHtml(initialState) {
                 iconAnchor: [19, 19]
               })
             }).addTo(map);
-            riderMarker.bindTooltip(state.riderName || 'Rider', {
+            riderMarker.bindTooltip(escapeHtml(state.riderName || 'Rider'), {
               direction: 'top',
               offset: [0, -18],
               className: 'macra-tooltip'

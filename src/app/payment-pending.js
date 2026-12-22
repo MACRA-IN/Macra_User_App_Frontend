@@ -60,10 +60,21 @@ export default function PaymentPendingScreen() {
       const pStatus = String(data?.paymentStatus || '').toUpperCase();
       if (pStatus === 'CAPTURED' || data?.orderStatus === 'CONFIRMED') {
         navigateToSuccess(data);
-      } else if (data?.orderStatus === 'PAYMENT_FAILED' || pStatus === 'FAILED') {
+      } else if (
+        data?.orderStatus === 'PAYMENT_FAILED' ||
+        pStatus === 'FAILED' ||
+        pStatus === 'REFUND_REQUIRED' ||
+        pStatus === 'REFUND_PENDING'
+      ) {
         router.replace({
           pathname: '/payment-failed',
-          params: { orderId: data?.orderId || orderId },
+          params: {
+            orderId: data?.orderId || orderId,
+            reason:
+              pStatus === 'REFUND_REQUIRED' || pStatus === 'REFUND_PENDING'
+                ? 'Your payment was captured after the reservation expired. A refund is being processed.'
+                : '',
+          },
         });
       }
     } catch (err) {

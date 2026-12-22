@@ -89,6 +89,7 @@ export const useCustomerStore = create((set, get) => ({
       },
       isAuthenticated: false,
       authToken: null,
+      refreshToken: null,
     }),
 
   setIsVegOnly: (value) =>

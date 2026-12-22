@@ -6,6 +6,7 @@
 import { unregisterDeviceForPush } from '../services/notifications/devicePushRegistration';
 import authService from '../services/api/authService';
 import apiClient from '../services/api/apiClient';
+import useCustomerStore from '../store/useCustomerStore';
 
 export const authRepository = {
   requestOtp: async (phone) => {
@@ -48,10 +49,11 @@ export const authRepository = {
   },
 
   logout: async () => {
+    const refreshToken = useCustomerStore.getState()?.refreshToken || null;
     // Stop pushes to this phone for the account being signed out.
     await unregisterDeviceForPush();
     try {
-      await apiClient.post('/users/auth/logout');
+      await apiClient.post('/users/auth/logout', refreshToken ? { refreshToken } : {});
     } catch {
       // Clear local session regardless of server logout outcome
     }

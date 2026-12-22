@@ -220,7 +220,13 @@ export default function OtpScreen() {
         const { defaultAddress: defaultAddr } = await syncAccountData({ applyDefaultAddress: false });
 
         if (params.redirect) {
-          router.replace(params.redirect);
+          const safeRedirect =
+            typeof params.redirect === 'string' &&
+            params.redirect.startsWith('/') &&
+            !params.redirect.startsWith('//')
+              ? params.redirect
+              : '/home';
+          router.replace(safeRedirect);
           return;
         }
 

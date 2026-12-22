@@ -263,12 +263,15 @@ export default function RootLayout() {
         style.id = inputResetId;
         style.textContent = `
           input, textarea, select {
-            outline: none !important;
+            outline: none;
           }
-          input:focus, textarea:focus, select:focus,
-          input:focus-visible, textarea:focus-visible, select:focus-visible {
+          input:focus:not(:focus-visible), textarea:focus:not(:focus-visible), select:focus:not(:focus-visible) {
             outline: none !important;
             box-shadow: none !important;
+          }
+          input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 2px solid #D81A6A;
+            outline-offset: 2px;
           }
           input:-webkit-autofill,
           input:-webkit-autofill:hover,
@@ -310,8 +313,11 @@ export default function RootLayout() {
               router.push({ pathname: '/order-tracking', params: { orderId: data.orderId, chat: '1' } });
             } else if (data?.orderId) {
               router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
-            } else if (data?.route) {
-              router.push(data.route);
+            } else {
+              const target = data?.deepLink || data?.route;
+              if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')) {
+                router.push(target);
+              }
             }
           },
         });
@@ -619,6 +625,48 @@ export default function RootLayout() {
         <Stack.Screen name="terms" />
       </Stack>
     </SafeAreaProvider>
+  );
+}
+
+export function ErrorBoundary({ error, retry }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#F6F4F8',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 24,
+      }}
+    >
+      <Text style={{ fontSize: 18, fontWeight: '700', color: '#14121F', marginBottom: 8 }}>
+        Something went wrong
+      </Text>
+      <Text
+        style={{
+          fontSize: 14,
+          color: '#5E5A6E',
+          textAlign: 'center',
+          marginBottom: 20,
+          maxWidth: 320,
+        }}
+      >
+        {error?.message || 'An unexpected error occurred. Please try again.'}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Try again"
+        onPress={retry}
+        style={{
+          backgroundColor: '#D90F6E',
+          paddingHorizontal: 22,
+          paddingVertical: 12,
+          borderRadius: 12,
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }
 

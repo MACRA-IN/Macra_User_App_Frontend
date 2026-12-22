@@ -75,7 +75,11 @@ export default function RegisterScreen() {
     if (isVerifiedMode) {
       try {
         setLoading(true);
-        await authRepository.register({ name: fullName, email: cleanEmail });
+        await authRepository.register({
+          name: fullName,
+          email: cleanEmail,
+          ...(gender ? { gender: String(gender).toUpperCase() } : {}),
+        });
         useCustomerStore.getState().updateProfile({
           name: fullName,
           firstName: cleanFirst,
@@ -97,9 +101,9 @@ export default function RegisterScreen() {
       return;
     }
 
-    const cleanedPhone = phone.trim().replace(/\D/g, '');
-    if (cleanedPhone.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    const cleanedPhone = phone.trim().replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(cleanedPhone)) {
+      setError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
 
