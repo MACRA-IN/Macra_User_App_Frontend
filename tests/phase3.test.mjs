@@ -64,10 +64,10 @@ test('Post-order navigation resets checkout stack and tracking uses modular shee
   assert.match(homeSrc, /orderStageFromStatus/);
 });
 
-test('App config enables Android resize mode and iOS Live Activities native plugin files exist', () => {
+test('App config enables Android resize mode and iOS Live Activities files exist (disabled for v1.0)', () => {
   const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
   assert.equal(appJson.expo.android.softwareKeyboardLayoutMode, 'resize');
-  assert.ok(appJson.expo.plugins.includes('./plugins/withMacraLiveActivity'));
+  assert.ok(!appJson.expo.plugins.includes('./plugins/withMacraLiveActivity'));
 
   const requiredFiles = [
     'metro.config.js',

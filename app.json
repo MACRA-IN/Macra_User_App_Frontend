@@ -141,7 +141,6 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      "./plugins/withMacraLiveActivity",
       "expo-sharing",
       [
         "expo-notifications",

@@ -7,7 +7,9 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import apiClient from '../api/apiClient';
 
-const NativeLiveActivity = NativeModules?.MacraLiveActivityModule || null;
+// Disabled for v1.0 until a real WidgetKit Extension target is provisioned in Xcode / EAS (see docs/live-activity-v1.1.md).
+const LIVE_ACTIVITY_ENABLED = false;
+const NativeLiveActivity = LIVE_ACTIVITY_ENABLED ? NativeModules?.MacraLiveActivityModule || null : null;
 const startedOrders = new Set();
 let pushListenerRegistered = false;
 
