@@ -1,0 +1,49 @@
+{
+  "app": "Macra Food",
+  "package": "com.macra.food",
+  "date": "2026-12-22",
+  "pass": 1,
+  "readOnly": true,
+  "verdict": "NO-GO",
+  "summary": {
+    "blocker": 6,
+    "high": 6,
+    "medium": 3,
+    "low": 1
+  },
+  "toolchain": {
+    "expo": "~58.0.22",
+    "reactNative": "0.88.1",
+    "react": "19.3.0",
+    "newArchEnabled": true,
+    "node": "v24.11.0",
+    "jdk": "jdk-21",
+    "androidSdkInstalled": false,
+    "easCliInstalled": false
+  },
+  "npmAuditProduction": {
+    "critical": 2,
+    "high": 18,
+    "moderate": 9,
+    "low": 0,
+    "total": 29
+  },
+  "findings": [
+    { "id": "GP-01", "severity": "BLOCKER", "status": "FAIL", "area": "Store Assets", "evidence": "assets/icon.png, android-icon-foreground.png, splash-icon.png are 150x150 px", "fix": "Replace with 1024x1024 app icon (512x512 Play listing) and proper adaptive/splash PNGs" },
+    { "id": "GP-02", "severity": "BLOCKER", "status": "FAIL", "area": "Privacy Policy", "evidence": "src/app/privacy.js:29-37 contains POLICY DEMO NOTICE placeholder", "fix": "Publish final legal privacy policy on live HTTPS URL and remove demo notice" },
+    { "id": "GP-03", "severity": "BLOCKER", "status": "FAIL", "area": "Terms", "evidence": "src/app/terms.js:29-37 contains TERMS DEMO NOTICE placeholder", "fix": "Replace with binding Terms & Conditions and remove demo notice" },
+    { "id": "GP-04", "severity": "BLOCKER", "status": "FAIL", "area": "EAS Production Env", "evidence": "eas.json production profile omits EXPO_PUBLIC_API_URL, EXPO_PUBLIC_GOOGLE_MAPS_API_KEY, EXPO_PUBLIC_APP_ENV", "fix": "Configure EXPO_PUBLIC_* variables in EAS environment variables / eas.json production" },
+    { "id": "GP-05", "severity": "BLOCKER", "status": "FAIL", "area": "Account Deletion", "evidence": "In-app src/app/delete-account.js exists, external web deletion URL missing", "fix": "Host public HTTPS account deletion request URL and add to Play Console Data safety" },
+    { "id": "GP-06", "severity": "BLOCKER", "status": "UNVERIFIED", "area": "Build / 16KB / Runtime", "evidence": "No android/ folder, no ANDROID_HOME, adb, bundletool, or eas CLI locally", "fix": "Run EAS production AAB build, verify 16KB ELF alignment, merged manifest, and device matrix" },
+    { "id": "GP-07", "severity": "HIGH", "status": "FAIL", "area": "FCM Push", "evidence": "app.json has no android.googleServicesFile", "fix": "Provide google-services.json via EAS file secret and reference in app.json" },
+    { "id": "GP-08", "severity": "HIGH", "status": "FAIL", "area": "Dependencies", "evidence": "npm audit --omit=dev: 2 critical, 18 high, 9 moderate", "fix": "Audit reachability and upgrade vulnerable dependencies safely" },
+    { "id": "GP-09", "severity": "HIGH", "status": "FAIL", "area": "Payments Manifest", "evidence": "node_modules/react-native-razorpay/android/src/main/AndroidManifest.xml omits android:exported; build.gradle fallback targetSdkVersion 28", "fix": "Verify merged manifest after expo prebuild sets android:exported and targetSdk >= 36" },
+    { "id": "GP-10", "severity": "HIGH", "status": "UNVERIFIED", "area": "Versioning", "evidence": "app.json omits android.versionCode", "fix": "Set explicit android.versionCode alongside eas.json autoIncrement" },
+    { "id": "GP-11", "severity": "HIGH", "status": "FAIL", "area": "Store Listing Assets", "evidence": "Missing 1024x500 feature graphic and Play Store phone/tablet screenshots", "fix": "Produce feature graphic (no alpha) and 4-8 real screenshots" },
+    { "id": "GP-12", "severity": "HIGH", "status": "UNVERIFIED", "area": "Permissions", "evidence": "expo-image-picker installed; merged manifest not generated locally", "fix": "Verify Photo Picker used and no unexpected READ_MEDIA_IMAGES/CAMERA permissions merged" },
+    { "id": "GP-13", "severity": "MEDIUM", "status": "PASS", "area": "Automated Tests", "evidence": "npm test: 12/12 passed in 358ms; zero Unicode emojis in src/", "fix": "Maintain in CI" },
+    { "id": "GP-14", "severity": "MEDIUM", "status": "PASS", "area": "Secrets & Transport", "evidence": "No .env/keystores tracked in git; HTTPS backend URLs; rawError stripped outside __DEV__", "fix": "Keep Razorpay Test Mode until KYC/live approval" },
+    { "id": "GP-15", "severity": "MEDIUM", "status": "UNVERIFIED", "area": "Android Vitals", "evidence": "No Crashlytics/Sentry SDK in package.json", "fix": "Integrate Sentry or Firebase Crashlytics with R8 mapping upload" },
+    { "id": "GP-16", "severity": "LOW", "status": "FAIL", "area": "EAS Mock Config", "evidence": "eas.json development and preview profiles set EXPO_PUBLIC_USE_MOCKS=true", "fix": "Set preview to false when validating real end-to-end flows" }
+  ]
+}

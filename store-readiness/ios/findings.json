@@ -1,0 +1,39 @@
+{
+  "app": "Macra Food",
+  "bundleId": "com.macra.food",
+  "date": "2026-12-22",
+  "hostOs": "windows",
+  "pass": 1,
+  "readOnly": true,
+  "verdict": "NO-GO",
+  "summary": {
+    "blocker": 6,
+    "high": 5,
+    "medium": 3,
+    "low": 1
+  },
+  "toolchain": {
+    "expo": "~58.0.22",
+    "reactNative": "0.88.1",
+    "newArchEnabled": true,
+    "xcodeAvailable": false,
+    "simulatorAvailable": false
+  },
+  "findings": [
+    { "id": "IOS-01", "severity": "BLOCKER", "status": "FAIL", "area": "App Icon", "evidence": "assets/icon.png is 150x150 px RGBA (colType=6 with alpha)", "fix": "Replace with 1024x1024 PNG without alpha channel" },
+    { "id": "IOS-02", "severity": "BLOCKER", "status": "FAIL", "area": "Privacy Manifest", "evidence": "No app-level PrivacyInfo.xcprivacy; react-native-razorpay library pod lacks PrivacyInfo.xcprivacy", "fix": "Add app-level PrivacyInfo.xcprivacy and verify Xcode Privacy Report" },
+    { "id": "IOS-03", "severity": "BLOCKER", "status": "FAIL", "area": "Widget Extension", "evidence": "plugins/withMacraLiveActivity.js copies Swift files without creating an Xcode WidgetKit target", "fix": "Add withXcodeProject extension target wiring or disable plugin until Apple Team ID is active" },
+    { "id": "IOS-04", "severity": "BLOCKER", "status": "FAIL", "area": "Policy / Legal", "evidence": "src/app/privacy.js and src/app/terms.js contain DEMO NOTICE placeholders", "fix": "Publish final legal policies on HTTPS URLs and remove demo notices" },
+    { "id": "IOS-05", "severity": "BLOCKER", "status": "FAIL", "area": "EAS Production Env", "evidence": "eas.json production profile omits EXPO_PUBLIC_API_URL, EXPO_PUBLIC_GOOGLE_MAPS_API_KEY, EXPO_PUBLIC_APP_ENV", "fix": "Add EXPO_PUBLIC_* variables to EAS environment variables / eas.json production" },
+    { "id": "IOS-06", "severity": "BLOCKER", "status": "UNVERIFIED", "area": "Xcode 26 / Archive / Runtime", "evidence": "Windows host cannot run xcodebuild, altool, Simulator, Instruments, or VoiceOver", "fix": "Build via EAS iOS on Xcode 26 / iOS 26 SDK and test on real iPhone via TestFlight" },
+    { "id": "IOS-07", "severity": "HIGH", "status": "FAIL", "area": "APNs / FCM", "evidence": "app.json missing ios.googleServicesFile; notificationService.js notes iOS push blocked pending Apple Developer account", "fix": "Configure Apple Developer account, APNs key, and GoogleService-Info.plist via EAS secret" },
+    { "id": "IOS-08", "severity": "HIGH", "status": "FAIL", "area": "iPad Support", "evidence": "app.json sets supportsTablet: true without 13-inch iPad screenshots", "fix": "Provide 13-inch iPad screenshots or set supportsTablet: false" },
+    { "id": "IOS-09", "severity": "HIGH", "status": "FAIL", "area": "Store Screenshots", "evidence": "No 6.9-inch iPhone App Store screenshots found in repo", "fix": "Capture 4-10 real screenshots (1320x2868 or 1290x2796, no alpha)" },
+    { "id": "IOS-10", "severity": "HIGH", "status": "UNVERIFIED", "area": "Info.plist Purpose Strings", "evidence": "expo-image-picker installed; NSPhotoLibraryUsageDescription/NSCameraUsageDescription not customized in app.json", "fix": "Verify generated Info.plist after expo prebuild contains specific truthful strings" },
+    { "id": "IOS-11", "severity": "HIGH", "status": "FAIL", "area": "Vulnerabilities", "evidence": "npm audit --omit=dev: 2 critical, 18 high, 9 moderate", "fix": "Audit reachability and upgrade affected packages safely" },
+    { "id": "IOS-12", "severity": "MEDIUM", "status": "PASS", "area": "Sign in with Apple (4.8)", "evidence": "No social login detected in src/ (phone OTP only)", "fix": "N/A unless social login is added" },
+    { "id": "IOS-13", "severity": "MEDIUM", "status": "PASS", "area": "Account Deletion (5.1.1v)", "evidence": "src/app/delete-account.js implements 3-step in-app deletion flow", "fix": "Test end-to-end on TestFlight" },
+    { "id": "IOS-14", "severity": "MEDIUM", "status": "PASS", "area": "Export Compliance", "evidence": "app.json sets ITSAppUsesNonExemptEncryption: false", "fix": "Keep accurate for HTTPS-only encryption" },
+    { "id": "IOS-15", "severity": "LOW", "status": "UNVERIFIED", "area": "Build Number", "evidence": "app.json omits ios.buildNumber (relies on eas.json autoIncrement)", "fix": "Set explicit ios.buildNumber: 1 in app.json" }
+  ]
+}
