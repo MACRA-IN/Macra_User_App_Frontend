@@ -113,6 +113,10 @@ export const useCustomerStore = create((set, get) => ({
   // Clears every piece of account data held on the device; the account itself stays on the server.
   logout: () => {
     clearSession();
+    try {
+      const socketMod = require('../services/socket/orderSocketService');
+      if (typeof socketMod?.disconnectOrderSocket === 'function') socketMod.disconnectOrderSocket();
+    } catch {}
     set({
       customer: null,
       isAuthenticated: false,

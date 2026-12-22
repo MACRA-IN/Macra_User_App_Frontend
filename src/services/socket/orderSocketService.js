@@ -133,6 +133,17 @@ export function joinOrderRoom(orderId) {
   }
 }
 
+export function leaveOrderRoom(orderId) {
+  if (!orderId) return;
+  const cleanId = String(orderId);
+  joinedOrders.delete(cleanId);
+  if (socket?.connected) {
+    try {
+      socket.emit('leave:order', cleanId);
+    } catch {}
+  }
+}
+
 export function subscribeOrderSocket(eventName, handler) {
   ensureOrderSocket();
   if (!eventSubscribers.has(eventName)) {

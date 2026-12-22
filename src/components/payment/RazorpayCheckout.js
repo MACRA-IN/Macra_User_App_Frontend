@@ -8,7 +8,20 @@
  *   official `checkout.js` inside a WebView with external UPI scheme handoff.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Linking, Modal, NativeModules, Platform, StyleSheet, TurboModuleRegistry, View, ActivityIndicator } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Modal,
+  NativeModules,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TurboModuleRegistry,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { colors } from '../../theme';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
@@ -105,6 +118,7 @@ function toLaunchUrl(url) {
 }
 
 function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, onDismiss, onFailure }) {
+  const insets = useSafeAreaInsets();
   const latest = useRef({ intent, prefill, preferredMethod });
   latest.current = { intent, prefill, preferredMethod };
   // Built once for each payment: a new source on every render of the parent (prefill is a new object
@@ -138,25 +152,54 @@ function WebViewFallbackCheckout({ intent, prefill, preferredMethod, onSuccess, 
     return true;
   };
 
+  const topInset = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0
+  );
+
   return (
-    <Modal visible={Boolean(intent)} animationType="slide" onRequestClose={onDismiss}>
-      <View style={styles.native}>
-        {source ? (
-          <WebView
-            originWhitelist={['*']}
-            source={source}
-            onMessage={onMessage}
-            onShouldStartLoadWithRequest={onShouldStart}
-            setSupportMultipleWindows={false}
-            javaScriptEnabled
-            startInLoadingState
-            renderLoading={() => (
-              <View style={styles.loading}>
-                <ActivityIndicator color={colors.primary} />
-              </View>
-            )}
-          />
-        ) : null}
+    <Modal
+      visible={Boolean(intent)}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      statusBarTranslucent={false}
+      onRequestClose={onDismiss}
+    >
+      <View style={[styles.native, { paddingTop: topInset, paddingBottom: insets.bottom }]}>
+        <View style={styles.headerBar}>
+          <Pressable
+            onPress={onDismiss}
+            style={styles.backBtn}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Back to payment options"
+          >
+            <Text style={styles.backChevron}>{'‹'}</Text>
+            <Text style={styles.backLabel}>Back</Text>
+          </Pressable>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            Secure payment
+          </Text>
+          <View style={styles.headerSpacer} />
+        </View>
+        <View style={styles.webViewWrap}>
+          {source ? (
+            <WebView
+              originWhitelist={['*']}
+              source={source}
+              onMessage={onMessage}
+              onShouldStartLoadWithRequest={onShouldStart}
+              setSupportMultipleWindows={false}
+              javaScriptEnabled
+              startInLoadingState
+              renderLoading={() => (
+                <View style={styles.loading}>
+                  <ActivityIndicator color={colors.primary} />
+                </View>
+              )}
+            />
+          ) : null}
+        </View>
       </View>
     </Modal>
   );
@@ -172,5 +215,42 @@ export default function RazorpayCheckout(props) {
 
 const styles = StyleSheet.create({
   native: { flex: 1, backgroundColor: '#FFFFFF' },
+  headerBar: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+  },
+  backBtn: {
+    minWidth: 68,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  backChevron: {
+    fontSize: 28,
+    lineHeight: 28,
+    color: '#111827',
+    marginTop: -2,
+  },
+  backLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  headerTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  headerSpacer: {
+    minWidth: 68,
+  },
+  webViewWrap: { flex: 1, backgroundColor: '#FFFFFF' },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
 });

@@ -20,6 +20,36 @@ const apiClient = axios.create({
   },
 });
 
+// Low-network resilience: deduplicate concurrent GET requests and retry ONLY safe idempotent GETs
+// on transient network / 502 / 503 / 504 errors. Never retries POST/PUT/PATCH/DELETE (orders/payments).
+const inFlightGets = new Map();
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const MAX_GET_RETRIES = 2;
+
+function safeDisconnectSocket() {
+  try {
+    const mod = require('../socket/orderSocketService');
+    if (typeof mod?.disconnectOrderSocket === 'function') mod.disconnectOrderSocket();
+  } catch {}
+}
+
+function getDedupeKey(url, config) {
+  const params = config?.params ? JSON.stringify(config.params) : '';
+  return `${url || ''}?${params}`;
+}
+
+const rawGet = apiClient.get.bind(apiClient);
+apiClient.get = function dedupedGet(url, config = {}) {
+  if (config.skipDedupe) return rawGet(url, config);
+  const key = getDedupeKey(url, config);
+  if (inFlightGets.has(key)) return inFlightGets.get(key);
+  const promise = rawGet(url, config).finally(() => {
+    inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, promise);
+  return promise;
+};
+
 // Request Interceptor: Attach bearer token if customer is authenticated
 apiClient.interceptors.request.use(
   (config) => {
@@ -112,6 +142,7 @@ apiClient.interceptors.response.use(
         // Only an explicit rejection of the refresh token ends the session; a network blip does not.
         const refreshStatus = refreshError?.response?.status;
         if (refreshStatus === 401 || refreshStatus === 403 || refreshError?.message === 'REFRESH_RESPONSE_INVALID') {
+          safeDisconnectSocket();
           useCustomerStore.getState().logout();
         }
         return Promise.reject(formatError(error));
@@ -119,8 +150,28 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 401 && isAuthenticated && !refreshToken) {
+      safeDisconnectSocket();
       useCustomerStore.getState().logout();
     }
+
+    // Retry ONLY idempotent GET requests on transient offline/timeout or 502/503/504 responses.
+    const method = String(original.method || '').toLowerCase();
+    const retryCount = original._getRetryCount || 0;
+    const isTransient = !error.response || RETRYABLE_STATUSES.has(status);
+    if (
+      method === 'get' &&
+      isTransient &&
+      retryCount < MAX_GET_RETRIES &&
+      !original.signal?.aborted &&
+      !original.skipRetry &&
+      !isAuthEndpoint(original.url)
+    ) {
+      original._getRetryCount = retryCount + 1;
+      const delayMs = Math.min(2000, 300 * Math.pow(2, retryCount)) + Math.floor(Math.random() * 150);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return apiClient(original);
+    }
+
     return Promise.reject(formatError(error));
   }
 );

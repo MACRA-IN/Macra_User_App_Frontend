@@ -145,6 +145,14 @@ export const catalogueRepository = {
         categoriesCache.set(key, { ts: Date.now(), value });
         return value;
       })
+      .catch((err) => {
+        // Offline / slow-network fallback: show last-known cached categories instead of a blank error screen.
+        const stale = categoriesCache.get(key);
+        if (stale?.value) {
+          return { ...stale.value, isStale: true };
+        }
+        throw err;
+      })
       .finally(() => {
         inFlightCategories.delete(key);
       });
@@ -193,6 +201,16 @@ export const catalogueRepository = {
           productsCache.set(key, { ts: Date.now(), value });
         }
         return value;
+      })
+      .catch((err) => {
+        // Offline / slow-network fallback: show last-known cached menu instead of a blank error screen.
+        if (!params.search) {
+          const stale = productsCache.get(key);
+          if (stale?.value) {
+            return { ...stale.value, isStale: true };
+          }
+        }
+        throw err;
       })
       .finally(() => {
         inFlightProducts.delete(key);

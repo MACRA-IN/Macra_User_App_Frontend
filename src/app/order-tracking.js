@@ -36,6 +36,7 @@ import RiderChatSheet from '../components/orders/RiderChatSheet';
 import { resolveRouteCoordinates } from '../services/routes/routeService';
 import {
   joinOrderRoom,
+  leaveOrderRoom,
   onOrderSocketReconnect,
   subscribeOrderSocket,
 } from '../services/socket/orderSocketService';
@@ -165,7 +166,7 @@ export default function OrderTrackingScreen() {
         return;
       }
       try {
-        const basic = await orderService.getOrderById(id);
+        const basic = await orderService.fetchOrderDetails(id);
         if (basic?.order) {
           setOrder((prev) => ({
             ...(prev || {}),
@@ -186,12 +187,14 @@ export default function OrderTrackingScreen() {
     }
     try {
       setLoading(true);
+      // Fast path: when opening a specific order, fetch only that order instead of the full history.
+      if (params.orderId) {
+        await refreshTracking(params.orderId);
+        return;
+      }
       const res = await orderRepository.getOrderHistory();
       if (res.success && res.orders.length > 0) {
-        const found = params.orderId
-          ? res.orders.find((o) => o.id === params.orderId)
-          : res.orders.find((o) => !TERMINAL_STATUSES.includes(o.status)) || res.orders[0];
-        const chosen = found || res.orders[0];
+        const chosen = res.orders.find((o) => !TERMINAL_STATUSES.includes(o.status)) || res.orders[0];
         setOrder(chosen);
         if (chosen?.id) await refreshTracking(chosen.id);
       }
@@ -229,6 +232,7 @@ export default function OrderTrackingScreen() {
     const timer = setInterval(() => refreshTracking(order.id), 12000);
 
     return () => {
+      leaveOrderRoom(order.id);
       unsubUpdate();
       unsubReady();
       unsubCancel();

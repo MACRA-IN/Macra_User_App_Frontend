@@ -181,3 +181,24 @@ test('Regression: cold-start notification tap, smart identity flow, gender norma
   assert.match(otpSrc, /!params\.redirect\.startsWith\('\/\/'\)/);
   assert.match(mapSrc, /function escapeHtml/);
 });
+
+test('Audit fixes: GET dedupe & retry-only-GET, stale offline cache, socket room cleanup, payment safe-area back bar', () => {
+  const apiSrc = fs.readFileSync(path.join(ROOT, 'src/services/api/apiClient.js'), 'utf8');
+  const catSrc = fs.readFileSync(path.join(ROOT, 'src/repositories/catalogueRepository.js'), 'utf8');
+  const socketSrc = fs.readFileSync(path.join(ROOT, 'src/services/socket/orderSocketService.js'), 'utf8');
+  const trackSrc = fs.readFileSync(path.join(ROOT, 'src/app/order-tracking.js'), 'utf8');
+  const rzpSrc = fs.readFileSync(path.join(ROOT, 'src/components/payment/RazorpayCheckout.js'), 'utf8');
+  const custSrc = fs.readFileSync(path.join(ROOT, 'src/store/useCustomerStore.js'), 'utf8');
+
+  assert.match(apiSrc, /inFlightGets/);
+  assert.match(apiSrc, /method === 'get'/);
+  assert.match(apiSrc, /safeDisconnectSocket/);
+  assert.match(catSrc, /isStale:\s*true/);
+  assert.match(socketSrc, /export function leaveOrderRoom/);
+  assert.match(trackSrc, /leaveOrderRoom\(order\.id\)/);
+  assert.match(trackSrc, /orderService\.fetchOrderDetails\(id\)/);
+  assert.doesNotMatch(trackSrc, /orderService\.getOrderById/);
+  assert.match(rzpSrc, /useSafeAreaInsets/);
+  assert.match(rzpSrc, /Back to payment options/);
+  assert.match(custSrc, /disconnectOrderSocket/);
+});
