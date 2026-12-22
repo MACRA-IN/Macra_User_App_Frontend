@@ -21,6 +21,14 @@ import { hasSeenSplash } from '../services/session/splashState';
 import { registerDeviceForPush } from '../services/notifications/devicePushRegistration';
 import { subscribeOrderSocket } from '../services/socket/orderSocketService';
 import useNotificationStore from '../store/useNotificationStore';
+import { validateProductionEnv } from '../config/validateProductionEnv';
+
+// The EAS build already stops on a wrong production environment (scripts/tools/check-production-env.mjs).
+// This logs it again at startup for any build made another way; it does not block the app.
+const productionEnvCheck = validateProductionEnv();
+if (!productionEnvCheck.valid) {
+  console.error('[Macra] Production environment is misconfigured:', productionEnvCheck.errors.join(' '));
+}
 
 /**
  * Web Authentication & Session Enforcer:
