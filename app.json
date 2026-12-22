@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.macra.food",
+      "buildNumber": "1",
       "newArchEnabled": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
