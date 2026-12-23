@@ -172,6 +172,7 @@
     },
     "android": {
       "package": "com.macra.food",
+      "versionCode": 2,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "ACCESS_FINE_LOCATION",

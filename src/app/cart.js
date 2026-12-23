@@ -378,7 +378,7 @@ export default function CartReviewScreen() {
         <View style={styles.cardHeaderRow}>
           <View style={styles.badgeRow}>
             <AppIcon name="map-pin" size={13} color={colors.accent} />
-            <AppText variant="caption" weight="heavy" color={colors.primary} style={styles.badgeText}>
+            <AppText variant="caption" weight="heavy" color={colors.textPrimary} style={styles.badgeText}>
               DELIVERING TO
             </AppText>
           </View>
@@ -391,7 +391,7 @@ export default function CartReviewScreen() {
 
         {formattedAddress ? (
           <>
-            <AppText variant="body" weight="bold" color={colors.primary}>
+            <AppText variant="body" weight="bold" color={colors.textPrimary}>
               {deliveryLocation?.label || selectedAddress?.label || 'Home'}
               {deliveryLocation?.area || selectedAddress?.area
                 ? ` • ${deliveryLocation?.area || selectedAddress?.area}`
@@ -478,7 +478,7 @@ export default function CartReviewScreen() {
                 </View>
 
                 <View style={styles.itemInfoCol}>
-                  <AppText variant="body" weight="bold" color={colors.forestGreenDark}>
+                  <AppText variant="body" weight="bold" color={colors.textPrimary}>
                     {item.product.name}
                   </AppText>
                   <AppText variant="caption" color={colors.textSecondary}>
