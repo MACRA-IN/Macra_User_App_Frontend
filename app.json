@@ -196,6 +196,7 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      "./plugins/withProguardKeepWorkManager",
       "expo-sharing",
       [
         "expo-image-picker",

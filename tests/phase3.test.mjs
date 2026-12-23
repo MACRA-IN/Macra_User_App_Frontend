@@ -202,3 +202,13 @@ test('Audit fixes: GET dedupe & retry-only-GET, stale offline cache, socket room
   assert.match(rzpSrc, /Back to payment options/);
   assert.match(custSrc, /disconnectOrderSocket/);
 });
+
+test('Android release R8 guard: ProGuard keep plugin for WorkManager/Room is wired in app.json', () => {
+  const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
+  assert.ok(appJson.expo.plugins.includes('./plugins/withProguardKeepWorkManager'));
+  const pluginSrc = fs.readFileSync(path.join(ROOT, 'plugins/withProguardKeepWorkManager.js'), 'utf8');
+  assert.match(pluginSrc, /WorkDatabase_Impl/);
+  assert.match(pluginSrc, /androidx\.room\.RoomDatabase/);
+  assert.match(pluginSrc, /androidx\.startup\.Initializer/);
+  assert.match(pluginSrc, /com\.razorpay/);
+});
