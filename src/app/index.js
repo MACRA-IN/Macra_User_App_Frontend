@@ -35,7 +35,12 @@ import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import { markSplashSeen } from '../services/session/splashState';
 
-const SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
+let SPLASH_LOTTIE_DATA = null;
+try {
+  SPLASH_LOTTIE_DATA = require('../../assets/macra-splash-lottie.json');
+} catch {
+  SPLASH_LOTTIE_DATA = null;
+}
 const SPLASH_BG_COLOR = '#FFFBFC'; // Base tone matching "Macra Splash · Responsive Master" background
 
 // Resolve native LottieView dynamically at module load
@@ -305,7 +310,7 @@ export default function SplashScreen() {
               ref={lottieContainerRef}
               style={styles.lottieWebWrapper}
             />
-          ) : NativeLottieView ? (
+          ) : NativeLottieView && SPLASH_LOTTIE_DATA ? (
             <NativeLottieView
               source={SPLASH_LOTTIE_DATA}
               autoPlay={!reducedMotion}

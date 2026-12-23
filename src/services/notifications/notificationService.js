@@ -258,16 +258,24 @@ class NotificationService {
   }
 
   /**
-   * Cleanup listeners
+   * Cleanup listeners (SDK 58+ uses subscription.remove(); fallback for older runtimes)
    */
   removeListeners() {
     if (!Notifications) return;
     if (this.notificationListener) {
-      Notifications.removeNotificationSubscription(this.notificationListener);
+      if (typeof this.notificationListener.remove === 'function') {
+        this.notificationListener.remove();
+      } else if (typeof Notifications.removeNotificationSubscription === 'function') {
+        Notifications.removeNotificationSubscription(this.notificationListener);
+      }
       this.notificationListener = null;
     }
     if (this.responseListener) {
-      Notifications.removeNotificationSubscription(this.responseListener);
+      if (typeof this.responseListener.remove === 'function') {
+        this.responseListener.remove();
+      } else if (typeof Notifications.removeNotificationSubscription === 'function') {
+        Notifications.removeNotificationSubscription(this.responseListener);
+      }
       this.responseListener = null;
     }
   }
