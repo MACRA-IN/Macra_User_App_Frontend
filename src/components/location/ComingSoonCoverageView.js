@@ -9,6 +9,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -25,12 +26,13 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 
 import AppIcon from '../common/AppIcon';
 import AppInput from '../common/AppInput';
-import AppLogo from '../common/AppLogo';
 import PrimaryButton from '../common/PrimaryButton';
 import ComingSoonIllustration from './ComingSoonIllustration';
 import locationRepository from '../../repositories/locationRepository';
 import useCustomerStore from '../../store/useCustomerStore';
 import { fontMetrics, fontStyle } from '../../theme/typography';
+
+const MACRA_WORDMARK = require('../../../assets/macra-wordmark.png');
 
 const THEME = {
   pink: '#FF2B85',
@@ -83,6 +85,8 @@ export default function ComingSoonCoverageView({
   onChangeLocation,
   onBack,
   showBack = true,
+  unavailable = false,
+  onRetry,
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -351,7 +355,12 @@ export default function ComingSoonCoverageView({
           >
             <AppIcon name="arrow-left" size={18} color={THEME.plum} />
           </Pressable>
-          <AppLogo size="medium" showIcon={false} />
+          <Image
+            source={MACRA_WORDMARK}
+            style={{ width: 120, height: 32 }}
+            resizeMode="contain"
+            accessibilityLabel="MACRA"
+          />
           <View style={styles.headerSpacer} />
         </View>
 
@@ -430,7 +439,12 @@ export default function ComingSoonCoverageView({
       )}
 
       <Animated.View style={{ opacity: logoFade }}>
-        <AppLogo size="medium" />
+        <Image
+          source={MACRA_WORDMARK}
+          style={{ width: 132, height: 34 }}
+          resizeMode="contain"
+          accessibilityLabel="MACRA"
+        />
       </Animated.View>
 
       <Pressable
@@ -463,14 +477,16 @@ export default function ComingSoonCoverageView({
             { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
           ]}
         >
-          Macra is
+          {unavailable ? "We're unable to" : 'Macra is'}
         </AppText>
-        {/* Subtle 3-dash burst mark matching the reference design */}
-        <Svg width={28} height={28} viewBox="0 0 28 28" style={styles.burstSvg}>
-          <Path d="M5 12 L10 3" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
-          <Path d="M10 17 L21 10" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
-          <Path d="M12 22 L23 21" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
-        </Svg>
+        {!unavailable && (
+          /* Subtle 3-dash burst mark matching the reference design */
+          <Svg width={28} height={28} viewBox="0 0 28 28" style={styles.burstSvg}>
+            <Path d="M5 12 L10 3" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
+            <Path d="M10 17 L21 10" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
+            <Path d="M12 22 L23 21" stroke={THEME.pink} strokeWidth="2.8" strokeLinecap="round" />
+          </Svg>
+        )}
       </View>
 
       <AppText
@@ -480,7 +496,7 @@ export default function ComingSoonCoverageView({
           { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
         ]}
       >
-        Coming Soon
+        {unavailable ? 'check delivery' : 'Coming Soon'}
       </AppText>
 
       <AppText
@@ -490,7 +506,7 @@ export default function ComingSoonCoverageView({
           { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
         ]}
       >
-        to Your Area!
+        {unavailable ? 'availability right now.' : 'to Your Area!'}
       </AppText>
 
       {/* Subtle pastel curve accent beneath heading */}
@@ -513,9 +529,15 @@ export default function ComingSoonCoverageView({
           { fontSize: bodyFontSize, lineHeight: Math.round(bodyFontSize * 1.48) }, // typography-allow
         ]}
       >
-        We’re expanding to more neighbourhoods. Request a{' '}
-        <AppText style={styles.macraPodInline}> Macra Pod </AppText>{' '}
-        in your location and help us bring fresh, healthy meals closer to you!
+        {unavailable ? (
+          'A temporary network or routing issue prevented us from checking your delivery route. Please retry in a moment or request a Macra Pod.'
+        ) : (
+          <>
+            We’re expanding to more neighbourhoods. Request a{' '}
+            <AppText style={styles.macraPodInline}> Macra Pod </AppText>{' '}
+            in your location and help us bring fresh, healthy meals closer to you!
+          </>
+        )}
       </AppText>
 
       {locationSummary ? (
@@ -535,6 +557,25 @@ export default function ComingSoonCoverageView({
 
   const ctaAndFooter = (
     <View style={[styles.actionsBlock, isDesktop && styles.actionsBlockDesktop]}>
+      {unavailable && onRetry ? (
+        <Pressable
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="Retry checking delivery availability"
+          style={({ pressed }) => [
+            styles.ctaButton,
+            { marginBottom: 10 },
+            pressed && styles.ctaButtonPressed,
+          ]}
+        >
+          <View style={styles.ctaIconBadge}>
+            <AppIcon name="refresh-cw" size={18} color={THEME.white} />
+          </View>
+          <AppText style={styles.ctaLabel}>Retry</AppText>
+          <AppIcon name="arrow-right" size={19} color={THEME.white} />
+        </Pressable>
+      ) : null}
+
       {/* Prominent full-width pink CTA button */}
       <Animated.View style={{ transform: [{ scale: ctaScale }], width: '100%' }}>
         <Pressable
