@@ -28,7 +28,7 @@ export default function TermsScreen() {
 
       {/* Demo Notice */}
       <View style={styles.disclaimerCard}>
-        <AppText variant="caption" weight="bold" color={colors.forestGreen} style={styles.disclaimerTag}>
+        <AppText fixedScale variant="caption" weight="bold" color={colors.forestGreen} style={styles.disclaimerTag}>
           TERMS DEMO NOTICE
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.disclaimerText}>
@@ -137,7 +137,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   disclaimerText: {
-    lineHeight: 18,
   },
   effectiveDate: {
     marginBottom: spacing.lg,
@@ -157,7 +156,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   bodyText: {
-    lineHeight: 22,
   },
   divider: {
     height: 1,

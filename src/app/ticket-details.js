@@ -32,6 +32,7 @@ import ENV from '../config/env';
 import supportRepository from '../repositories/supportRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import { getTicketStatusBadge } from './my-tickets';
+import { fontMetrics } from '../theme/typography';
 
 const PRIMARY_PINK = '#FF2D8D';
 const BG_SNOW = '#FFF6FA';
@@ -328,7 +329,7 @@ export default function TicketDetailsScreen() {
                 <AppText variant="caption" weight="bold" color={PRIMARY_PINK}>
                   {ticket.category}
                 </AppText>
-                <AppText variant="body" color={TEXT_DARK} style={{ marginTop: 6, lineHeight: 21 }}>
+                <AppText variant="body" color={TEXT_DARK} style={{ marginTop: 6 }}>
                   {ticket.description}
                 </AppText>
                 <View style={styles.metaLine}>
@@ -400,7 +401,7 @@ export default function TicketDetailsScreen() {
                           </AppText>
                         ) : null}
                         <View style={[styles.bubble, isCustomer ? styles.customerBubble : styles.agentBubble]}>
-                          <AppText variant="body" color={isCustomer ? '#FFFFFF' : TEXT_DARK} style={{ lineHeight: 20 }}>
+                          <AppText variant="body" color={isCustomer ? '#FFFFFF' : TEXT_DARK}>
                             {m.text}
                           </AppText>
                           {Array.isArray(m.attachments) && m.attachments.length > 0 ? (
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: TEXT_DARK,
   },
   sendBtn: {

@@ -31,6 +31,7 @@ import ENV from '../config/env';
 import supportRepository from '../repositories/supportRepository';
 import orderRepository from '../repositories/orderRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics } from '../theme/typography';
 
 const PRIMARY_PINK = '#FF2D8D';
 const BG_SNOW = '#FFF6FA';
@@ -279,7 +280,7 @@ export default function SupportScreen() {
             <AppText variant="h1" weight="bold" color={TEXT_DARK} style={styles.heroHeading}>
               How can we help?
             </AppText>
-            <AppText variant="body" color={TEXT_MUTED} style={{ marginTop: 6, lineHeight: 20 }}>
+            <AppText variant="body" color={TEXT_MUTED} style={{ marginTop: 6 }}>
               Find answers or get in touch with Macra Care.
             </AppText>
           </View>
@@ -404,7 +405,7 @@ export default function SupportScreen() {
                   </Pressable>
                   {isExpanded ? (
                     <View style={styles.faqAnswer}>
-                      <AppText variant="body" color={TEXT_MUTED} style={{ lineHeight: 21 }}>
+                      <AppText variant="body" color={TEXT_MUTED}>
                         {item.answer}
                       </AppText>
                     </View>
@@ -628,7 +629,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    ...fontMetrics('body'),
     color: TEXT_DARK,
   },
   myTicketsCard: {

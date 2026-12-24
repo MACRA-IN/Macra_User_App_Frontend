@@ -159,7 +159,7 @@ export default function MyTicketsScreen() {
             <AppText variant="h3" weight="bold" color={TEXT_DARK} align="center">
               No support tickets yet
             </AppText>
-            <AppText variant="body" color={TEXT_MUTED} align="center" style={{ marginTop: 6, lineHeight: 20 }}>
+            <AppText variant="body" color={TEXT_MUTED} align="center" style={{ marginTop: 6 }}>
               Whenever you need assistance, we're here to help.
             </AppText>
             <Pressable

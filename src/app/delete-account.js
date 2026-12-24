@@ -23,6 +23,7 @@ import { colors, shadows, spacing } from '../theme';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
 import apiClient from '../services/api/apiClient';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 const REASON_PRESETS = [
   'No longer using Macra',
@@ -430,7 +431,6 @@ const styles = StyleSheet.create({
   bodyText: {
     marginTop: 6,
     marginBottom: 16,
-    lineHeight: 20,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
     backgroundColor: '#FFFFFF',
     padding: 12,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: '#0F172A',
   },
   counter: {
@@ -508,11 +508,9 @@ const styles = StyleSheet.create({
     borderColor: '#FCA5A5',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
-    fontSize: 16,
-    fontWeight: '700',
+    ...fontStyle('bodyLarge', 700),
     color: '#0F172A',
     textAlign: 'center',
-    letterSpacing: 1.5,
     marginBottom: 14,
   },
   errorBox: {

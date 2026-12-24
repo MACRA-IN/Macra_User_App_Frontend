@@ -17,6 +17,7 @@ import useLocationStore from '../store/useLocationStore';
 import { kitchenRepository } from '../repositories/kitchenRepository';
 import profileRepository from '../repositories/profileRepository';
 import orderRepository from '../repositories/orderRepository';
+import { fontStyle } from '../theme/typography';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -678,7 +679,6 @@ const styles = StyleSheet.create({
   },
   authSub: {
     marginBottom: spacing.xl,
-    lineHeight: 22,
   },
   authBtn: {
     width: '100%',
@@ -928,7 +928,6 @@ const styles = StyleSheet.create({
   },
   modalDesc: {
     marginBottom: spacing.xl,
-    lineHeight: 20,
   },
   modalActions: {
     flexDirection: 'row',
@@ -1056,8 +1055,7 @@ const styles = StyleSheet.create({
   },
   phoneTextInput: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
+    ...fontStyle('bodyLarge', 600),
     color: colors.textPrimary,
     outlineStyle: 'none',
   },
@@ -1079,10 +1077,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.forestGreen,
     borderRadius: radius.lg,
-    fontSize: 22,
-    fontWeight: '700',
+    ...fontStyle('title1', 700),
     textAlign: 'center',
-    letterSpacing: 8,
     color: colors.forestGreen,
     backgroundColor: '#ECFDF5',
     outlineStyle: 'none',

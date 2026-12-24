@@ -10,6 +10,7 @@ import { colors, spacing, radius, shadows } from '../theme';
 import { ScreenContainer, AppText, AppIcon, EmptyState, PrimaryButton } from '../components';
 import useNotificationStore from '../store/useNotificationStore';
 import promotionsService from '../services/api/promotionsService';
+import { fontMetrics } from '../theme/typography';
 
 const FILTERS = [
   { id: 'ALL', label: 'All' },
@@ -333,7 +334,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   modalMessage: {
-    lineHeight: 21,
     marginBottom: spacing.md,
   },
   modalTime: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.forestGreenSurface,
   },
   iconEmoji: {
-    fontSize: 22,
+    ...fontMetrics('title1'),
   },
   contentCol: {
     flex: 1,
@@ -413,7 +413,6 @@ const styles = StyleSheet.create({
     marginLeft: spacing.xs,
   },
   notifMsg: {
-    lineHeight: 18,
     marginBottom: spacing.xs,
   },
   footerRow: {
@@ -422,7 +421,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   timestamp: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
   },
   orderLink: {
     paddingVertical: 2,

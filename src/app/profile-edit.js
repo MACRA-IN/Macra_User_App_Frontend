@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AppIcon } from '../components';
 import useCustomerStore from '../store/useCustomerStore';
 import profileRepository from '../repositories/profileRepository';
+import { fontMetrics } from '../theme/typography';
 
 const PRIMARY_PINK = '#FF2B85';
 const BG_SNOW = '#FFFBFC';
@@ -643,7 +644,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
-    fontSize: 15,
+    ...fontMetrics('body'),
     color: TEXT_DARK,
   },
   inputWrap: {
@@ -656,7 +657,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 48,
   },
-  inputInner: { flex: 1, fontSize: 15, color: TEXT_DARK },
+  inputInner: { ...fontMetrics('body'), flex: 1, color: TEXT_DARK },
   readOnlyBox: {
     flexDirection: 'row',
     alignItems: 'center',

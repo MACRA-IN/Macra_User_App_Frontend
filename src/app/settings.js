@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { ScreenContainer, AppIcon, AppText } from '../components';
 import { colors, radius, shadows, spacing } from '../theme';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics } from '../theme/typography';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 17,
+    ...fontMetrics('title2'),
   },
   headerSpacer: {
     width: 36,

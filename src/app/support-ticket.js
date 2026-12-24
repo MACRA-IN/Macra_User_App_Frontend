@@ -33,6 +33,7 @@ import { AppText, AppIcon } from '../components';
 import orderRepository from '../repositories/orderRepository';
 import supportRepository from '../repositories/supportRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics } from '../theme/typography';
 
 const PRIMARY_PINK = '#FF2B85';
 const BG_SNOW = '#FFFBFC';
@@ -813,7 +814,7 @@ export default function ReportIssueScreen() {
             <AppText variant="h2" weight="bold" color={TEXT_DARK} align="center">
               Support ticket submitted!
             </AppText>
-            <AppText variant="body" color={TEXT_MUTED} align="center" style={{ marginTop: 8, lineHeight: 21 }}>
+            <AppText variant="body" color={TEXT_MUTED} align="center" style={{ marginTop: 8 }}>
               We're here to help. Our Macra Care team will review your request and respond through your support ticket.
             </AppText>
             {createdTicket ? (
@@ -1015,7 +1016,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     minHeight: 108,
-    fontSize: 15,
+    ...fontMetrics('body'),
     color: TEXT_DARK,
   },
   galleryRow: {

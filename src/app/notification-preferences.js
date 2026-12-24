@@ -89,7 +89,7 @@ export default function NotificationPreferencesScreen() {
 
       {/* Preferences Group 1: Essential Order Updates */}
       <View style={styles.sectionCard}>
-        <AppText variant="caption" weight="bold" color={colors.forestGreen} style={styles.sectionTag}>
+        <AppText fixedScale variant="caption" weight="bold" color={colors.forestGreen} style={styles.sectionTag}>
           ESSENTIAL MEAL & DELIVERY UPDATES
         </AppText>
 
@@ -151,7 +151,7 @@ export default function NotificationPreferencesScreen() {
 
       {/* Preferences Group 2: Promotional & Community */}
       <View style={styles.sectionCard}>
-        <AppText variant="caption" weight="bold" color={colors.forestGreen} style={styles.sectionTag}>
+        <AppText fixedScale variant="caption" weight="bold" color={colors.forestGreen} style={styles.sectionTag}>
           COMMUNITY & EXCLUSIVE OFFERS
         </AppText>
 
@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginBottom: spacing.lg,
-    lineHeight: 20,
   },
   successBanner: {
     flexDirection: 'row',
@@ -278,7 +277,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   noticeText: {
-    lineHeight: 18,
   },
   saveBtn: {
     marginBottom: spacing.xxl,
