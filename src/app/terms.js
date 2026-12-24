@@ -32,7 +32,7 @@ export default function TermsScreen() {
           TERMS DEMO NOTICE
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.disclaimerText}>
-          These terms represent the customer ordering and fulfillment agreement for Macra Food. Binding terms of service will be formally issued prior to official platform launch.
+          These terms represent the customer ordering and fulfillment agreement for MACRA (operated by JUNE LABS PRIVATE LIMITED). Binding terms of service will be formally issued prior to official platform launch.
         </AppText>
       </View>
 
@@ -47,7 +47,7 @@ export default function TermsScreen() {
             1. Nature of the Platform
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            Macra Food is a proprietary, direct-to-consumer clean food brand operating dedicated cloud kitchen hubs in Hyderabad. Macra is <AppText weight="bold" color={colors.textPrimary}>not a third-party restaurant aggregator or marketplace</AppText>. All meals, nutritional recipes, and culinary preparations are controlled and fulfilled centrally by Macra.
+            MACRA (operated by JUNE LABS PRIVATE LIMITED) is a proprietary, direct-to-consumer clean food brand operating dedicated cloud kitchen hubs in Hyderabad. MACRA is <AppText weight="bold" color={colors.textPrimary}>not a third-party restaurant aggregator or marketplace</AppText>. All meals, nutritional recipes, and culinary preparations are controlled and fulfilled centrally by MACRA.
           </AppText>
         </View>
 

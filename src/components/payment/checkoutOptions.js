@@ -55,8 +55,8 @@ export function checkoutOptions(intent, prefill, preferredMethod = null) {
     order_id: intent.orderId,
     amount: intent.amount,
     currency: intent.currency || 'INR',
-    name: 'Macra Food',
-    description: intent.description || 'Macra Food order',
+    name: 'MACRA',
+    description: intent.description || 'MACRA order',
     prefill: {
       name: prefill?.name || undefined,
       email: prefill?.email || undefined,
@@ -71,6 +71,6 @@ export function checkoutOptions(intent, prefill, preferredMethod = null) {
     config: {
       display: buildDisplayConfig(preferredMethod),
     },
-    theme: { color: colors.primary || '#FF2B85' },
+    theme: { color: colors.primary || '#FF2D8D' },
   };
 }

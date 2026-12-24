@@ -105,10 +105,10 @@ export default function DesktopFooter({ maxWidth = 1280 }) {
         {/* Bottom Section: Disclaimer & Copyright */}
         <View style={styles.bottomRow}>
           <AppText variant="tiny" color={colors.textMuted} style={styles.disclaimerText}>
-            All food orders are prepared strictly inside proprietary Macra-owned cloud kitchens. Macra Food never aggregates 3rd-party restaurants. Prices, GST and fees are confirmed by Macra when your order is placed.
+            All food orders are prepared strictly inside proprietary MACRA-owned cloud kitchens. MACRA never aggregates 3rd-party restaurants. Prices, GST and fees are confirmed by MACRA when your order is placed.
           </AppText>
           <AppText variant="tiny" color={colors.textMuted} style={styles.copyrightText}>
-            © {new Date().getFullYear()} Macra Food Inc. All rights reserved.
+            © {new Date().getFullYear()} JUNE LABS PRIVATE LIMITED. All rights reserved.
           </AppText>
         </View>
       </View>

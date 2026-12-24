@@ -4,7 +4,7 @@
  * - Displays ONLY customer-visible messages (Admin INTERNAL notes are strictly filtered server-side)
  * - Two-way replies with keyboard-safe composer & image attachments
  * - Real-time refresh via Socket.IO (when available) + AppState foreground + pull-to-refresh
- * - Post-ticket WhatsApp Support (wa.me/918309180145) & Email Support (support@macrafood.in)
+ * - Post-ticket WhatsApp Support (wa.me/918309180145) & Email Support (support@macra.in)
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';

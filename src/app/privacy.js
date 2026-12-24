@@ -32,7 +32,7 @@ export default function PrivacyPolicyScreen() {
           POLICY DEMO NOTICE
         </AppText>
         <AppText variant="caption" color={colors.textSecondary} style={styles.disclaimerText}>
-          This document represents the standard customer data privacy policy framework for Macra Food. Final legal policies will be ratified and published by Macra legal counsel prior to commercial launch.
+          This document represents the standard customer data privacy policy framework for MACRA (operated by JUNE LABS PRIVATE LIMITED). Final legal policies will be ratified and published by legal counsel prior to commercial launch.
         </AppText>
       </View>
 
@@ -47,7 +47,7 @@ export default function PrivacyPolicyScreen() {
             1. Overview & Commitment
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            Macra Food ("Macra", "we", "us", or "our") operates a direct culinary and nutritious meal fulfillment service. We are committed to safeguarding your personal data and ensuring transparent privacy practices. This Privacy Policy describes how we collect, store, and process customer information across our mobile application.
+            MACRA ("we", "us", or "our", operated by JUNE LABS PRIVATE LIMITED) operates a direct culinary and nutritious meal fulfillment service. We are committed to safeguarding your personal data and ensuring transparent privacy practices. This Privacy Policy describes how we collect, store, and process customer information across our mobile application.
           </AppText>
         </View>
 
@@ -83,7 +83,7 @@ export default function PrivacyPolicyScreen() {
             3. Automatic Kitchen Routing & Data Isolation
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            Macra Food uses an automated backend algorithm to map your delivery coordinates to the closest available Macra kitchen hub. Cloud kitchen cooking staff only receive product preparation tickets and packaging tags. Personal financial details and account credentials are never exposed to kitchen personnel.
+            MACRA uses an automated backend algorithm to map your delivery coordinates to the closest available MACRA kitchen hub. Cloud kitchen cooking staff only receive product preparation tickets and packaging tags. Personal financial details and account credentials are never exposed to kitchen personnel.
           </AppText>
         </View>
 
@@ -94,7 +94,7 @@ export default function PrivacyPolicyScreen() {
             4. Payment Security & PCI-DSS
           </AppText>
           <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            All transactions on Macra Food are 100% digital and cashless (UPI, Cards, Net Banking). Macra does not store complete credit card numbers or UPI MPINs on our application servers. Payments are processed securely via PCI-DSS compliant banking aggregators using 256-bit SSL encryption.
+            All transactions on MACRA are 100% digital and cashless (UPI, Cards, Net Banking). MACRA does not store complete credit card numbers or UPI MPINs on our application servers. Payments are processed securely via PCI-DSS compliant banking aggregators using 256-bit SSL encryption.
           </AppText>
         </View>
 

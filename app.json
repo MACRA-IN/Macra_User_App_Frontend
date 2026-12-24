@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Macra Food",
+    "name": "MACRA",
     "slug": "macra-user-frontend",
     "scheme": "macra",
     "version": "1.0.0",
@@ -163,7 +163,7 @@
           "mobikwik",
           "upi"
         ],
-        "NSLocationWhenInUseUsageDescription": "Macra Food uses your location while the app is open to check delivery coverage, assign the nearest kitchen, and show live order tracking.",
+        "NSLocationWhenInUseUsageDescription": "MACRA uses your location while the app is open to check delivery coverage, assign the nearest kitchen, and show live order tracking.",
         "NSLocationTemporaryUsageDescriptionDictionary": {
           "DeliveryDoorstep": "Macra requires precise doorstep GPS accuracy to ensure your rider reaches the exact gate or door."
         },
@@ -181,7 +181,7 @@
         "VIBRATE"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#FFFBFC",
+        "backgroundColor": "#FFF6FA",
         "foregroundImage": "./assets/icon.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -201,8 +201,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Macra Food uses your photos so you can attach a picture of an order problem to a support ticket.",
-          "cameraPermission": "Macra Food uses your camera so you can photograph an order problem for support.",
+          "photosPermission": "MACRA uses your photos so you can attach a picture of an order problem to a support ticket.",
+          "cameraPermission": "MACRA uses your camera so you can photograph an order problem for support.",
           "microphonePermission": false
         }
       ],
@@ -210,7 +210,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#FF2B85"
+          "color": "#FF2D8D"
         }
       ],
       "expo-status-bar",
