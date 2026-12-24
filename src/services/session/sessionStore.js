@@ -14,17 +14,27 @@ const ACCESS_KEY = 'macra.customer.access.v2';
 const REFRESH_KEY = 'macra.customer.refresh.v2';
 const CUSTOMER_KEY = 'macra.customer.profile.v2';
 const LAST_ACTIVE_KEY = 'macra.customer.lastActive.v2';
+const FIRST_RUN_MARKER_KEY = 'macra.install.initialized.v1';
 
 let memorySession = null;
 let legacyPurged = false;
+let installChecked = false;
 
 let SecureStore = null;
+let AsyncStorage = null;
 if (Platform.OS !== 'web') {
   try {
     // eslint-disable-next-line global-require
     SecureStore = require('expo-secure-store');
   } catch {
     SecureStore = null;
+  }
+  try {
+    // eslint-disable-next-line global-require
+    const asyncStorageMod = require('@react-native-async-storage/async-storage');
+    AsyncStorage = asyncStorageMod?.default || asyncStorageMod;
+  } catch {
+    AsyncStorage = null;
   }
 }
 
@@ -67,8 +77,49 @@ async function purgeLegacyKeyOnce() {
   }
 }
 
+/**
+ * iOS Keychain (SecureStore) survives app uninstall, whereas AsyncStorage is wiped.
+ * On first run of a fresh install, clear any leftover Keychain session once, then
+ * persist a marker so subsequent launches keep the user signed in.
+ * Harmless on Android. Any storage error leaves the user signed out without crashing.
+ */
+export async function ensureInstallMarkerOrClearSession(deps = null) {
+  const storage = deps?.asyncStorage ?? AsyncStorage;
+  const clearFn = deps?.clearSession ?? clearSession;
+  const platformOS = deps?.platformOS ?? Platform.OS;
+
+  if (platformOS === 'web') {
+    return { cleared: false, error: false };
+  }
+
+  try {
+    if (!storage?.getItem || !storage?.setItem) {
+      memorySession = null;
+      return { cleared: false, error: true };
+    }
+    const marker = await storage.getItem(FIRST_RUN_MARKER_KEY);
+    if (marker !== '1') {
+      await clearFn();
+      await storage.setItem(FIRST_RUN_MARKER_KEY, '1');
+      return { cleared: true, error: false };
+    }
+    return { cleared: false, error: false };
+  } catch {
+    memorySession = null;
+    return { cleared: false, error: true };
+  }
+}
+
 export async function loadSession() {
   await purgeLegacyKeyOnce();
+
+  if (Platform.OS !== 'web' && !installChecked) {
+    installChecked = true;
+    const guard = await ensureInstallMarkerOrClearSession();
+    if (guard.cleared || guard.error) {
+      return null;
+    }
+  }
 
   if (memorySession?.refreshToken && memorySession?.customer) {
     return memorySession;
@@ -162,9 +213,11 @@ export const _internal = {
   CUSTOMER_KEY,
   LAST_ACTIVE_KEY,
   LEGACY_KEY,
+  FIRST_RUN_MARKER_KEY,
   trimCustomer,
   resetForTests() {
     memorySession = null;
     legacyPurged = false;
+    installChecked = false;
   },
 };
