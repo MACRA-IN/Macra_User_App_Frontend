@@ -538,7 +538,6 @@ const styles = StyleSheet.create({
   },
   sortBtnText: {
     marginLeft: 6,
-    lineHeight: 16,
     includeFontPadding: false,
   },
   sortMenuCard: {

@@ -16,6 +16,7 @@ import {
 import catalogueRepository from '../repositories/catalogueRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
+import { fontMetrics } from '../theme/typography';
 
 export default function CategoriesScreen() {
   const router = useRouter();
@@ -249,10 +250,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xs,
   },
   catDesc: {
-    lineHeight: 16,
   },
   chevron: {
-    fontSize: 22,
+    ...fontMetrics('title1'),
     marginLeft: spacing.sm,
   },
   loader: {

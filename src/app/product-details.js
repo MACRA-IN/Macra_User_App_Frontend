@@ -11,6 +11,7 @@ import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
   AppText,
+  PriceText,
   AppIcon,
   PrimaryButton,
   LoadingIndicator,
@@ -262,9 +263,7 @@ export default function ProductDetailsScreen() {
           <AppText variant="title1" weight="heavy" color={colors.textPrimary} style={styles.dishTitle}>
             {product.name}
           </AppText>
-          <AppText variant="title1" weight="heavy" color={colors.textPrimary}>
-            ₹{product.price}
-          </AppText>
+          <PriceText amount={product.price} variant="title1" weight="heavy" color={colors.textPrimary} />
         </View>
 
         <AppText variant="body" color={colors.textSecondary} style={styles.dishDescription}>
@@ -466,7 +465,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroEmoji: {
-    fontSize: 72,
+    fontSize: 72, // typography-allow
   },
   heroBadgeRow: {
     position: 'absolute',
@@ -511,7 +510,6 @@ const styles = StyleSheet.create({
     marginRight: spacing.md,
   },
   dishDescription: {
-    lineHeight: 22,
     marginBottom: spacing.md,
   },
   kitchenSourceBadge: {

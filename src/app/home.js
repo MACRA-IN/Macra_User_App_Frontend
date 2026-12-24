@@ -43,6 +43,7 @@ import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
 import { formatEtaRange, homeEtaDisplay, smoothRange } from '../utils/eta';
+import { fontMetrics } from '../theme/typography';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -1117,7 +1118,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   etaMinutes: {
-    lineHeight: 28,
   },
   locationSelectorRow: {
     flexDirection: 'row',
@@ -1205,7 +1205,7 @@ const styles = StyleSheet.create({
   },
   searchPlaceholder: {
     flex: 1,
-    fontSize: 14,
+    ...fontMetrics('callout'),
   },
   vegToggleBtn: {
     flexDirection: 'row',
@@ -1229,8 +1229,7 @@ const styles = StyleSheet.create({
   vegToggleLabel: {
     marginLeft: 6,
     marginRight: 8,
-    fontSize: 12,
-    letterSpacing: 0.5,
+    ...fontMetrics('caption'),
   },
   vegBox: {
     width: 14,
@@ -1388,7 +1387,6 @@ const styles = StyleSheet.create({
   },
   catTitle: {
     height: 30,
-    lineHeight: 14,
     textAlign: 'center',
   },
   catCountText: {
@@ -1470,8 +1468,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   compactStatusText: {
-    fontSize: 12,
-    lineHeight: 15,
+    ...fontMetrics('caption'),
   },
   liveDotGreen: {
     width: 5,
