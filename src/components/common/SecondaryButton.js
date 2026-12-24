@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, ActivityIndicator, View } from 'react-native';
 import { colors, radius, spacing } from '../../theme';
 import AppText from './AppText';
 import AppIcon from './AppIcon';
+import { fontMetrics } from '../../theme/typography';
 
 export default function SecondaryButton({
   title,
@@ -116,8 +117,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   text: {
-    fontSize: 14,
-    letterSpacing: 0,
+    ...fontMetrics('callout'),
     includeFontPadding: false,
   },
 });

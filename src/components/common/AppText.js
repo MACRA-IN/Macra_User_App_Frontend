@@ -1,73 +1,55 @@
 /**
- * AppText - Unified typography component (Figma Aligned)
- * Uses 'Plus Jakarta Sans' for Headings (hero, title1, title2, title3, h1, h2, h3)
- * and 'Inter' for Body and Normal Texts (bodyLarge, body, bodySmall, caption, tiny).
- * Features cross-platform font smoothing and proportional letter-spacings.
+ * AppText - the one text component.
+ *
+ * variant picks size / line height / tracking / family (Plus Jakarta Sans for
+ * headings, Inter for the rest); weight (or a fontWeight inside style) picks the
+ * bundled family for that weight. fontWeight itself is never sent to the native
+ * text view: Android would fake-bold an already bold family.
+ *
+ * maxFontSizeMultiplier defaults to 1.3; pass fixedScale for badges, chips and
+ * tab labels (1.0) so they never outgrow their pill.
  */
 
 import React from 'react';
 import { Text, StyleSheet, Platform } from 'react-native';
-import { colors, typography } from '../../theme';
+import { colors } from '../../theme';
+import { resolveFontStyle, fontScale } from '../../theme/typeScale';
+
+const HEADING_RECOLOR = new Set(
+  [colors.primary, colors.forest, colors.forestGreen, colors.forestGreenDark, colors.textPrimary].filter(Boolean)
+);
+
+/** Pure style resolution (exported for tests). */
+export function resolveTextStyle({ variant = 'body', weight, color, align, style } = {}) {
+  const flat = StyleSheet.flatten(style) || {};
+  const { resolved, kind } = resolveFontStyle({ variant, weight, flat });
+
+  // Heading colour is charcoal unless a non-brand colour was chosen explicitly.
+  const finalColor = kind === 'heading' && (!color || HEADING_RECOLOR.has(color))
+    ? (colors.heading || '#1F1F1F')
+    : (color ?? colors.textPrimary);
+
+  return { color: finalColor, textAlign: align || 'left', ...resolved };
+}
 
 export default function AppText({
   children,
   variant = 'body',
-  weight = 'regular',
-  color = colors.textPrimary,
-  align = 'left',
+  weight,
+  color,
+  align,
   numberOfLines,
   style,
+  fixedScale = false,
+  maxFontSizeMultiplier,
   ...rest
 }) {
-  const isHeading =
-    variant === 'display' ||
-    variant === 'hero' ||
-    variant === 'title' ||
-    variant === 'title1' ||
-    variant === 'title2' ||
-    variant === 'heading' ||
-    variant === 'title3' ||
-    variant === 'h1' ||
-    variant === 'h2' ||
-    variant === 'h3';
-
-  const selectedFontFamily = isHeading
-    ? typography.headingFontFamily
-    : typography.bodyFontFamily;
-
-  const fontSize = typography.sizes[variant] || typography.sizes.body;
-  const lineHeight = typography.lineHeights[variant] || typography.lineHeights.body;
-  const fontWeight = typography.weights[weight] || typography.weights.regular;
-  const letterSpacing = typography.letterSpacings?.[variant] ?? 0;
-
-  // Headings color is charcoal (#1F1F1F) unless explicitly assigned white or custom color
-  const finalColor =
-    isHeading &&
-    (color === colors.primary ||
-      color === colors.forest ||
-      color === colors.forestGreen ||
-      color === colors.forestGreenDark ||
-      color === colors.textPrimary ||
-      !color)
-      ? (colors.heading || '#1F1F1F')
-      : color;
-
+  const resolved = resolveTextStyle({ variant, weight, color, align, style });
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[
-        styles.base,
-        {
-          fontFamily: selectedFontFamily,
-          fontSize,
-          lineHeight,
-          fontWeight,
-          letterSpacing,
-          color: finalColor,
-          textAlign: align,
-        },
-        style,
-      ]}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? (fixedScale ? fontScale.fixed : fontScale.default)}
+      style={[styles.base, resolved]}
       {...rest}
     >
       {children}

@@ -34,6 +34,7 @@ import AppText from './AppText';
 import AppIcon from './AppIcon';
 import authRepository from '../../repositories/authRepository';
 import useCustomerStore from '../../store/useCustomerStore';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
@@ -433,7 +434,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
                     Gender
                   </AppText>
-                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 12 }}>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ ...fontMetrics('caption') }}>
                     (Optional)
                   </AppText>
                 </View>
@@ -468,7 +469,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   <AppText variant="caption" weight="bold" color={colors.textPrimary} style={styles.fieldLabel}>
                     Email Address
                   </AppText>
-                  <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 12 }}>
+                  <AppText variant="caption" color={colors.textSecondary} style={{ ...fontMetrics('caption') }}>
                     (For invoices & updates)
                   </AppText>
                 </View>
@@ -600,8 +601,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     paddingHorizontal: spacing.md,
-    fontSize: 16,
-    fontFamily: typography.bodyFontFamily,
+    ...fontStyle('bodyLarge', 400),
     color: colors.textPrimary,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
   },
@@ -622,8 +622,7 @@ const styles = StyleSheet.create({
   },
   termsText: {
     marginTop: spacing.sm + 4,
-    fontSize: 12,
-    lineHeight: 16,
+    ...fontMetrics('caption'),
   },
   otpInputBox: {
     borderWidth: 1.5,
@@ -636,11 +635,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   otpTextInput: {
-    fontSize: 22,
-    letterSpacing: 10,
+    ...fontStyle('title1', 700),
     textAlign: 'center',
-    fontFamily: typography.headingFontFamily,
-    fontWeight: '700',
     color: colors.primary,
     width: '100%',
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
@@ -654,7 +650,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     marginBottom: 6,
-    fontSize: 12,
+    ...fontMetrics('caption'),
   },
   labelWithOptional: {
     flexDirection: 'row',
@@ -676,8 +672,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
-    fontSize: 14,
-    fontFamily: typography.bodyFontFamily,
+    ...fontStyle('callout', 400),
     color: colors.textPrimary,
     backgroundColor: colors.surfaceLight,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}),
@@ -701,6 +696,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginBottom: spacing.xs,
-    fontSize: 12,
+    ...fontMetrics('caption'),
   },
 });

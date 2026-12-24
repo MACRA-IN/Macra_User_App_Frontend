@@ -621,9 +621,9 @@ export default function AppIcon({
         style={[
           styles.nativeText,
           {
-            fontSize: size * 0.75,
+            fontSize: size * 0.75, // typography-allow
             color,
-            lineHeight: size,
+            lineHeight: size, // typography-allow
           },
         ]}
       >
@@ -640,6 +640,6 @@ const styles = StyleSheet.create({
   },
   nativeText: {
     textAlign: 'center',
-    fontWeight: '600',
+    fontWeight: '600', // typography-allow
   },
 });

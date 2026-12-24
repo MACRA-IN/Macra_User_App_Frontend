@@ -79,9 +79,9 @@ export default function AppLogo({
           style={[
             styles.brandTitle,
             {
-              fontSize: scale.titleSize,
+              fontSize: scale.titleSize, // typography-allow
               color: textColor,
-              letterSpacing: 2,
+              letterSpacing: 2, // typography-allow
             },
           ]}
         >
@@ -107,9 +107,9 @@ export default function AppLogo({
           style={[
             styles.foodLabel,
             {
-              fontSize: scale.titleSize * 0.72,
+              fontSize: scale.titleSize * 0.72, // typography-allow
               color: accentColor,
-              letterSpacing: 3,
+              letterSpacing: 3, // typography-allow
             },
           ]}
         >
@@ -123,9 +123,9 @@ export default function AppLogo({
           style={[
             styles.tagline,
             {
-              fontSize: scale.tagSize,
+              fontSize: scale.tagSize, // typography-allow
               color: isLight ? colors.textMuted : colors.textSecondary,
-              letterSpacing: 1.5,
+              letterSpacing: 1.5, // typography-allow
             },
           ]}
         >
@@ -156,18 +156,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   brandTitle: {
-    fontWeight: '700',
+    fontWeight: '700', // typography-allow
     textTransform: 'uppercase',
   },
   brandDot: {
     alignSelf: 'center',
   },
   foodLabel: {
-    fontWeight: '700',
+    fontWeight: '700', // typography-allow
     textTransform: 'uppercase',
   },
   tagline: {
-    fontWeight: '700',
+    fontWeight: '700', // typography-allow
     textTransform: 'uppercase',
     marginTop: 2,
   },

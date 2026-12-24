@@ -46,13 +46,13 @@ export default function DesktopFooter({ maxWidth = 1280 }) {
             <View style={styles.badgeRow}>
               <View style={styles.propBadge}>
                 <AppIcon name="shield" size={13} color={colors.accent} />
-                <AppText variant="tiny" weight="bold" color={colors.accent} style={styles.badgeText}>
+                <AppText fixedScale variant="tiny" weight="bold" color={colors.accent} style={styles.badgeText}>
                   100% MACRA OPERATED
                 </AppText>
               </View>
               <View style={styles.propBadge}>
                 <AppIcon name="zap" size={13} color={colors.secondary} />
-                <AppText variant="tiny" weight="bold" color={colors.secondary} style={styles.badgeText}>
+                <AppText fixedScale variant="tiny" weight="bold" color={colors.secondary} style={styles.badgeText}>
                   FRESH ON-DEMAND
                 </AppText>
               </View>
@@ -142,7 +142,6 @@ const styles = StyleSheet.create({
   },
   brandBio: {
     marginTop: spacing.md,
-    lineHeight: 20,
     maxWidth: 320,
   },
   badgeRow: {
@@ -180,7 +179,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   linkText: {
-    lineHeight: 18,
   },
   hubItem: {
     flexDirection: 'row',
@@ -206,7 +204,6 @@ const styles = StyleSheet.create({
   disclaimerText: {
     flex: 2,
     minWidth: 280,
-    lineHeight: 16,
   },
   copyrightText: {
     flex: 1,

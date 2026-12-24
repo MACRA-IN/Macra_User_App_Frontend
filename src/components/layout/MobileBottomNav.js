@@ -11,6 +11,7 @@ import colors from '../../theme/colors';
 import spacing from '../../theme/spacing';
 import AppText from '../common/AppText';
 import AppIcon from '../common/AppIcon';
+import { fontMetrics } from '../../theme/typography';
 
 export default function MobileBottomNav() {
   const router = useRouter();
@@ -53,6 +54,7 @@ export default function MobileBottomNav() {
                 <AppIcon name={tab.icon} size={20} color={iconColor} />
               </View>
               <AppText
+                fixedScale
                 variant="tiny"
                 weight={active ? 'bold' : 'medium'}
                 color={labelColor}
@@ -106,8 +108,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     marginTop: 2,
-    fontSize: 10,
-    lineHeight: 12,
+    ...fontMetrics('micro'),
   },
 });
 

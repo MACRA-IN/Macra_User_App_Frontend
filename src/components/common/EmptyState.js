@@ -87,7 +87,6 @@ const styles = StyleSheet.create({
   message: {
     maxWidth: 280,
     marginBottom: spacing.xl,
-    lineHeight: 20,
   },
   button: {
     minWidth: 160,

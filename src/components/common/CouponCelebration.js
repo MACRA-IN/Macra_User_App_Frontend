@@ -20,6 +20,7 @@ import {
 import AppText from './AppText';
 import AppIcon from './AppIcon';
 import { colors, radius, spacing } from '../../theme';
+import { fontMetrics } from '../../theme/typography';
 
 const CONFETTI_PIECES = [
   { x: -120, y: -78, color: '#FF2B85', w: 10, h: 10, rot: -45, shape: 'square' },
@@ -276,14 +277,12 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   codeLine: {
-    fontSize: 14,
-    letterSpacing: 0.3,
+    ...fontMetrics('callout'),
     marginBottom: 6,
     textAlign: 'center',
   },
   savingsTitle: {
-    fontSize: 22,
-    lineHeight: 32,
+    ...fontMetrics('title1'),
     marginBottom: spacing.lg,
     textAlign: 'center',
   },

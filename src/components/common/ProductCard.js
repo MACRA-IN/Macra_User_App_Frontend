@@ -12,8 +12,10 @@ import radius from '../../theme/radius';
 import spacing from '../../theme/spacing';
 import shadows from '../../theme/shadows';
 import AppText from './AppText';
+import PriceText from './PriceText';
 import AppIcon from './AppIcon';
 import { scalePop } from '../../theme/motion';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 export default function ProductCard({
   product,
@@ -134,7 +136,7 @@ export default function ProductCard({
 
               {tag && (
                 <View style={styles.imageTagBadge}>
-                  <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
+                  <AppText fixedScale variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
                     {tag}
                   </AppText>
                 </View>
@@ -185,7 +187,7 @@ export default function ProductCard({
 
             {tag && (
               <View style={styles.tagBadge}>
-                <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
+                <AppText fixedScale variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={styles.imageTagText}>
                   {tag}
                 </AppText>
               </View>
@@ -275,15 +277,13 @@ export default function ProductCard({
           <AppText variant="tiny" color={colors.textMuted} style={styles.priceLabel}>
             Price
           </AppText>
-          <AppText variant="body" weight="heavy" color={colors.textPrimary} style={styles.priceText}>
-            ₹{price}
-          </AppText>
+          <PriceText amount={price} weight="heavy" color={colors.textPrimary} style={styles.priceText} />
         </View>
 
         <View style={styles.actionCol}>
           {!isAvailable ? (
             <View style={styles.unavailableBtn}>
-              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ fontSize: 10 }}>
+              <AppText variant="tiny" weight="bold" color={colors.textMuted} style={{ ...fontMetrics('micro') }}>
                 N/A
               </AppText>
             </View>
@@ -446,9 +446,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   imageTagText: {
-    fontSize: 10,
-    lineHeight: 9,
-    letterSpacing: 0.2,
+    ...fontMetrics('micro'),
   },
   topRow: {
     flexDirection: 'row',
@@ -482,9 +480,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   dietaryLabel: {
-    fontSize: 10,
-    lineHeight: 9.5,
-    letterSpacing: 0.2,
+    ...fontMetrics('micro'),
   },
   tagBadge: {
     backgroundColor: colors.accentSoft,
@@ -505,8 +501,7 @@ const styles = StyleSheet.create({
   },
   titleText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 15,
+    ...fontMetrics('caption'),
     minHeight: 28,
   },
   soldOutBadge: {
@@ -527,13 +522,11 @@ const styles = StyleSheet.create({
   },
   customizableNotice: {
     marginTop: 2,
-    fontSize: 10,
-    lineHeight: 11,
+    ...fontMetrics('micro'),
   },
   description: {
     marginTop: 2,
-    fontSize: 12,
-    lineHeight: 14,
+    ...fontMetrics('caption'),
   },
   macroContainer: {
     flexDirection: 'row',
@@ -551,13 +544,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   macroLabel: {
-    fontSize: 10,
-    lineHeight: 11,
-    letterSpacing: 0.1,
+    ...fontMetrics('micro'),
   },
   macroVal: {
-    fontSize: 12,
-    lineHeight: 13,
+    ...fontMetrics('caption'),
   },
   macroDivider: {
     width: 1,
@@ -575,12 +565,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   priceLabel: {
-    fontSize: 10,
-    lineHeight: 11,
+    ...fontMetrics('micro'),
   },
   priceText: {
-    fontSize: 16,
-    lineHeight: 20,
+    ...fontMetrics('bodyLarge'),
   },
   addButton: {
     backgroundColor: colors.forest,
@@ -592,9 +580,7 @@ const styles = StyleSheet.create({
     ...shadows.subtle,
   },
   addBtnText: {
-    letterSpacing: 0,
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
   },
   stepperContainer: {
     flexDirection: 'row',
@@ -613,8 +599,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quantityText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: colors.forest,
     minWidth: 16,
     textAlign: 'center',

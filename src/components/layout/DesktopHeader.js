@@ -17,6 +17,7 @@ import AppIcon from '../common/AppIcon';
 import useCustomerStore from '../../store/useCustomerStore';
 import useLocationStore from '../../store/useLocationStore';
 import useCartStore from '../../store/useCartStore';
+import { fontMetrics } from '../../theme/typography';
 
 export default function DesktopHeader({ maxWidth = 1280 }) {
   const router = useRouter();
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     marginLeft: spacing.sm,
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: colors.textPrimary,
     outlineStyle: 'none',
   },

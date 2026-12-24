@@ -16,6 +16,7 @@ import AppIcon from '../common/AppIcon';
 import useCustomerStore from '../../store/useCustomerStore';
 import useLocationStore from '../../store/useLocationStore';
 import useCartStore from '../../store/useCartStore';
+import { fontMetrics } from '../../theme/typography';
 
 export default function MobileHeader({
   title,
@@ -97,7 +98,7 @@ export default function MobileHeader({
               <AppIcon name="shopping-bag" size={20} color={colors.primary} />
               {itemCount > 0 && (
                 <View style={styles.cartBadge}>
-                  <AppText variant="tiny" weight="bold" color={colors.surface} style={styles.badgeText}>
+                  <AppText fixedScale variant="tiny" weight="bold" color={colors.surface} style={styles.badgeText}>
                     {itemCount > 9 ? '9+' : itemCount}
                   </AppText>
                 </View>
@@ -159,8 +160,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   hubSubtext: {
-    fontSize: 10,
-    lineHeight: 11,
+    ...fontMetrics('micro'),
   },
   rightGroup: {
     flexDirection: 'row',
@@ -188,8 +188,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: {
-    fontSize: 10,
-    lineHeight: 11,
+    ...fontMetrics('micro'),
   },
 });
 

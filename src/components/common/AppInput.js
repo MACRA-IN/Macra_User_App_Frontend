@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { View, TextInput, StyleSheet, Pressable, Platform } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import AppText from './AppText';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 export default function AppInput({
   label,
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   },
   label: {
     marginBottom: 6,
-    fontSize: 12,
+    ...fontMetrics('caption'),
   },
   inputWrapper: {
     flexDirection: 'row',
@@ -132,8 +133,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 14,                // Inter 14px
-    fontFamily: typography.bodyFontFamily,
+    ...fontStyle('callout', 400),
     paddingVertical: 12,
     backgroundColor: 'transparent',
     borderWidth: 0,

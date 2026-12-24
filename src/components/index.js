@@ -3,6 +3,7 @@
  */
 
 export { default as AppText } from './common/AppText';
+export { default as PriceText } from './common/PriceText';
 export { default as AppLogo } from './common/AppLogo';
 export { default as AppIcon } from './common/AppIcon';
 export { default as PrimaryButton } from './common/PrimaryButton';

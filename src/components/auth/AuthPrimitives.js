@@ -17,6 +17,7 @@ import AppText from '../common/AppText';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import colors from '../../theme/colors';
 import typography from '../../theme/typography';
+import { fontStyle } from '../../theme/typography';
 
 const MACRA_WORDMARK = require('../../../assets/macra-wordmark.png');
 
@@ -283,7 +284,7 @@ export function AuthChip({ label, icon = null, style }) {
   return (
     <View style={[styles.chipPill, style]}>
       {icon ? <View style={styles.chipIconWrap}>{icon}</View> : null}
-      <AppText style={styles.chipText}>{label}</AppText>
+      <AppText fixedScale style={styles.chipText}>{label}</AppText>
     </View>
   );
 }
@@ -344,8 +345,6 @@ export function AuthSecurityNote({ text, bottomPadding = 16 }) {
   );
 }
 
-const FONT_HEAD = typography.headingFontFamily;
-const FONT_BODY = typography.bodyFontFamily;
 
 const styles = StyleSheet.create({
   backdropWrap: {
@@ -439,9 +438,7 @@ const styles = StyleSheet.create({
   },
   skipText: {
     color: AUTH_COLORS.primary,
-    fontSize: 14,
-    fontWeight: '700',
-    fontFamily: FONT_HEAD,
+    ...fontStyle('callout', 700),
   },
   headerSpacer: {
     width: 44,
@@ -467,10 +464,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     color: AUTH_COLORS.deepPink,
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: FONT_HEAD,
-    letterSpacing: 0.1,
+    ...fontStyle('caption', 700),
   },
   primaryBtn: {
     width: '100%',
@@ -505,10 +499,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: FONT_HEAD,
-    letterSpacing: 0.1,
+    ...fontStyle('headline', 700),
   },
   primaryBtnTextDisabled: {
     color: '#FFFFFF',
@@ -558,17 +549,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   promoTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
     marginBottom: 4,
   },
   promoDesc: {
-    fontSize: 12,
-    lineHeight: 18.5,
+    ...fontStyle('caption', 400),
     color: AUTH_COLORS.promoBody,
-    fontFamily: FONT_BODY,
   },
   securityRow: {
     marginTop: 'auto',
@@ -580,9 +567,7 @@ const styles = StyleSheet.create({
   },
   securityText: {
     marginLeft: 6,
-    fontSize: 12,
-    fontWeight: '500',
+    ...fontStyle('caption', 500),
     color: AUTH_COLORS.muted,
-    fontFamily: FONT_BODY,
   },
 });

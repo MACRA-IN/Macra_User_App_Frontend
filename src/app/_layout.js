@@ -22,6 +22,14 @@ import { registerDeviceForPush } from '../services/notifications/devicePushRegis
 import { subscribeOrderSocket } from '../services/socket/orderSocketService';
 import useNotificationStore from '../store/useNotificationStore';
 import { validateProductionEnv } from '../config/validateProductionEnv';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { fontAssets, fontStyle, fontMetrics } from '../theme/typography';
+
+// Keep the native splash until the bundled fonts are ready (and the session, briefly),
+// so the first screen never flashes in a system font.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+const SPLASH_SESSION_WAIT_MS = 2500;
 
 // The EAS build already stops on a wrong production environment (scripts/tools/check-production-env.mjs).
 // This logs it again at startup for any build made another way; it does not block the app.
@@ -119,6 +127,20 @@ function WebAuthSessionGuard() {
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const sessionRestored = useCustomerStore((state) => state.sessionRestored);
+  const [sessionWaitOver, setSessionWaitOver] = useState(false);
+  const fontsReady = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (fontError) console.warn('[Macra] Bundled fonts failed to load; using system fonts.', fontError?.message);
+  }, [fontError]);
+  useEffect(() => {
+    const t = setTimeout(() => setSessionWaitOver(true), SPLASH_SESSION_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (fontsReady && (sessionRestored || sessionWaitOver)) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady, sessionRestored, sessionWaitOver]);
   // Web: the screen being left is hidden (aria-hidden) while its pressed button still has focus,
   // which browsers block and log. Drop that focus whenever the route changes.
   useEffect(() => {
@@ -256,15 +278,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const fontId = 'macra-figma-fonts';
-      if (!document.getElementById(fontId)) {
-        const link = document.createElement('link');
-        link.id = fontId;
-        link.rel = 'stylesheet';
-        link.href =
-          'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap';
-        document.head.appendChild(link);
-      }
+      // Fonts are bundled (expo-font registers them on web too); no Google Fonts <link>.
       const inputResetId = 'macra-input-focus-reset';
       if (!document.getElementById(inputResetId)) {
         const style = document.createElement('style');
@@ -568,6 +582,9 @@ export default function RootLayout() {
     };
   }, [isSignedIn]);
 
+  // Native splash stays up until the fonts are registered (all hooks above have run).
+  if (!fontsReady) return null;
+
   return (
     <SafeAreaProvider>
       <WebAuthSessionGuard />
@@ -647,12 +664,12 @@ export function ErrorBoundary({ error, retry }) {
         padding: 24,
       }}
     >
-      <AppText style={{ fontSize: 18, fontWeight: '700', color: '#14121F', marginBottom: 8 }}>
+      <AppText style={{ ...fontStyle('title2', 700), color: '#14121F', marginBottom: 8 }}>
         Something went wrong
       </AppText>
       <AppText
         style={{
-          fontSize: 14,
+          ...fontMetrics('callout'),
           color: '#5E5A6E',
           textAlign: 'center',
           marginBottom: 20,
@@ -672,7 +689,7 @@ export function ErrorBoundary({ error, retry }) {
           borderRadius: 12,
         }}
       >
-        <AppText style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Try again</AppText>
+        <AppText style={{ ...fontStyle('callout', 700), color: '#FFFFFF' }}>Try again</AppText>
       </Pressable>
     </View>
   );
@@ -691,8 +708,7 @@ const layoutStyles = StyleSheet.create({
   },
   offlineText: {
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
   },
   liveBannerWrap: {
     position: 'absolute',
@@ -734,20 +750,16 @@ const layoutStyles = StyleSheet.create({
   },
   liveBannerEyebrow: {
     color: '#FF2B85',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    ...fontStyle('micro', 700),
     marginBottom: 1,
   },
   liveBannerTitle: {
     color: '#0F172A',
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
   },
   liveBannerBody: {
     color: '#475569',
-    fontSize: 12,
-    lineHeight: 16,
+    ...fontMetrics('caption'),
     marginTop: 2,
   },
   liveBannerActions: {
@@ -763,8 +775,7 @@ const layoutStyles = StyleSheet.create({
   },
   liveBannerViewText: {
     color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
   },
   liveBannerCloseBtn: {
     width: 26,

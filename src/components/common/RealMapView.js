@@ -17,6 +17,7 @@ import { View, StyleSheet, Platform, Pressable, ActivityIndicator, Animated } fr
 import colors from '../../theme/colors';
 import AppIcon from './AppIcon';
 import AppText from './AppText';
+import { fontMetrics } from '../../theme/typography';
 
 let NativeWebView = null;
 if (Platform.OS !== 'web') {
@@ -552,12 +553,10 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   tooltipTitleText: {
-    fontSize: 12,
-    lineHeight: 14,
+    ...fontMetrics('caption'),
   },
   tooltipSubText: {
-    fontSize: 10,
-    lineHeight: 12,
+    ...fontMetrics('micro'),
     marginTop: 1,
   },
   tooltipArrow: {
