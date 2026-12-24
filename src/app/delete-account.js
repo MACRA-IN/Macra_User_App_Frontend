@@ -80,6 +80,7 @@ export default function DeleteAccountScreen() {
       try {
         await logout();
       } catch (_) {}
+      router.replace('/login');
     } catch (err) {
       setError(err?.message || 'Could not submit your deletion request. Please try again.');
     } finally {
@@ -106,7 +107,7 @@ export default function DeleteAccountScreen() {
       <StatusBar style="dark" backgroundColor="#FFFFFF" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}

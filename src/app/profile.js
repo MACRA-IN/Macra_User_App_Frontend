@@ -444,6 +444,30 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
 
           <Pressable
+            onPress={() => router.push('/settings')}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Account Settings"
+          >
+            <View style={styles.rowLeft}>
+              <View style={styles.menuIconBox}>
+                <AppIcon name="settings" size={18} color={colors.primary} />
+              </View>
+              <View style={styles.menuTextContainer}>
+                <AppText variant="body" weight="semibold" color={colors.textPrimary}>
+                  Account Settings
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                  Privacy, notifications & delete account
+                </AppText>
+              </View>
+            </View>
+            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+          </Pressable>
+
+          <View style={styles.divider} />
+
+          <Pressable
             onPress={() => router.push('/support')}
             style={styles.menuRow}
             accessibilityRole="button"
