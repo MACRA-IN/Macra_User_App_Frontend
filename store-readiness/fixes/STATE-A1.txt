@@ -1,0 +1,283 @@
+########## repo: .  (2026-12-24T17:16:59Z)
+$ git status -sb
+## feat/macra-dec24-fixes
+$ git branch -vv
+  backup/bug1-4725415                    4725415 fix(serviceability,eta): add retry, 150m buffer, 24h 5-decimal cache, shadow flag, payment re-check, and ETA floor log
+* feat/macra-dec24-fixes                 36779c8 fix(serviceability,eta): add retry, 150m buffer, 24h 5-decimal cache, shadow flag, payment re-check, and ETA floor log
+  feature/deploy-infra                   fdb22a9 [origin/feature/deploy-infra] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-admin                    fdb22a9 [origin/feature/rider-admin] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-assignments-dispatch     463196b [origin/feature/rider-assignments-dispatch] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/rider-auth                     fdb22a9 [origin/feature/rider-auth] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-chat                     fdb22a9 [origin/feature/rider-chat] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-deliveries-handover      fdb22a9 [origin/feature/rider-deliveries-handover] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-events-rabbitmq          fdb22a9 [origin/feature/rider-events-rabbitmq] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-maps-kitchens            fdb22a9 [origin/feature/rider-maps-kitchens] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-notifications            fdb22a9 [origin/feature/rider-notifications] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/rider-raiders-profile          463196b [origin/feature/rider-raiders-profile] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/rider-tracking                 463196b [origin/feature/rider-tracking] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-auth                    463196b [origin/feature/server-auth] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-cart-orders             135b284 [origin/feature/server-cart-orders] feat(orders): generate unique 10-digit numeric orderCode (MC-NNNNNNNNNN)
+  feature/server-catalogue-media         fdb22a9 [origin/feature/server-catalogue-media] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-commerce-config         463196b [origin/feature/server-commerce-config] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-events-rabbitmq         fdb22a9 [origin/feature/server-events-rabbitmq] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-inventory               fdb22a9 [origin/feature/server-inventory] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-kitchen-coverage-geo    fdb22a9 [origin/feature/server-kitchen-coverage-geo] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-order-pipeline-delivery 463196b [origin/feature/server-order-pipeline-delivery] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-payments                463196b [origin/feature/server-payments] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-prepared-components     fdb22a9 [origin/feature/server-prepared-components] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-purchasing              fdb22a9 [origin/feature/server-purchasing] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-recipes                 fdb22a9 [origin/feature/server-recipes] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-reports-notifications   fdb22a9 [origin/feature/server-reports-notifications] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-sops                    fdb22a9 [origin/feature/server-sops] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-stores-catalog          fdb22a9 [origin/feature/server-stores-catalog] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/server-support-admin           463196b [origin/feature/server-support-admin] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/server-users-proxy             463196b [origin/feature/server-users-proxy] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/user-addresses-locations       fdb22a9 [origin/feature/user-addresses-locations] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/user-auth-jwks                 463196b [origin/feature/user-auth-jwks] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/user-events-rabbitmq           fdb22a9 [origin/feature/user-events-rabbitmq] chore(repo): refactor backend structure, docs, and Git branching guides
+  feature/user-notifications-push        463196b [origin/feature/user-notifications-push] feat: add order/staff metadata columns, privacy consent route, webhook fallback, user sync, login attempts, and rider availability history
+  feature/user-profile                   fdb22a9 [origin/feature/user-profile] chore(repo): refactor backend structure, docs, and Git branching guides
+  main                                   f1f2b69 [origin/main] chore(valhalla): attach container to root_default network
+  main-test                              f1f2b69 [origin/main-test] chore(valhalla): attach container to root_default network
+  release/go-live                        4725415 [origin/main-test: ahead 2] fix(serviceability,eta): add retry, 150m buffer, 24h 5-decimal cache, shadow flag, payment re-check, and ETA floor log
+$ git log --oneline -n 15 feat/macra-dec24-fixes
+36779c8 fix(serviceability,eta): add retry, 150m buffer, 24h 5-decimal cache, shadow flag, payment re-check, and ETA floor log
+e758aba fix(serviceability,eta): enforce strict TRAFFIC_UNAWARE road distance, fail-closed, and guard ETA against NaN
+f1f2b69 chore(valhalla): attach container to root_default network
+954188c feat(coverage): add strict TWO_WHEELER route check, DarkStore sync, and Valhalla isodistance service
+e2058d0 feat(serviceability): add TWO_WHEELER Compute Route Matrix and road-distance eligibility foundation
+5f0b75d fix(deploy): preserve live CORS_ORIGINS unless explicitly overridden
+49727f8 feat(geo): Google-Maps-like place search around the customer
+01caf90 perf(orders): fewer database round trips for checkout, payment confirm and order lists
+683b0a5 feat(notifications): use the app's macra-wordmark.png as the push image
+ead778b feat(orders): real payment method on orders, owner ETA formula, faster payment start
+67dd5e3 feat(notifications): push only confirmed, rider assigned, delivered; wordmark image
+7f479ef fix(orders): expire unpaid online orders every minute and hide unpaid attempts
+873f4c3 feat(eta): measured queue throughput, busy-rider estimate, road-distance delivery area
+93a808c fix(pricing): default checkout GST to 0% until a GSTIN is registered
+104aef3 feat(invoices): B7 GST-compliant customer bills with per-FY numbering
+$ git log --oneline -n 15 release/go-live
+4725415 fix(serviceability,eta): add retry, 150m buffer, 24h 5-decimal cache, shadow flag, payment re-check, and ETA floor log
+8957cbf fix(serviceability,eta): enforce strict TRAFFIC_UNAWARE road distance, fail-closed, and guard ETA against NaN
+f1f2b69 chore(valhalla): attach container to root_default network
+954188c feat(coverage): add strict TWO_WHEELER route check, DarkStore sync, and Valhalla isodistance service
+e2058d0 feat(serviceability): add TWO_WHEELER Compute Route Matrix and road-distance eligibility foundation
+5f0b75d fix(deploy): preserve live CORS_ORIGINS unless explicitly overridden
+49727f8 feat(geo): Google-Maps-like place search around the customer
+01caf90 perf(orders): fewer database round trips for checkout, payment confirm and order lists
+683b0a5 feat(notifications): use the app's macra-wordmark.png as the push image
+ead778b feat(orders): real payment method on orders, owner ETA formula, faster payment start
+67dd5e3 feat(notifications): push only confirmed, rider assigned, delivered; wordmark image
+7f479ef fix(orders): expire unpaid online orders every minute and hide unpaid attempts
+873f4c3 feat(eta): measured queue throughput, busy-rider estimate, road-distance delivery area
+93a808c fix(pricing): default checkout GST to 0% until a GSTIN is registered
+104aef3 feat(invoices): B7 GST-compliant customer bills with per-FY numbering
+$ git log --oneline -n 15 origin/main-test
+f1f2b69 chore(valhalla): attach container to root_default network
+954188c feat(coverage): add strict TWO_WHEELER route check, DarkStore sync, and Valhalla isodistance service
+e2058d0 feat(serviceability): add TWO_WHEELER Compute Route Matrix and road-distance eligibility foundation
+5f0b75d fix(deploy): preserve live CORS_ORIGINS unless explicitly overridden
+49727f8 feat(geo): Google-Maps-like place search around the customer
+01caf90 perf(orders): fewer database round trips for checkout, payment confirm and order lists
+683b0a5 feat(notifications): use the app's macra-wordmark.png as the push image
+ead778b feat(orders): real payment method on orders, owner ETA formula, faster payment start
+67dd5e3 feat(notifications): push only confirmed, rider assigned, delivered; wordmark image
+7f479ef fix(orders): expire unpaid online orders every minute and hide unpaid attempts
+873f4c3 feat(eta): measured queue throughput, busy-rider estimate, road-distance delivery area
+93a808c fix(pricing): default checkout GST to 0% until a GSTIN is registered
+104aef3 feat(invoices): B7 GST-compliant customer bills with per-FY numbering
+52c5a9c docs(eta): B4b ETA design, distance vs road usage, read-only calibration SQL
+d986ef9 feat(eta): B4b return etaRange, confidence and zone ETA on the kitchen object
+$ git log --oneline -n 15 origin/main
+f1f2b69 chore(valhalla): attach container to root_default network
+954188c feat(coverage): add strict TWO_WHEELER route check, DarkStore sync, and Valhalla isodistance service
+e2058d0 feat(serviceability): add TWO_WHEELER Compute Route Matrix and road-distance eligibility foundation
+5f0b75d fix(deploy): preserve live CORS_ORIGINS unless explicitly overridden
+49727f8 feat(geo): Google-Maps-like place search around the customer
+01caf90 perf(orders): fewer database round trips for checkout, payment confirm and order lists
+683b0a5 feat(notifications): use the app's macra-wordmark.png as the push image
+ead778b feat(orders): real payment method on orders, owner ETA formula, faster payment start
+67dd5e3 feat(notifications): push only confirmed, rider assigned, delivered; wordmark image
+7f479ef fix(orders): expire unpaid online orders every minute and hide unpaid attempts
+873f4c3 feat(eta): measured queue throughput, busy-rider estimate, road-distance delivery area
+93a808c fix(pricing): default checkout GST to 0% until a GSTIN is registered
+104aef3 feat(invoices): B7 GST-compliant customer bills with per-FY numbering
+52c5a9c docs(eta): B4b ETA design, distance vs road usage, read-only calibration SQL
+d986ef9 feat(eta): B4b return etaRange, confidence and zone ETA on the kitchen object
+
+########## repo: frontends/Macra_User_App  (2026-12-24T17:17:00Z)
+$ git status -sb
+## feat/macra-dec24-fixes
+ D test-runner.js
+$ git branch -vv
+* feat/macra-dec24-fixes          f9328cd fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+  feature/addresses               af820e0 [origin/feature/addresses] feat(orders,support,addresses): add order invoice download, centered header, address book, and report-issue redesign
+  feature/auth                    f9f30f6 [origin/feature/auth] feat: add 3-step delete account, compact floating tracker, privacy consent sync, razorpay mobile web fix, and notification icon
+  feature/cart-checkout           590e53b [origin/feature/cart-checkout] feat(cart-checkout): inline coupon suggestion, 4s confetti modal, aligned input, remove GPS link
+  feature/catalogue-discovery     e45b8aa [origin/feature/catalogue-discovery] feat(catalogue-discovery): remove kitchen context bars on search/favourites and normalize text sizes
+  feature/location-serviceability 1dbd2bf [origin/feature/location-serviceability] chore(location): migrate ComingSoonCoverageView to AppText and canonical sizes
+  feature/notifications           f9f30f6 [origin/feature/notifications] feat: add 3-step delete account, compact floating tracker, privacy consent sync, razorpay mobile web fix, and notification icon
+  feature/orders-tracking         f9f30f6 [origin/feature/orders-tracking] feat: add 3-step delete account, compact floating tracker, privacy consent sync, razorpay mobile web fix, and notification icon
+  feature/payments                f9f30f6 [origin/feature/payments] feat: add 3-step delete account, compact floating tracker, privacy consent sync, razorpay mobile web fix, and notification icon
+  feature/profile                 f9f30f6 [origin/feature/profile] feat: add 3-step delete account, compact floating tracker, privacy consent sync, razorpay mobile web fix, and notification icon
+  feature/support                 6568906 [origin/feature/support: behind 1] fix(support,invoice): 10-category bottom sheet, full-width upload, missing icons, legacy FileSystem fix
+  fix/ios-store-readiness         e379743 chore(assets): remove unused duplicate icons and food images
+  main                            f9328cd [origin/main] fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+  main-test                       f9328cd [origin/main-test] fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+  release/go-live                 2337bda [origin/main-test: ahead 1] chore(cleanup): remove unused screenshots, discovery reports, and throwaway scripts
+$ git log --oneline -n 15 feat/macra-dec24-fixes
+f9328cd fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+c32dc4a fix(splash): set top-level expo.splash to macra-wordmark.png for bundling/download screen
+dee0fb9 fix(location): use macra-wordmark.png in ComingSoon view and add unavailable/retry state
+2063c6f fix: invoice 404, place search like Google Maps, pin screen stops reloading
+aaf6e55 fix(orders): never show an unpaid or old order as in progress
+6c3d8f0 fix(profile): remove duplicate Delete Account row
+23a7558 fix(cart): login sheet stays above the keyboard; saved addresses after signing in from the cart
+2fe0bf1 feat(orders): real payment method in cancel text, single-number ETA, faster gateway, wordmark notification icon
+351db5f feat(checkout): Proceed to Pay opens Razorpay directly; fix tick on failed payment
+c8aaf1f fix(map): lint-clean NativeMapView refs and location-pin banner text
+7bd75b1 fix(orders): B7 clearer copy when a provisional bill is downloaded
+a6d01bd feat(map): B6 native Google map for the location picker, smooth settle-only updates
+e25e9d4 refactor(type): B5 auth and location screens on the type scale
+1fd231e refactor(type): B5 profile, settings and support screens on the type scale
+97e2fe9 refactor(type): B5 order screens on the type scale
+$ git log --oneline -n 15 release/go-live
+2337bda chore(cleanup): remove unused screenshots, discovery reports, and throwaway scripts
+f9328cd fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+c32dc4a fix(splash): set top-level expo.splash to macra-wordmark.png for bundling/download screen
+dee0fb9 fix(location): use macra-wordmark.png in ComingSoon view and add unavailable/retry state
+2063c6f fix: invoice 404, place search like Google Maps, pin screen stops reloading
+aaf6e55 fix(orders): never show an unpaid or old order as in progress
+6c3d8f0 fix(profile): remove duplicate Delete Account row
+23a7558 fix(cart): login sheet stays above the keyboard; saved addresses after signing in from the cart
+2fe0bf1 feat(orders): real payment method in cancel text, single-number ETA, faster gateway, wordmark notification icon
+351db5f feat(checkout): Proceed to Pay opens Razorpay directly; fix tick on failed payment
+c8aaf1f fix(map): lint-clean NativeMapView refs and location-pin banner text
+7bd75b1 fix(orders): B7 clearer copy when a provisional bill is downloaded
+a6d01bd feat(map): B6 native Google map for the location picker, smooth settle-only updates
+e25e9d4 refactor(type): B5 auth and location screens on the type scale
+1fd231e refactor(type): B5 profile, settings and support screens on the type scale
+$ git log --oneline -n 15 origin/main-test
+f9328cd fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+c32dc4a fix(splash): set top-level expo.splash to macra-wordmark.png for bundling/download screen
+dee0fb9 fix(location): use macra-wordmark.png in ComingSoon view and add unavailable/retry state
+2063c6f fix: invoice 404, place search like Google Maps, pin screen stops reloading
+aaf6e55 fix(orders): never show an unpaid or old order as in progress
+6c3d8f0 fix(profile): remove duplicate Delete Account row
+23a7558 fix(cart): login sheet stays above the keyboard; saved addresses after signing in from the cart
+2fe0bf1 feat(orders): real payment method in cancel text, single-number ETA, faster gateway, wordmark notification icon
+351db5f feat(checkout): Proceed to Pay opens Razorpay directly; fix tick on failed payment
+c8aaf1f fix(map): lint-clean NativeMapView refs and location-pin banner text
+7bd75b1 fix(orders): B7 clearer copy when a provisional bill is downloaded
+a6d01bd feat(map): B6 native Google map for the location picker, smooth settle-only updates
+e25e9d4 refactor(type): B5 auth and location screens on the type scale
+1fd231e refactor(type): B5 profile, settings and support screens on the type scale
+97e2fe9 refactor(type): B5 order screens on the type scale
+$ git log --oneline -n 15 origin/main
+f9328cd fix(ui): fix category title clipping, status bar, OTP digit boxes, and dietary badge guard
+c32dc4a fix(splash): set top-level expo.splash to macra-wordmark.png for bundling/download screen
+dee0fb9 fix(location): use macra-wordmark.png in ComingSoon view and add unavailable/retry state
+2063c6f fix: invoice 404, place search like Google Maps, pin screen stops reloading
+aaf6e55 fix(orders): never show an unpaid or old order as in progress
+6c3d8f0 fix(profile): remove duplicate Delete Account row
+23a7558 fix(cart): login sheet stays above the keyboard; saved addresses after signing in from the cart
+2fe0bf1 feat(orders): real payment method in cancel text, single-number ETA, faster gateway, wordmark notification icon
+351db5f feat(checkout): Proceed to Pay opens Razorpay directly; fix tick on failed payment
+c8aaf1f fix(map): lint-clean NativeMapView refs and location-pin banner text
+7bd75b1 fix(orders): B7 clearer copy when a provisional bill is downloaded
+a6d01bd feat(map): B6 native Google map for the location picker, smooth settle-only updates
+e25e9d4 refactor(type): B5 auth and location screens on the type scale
+1fd231e refactor(type): B5 profile, settings and support screens on the type scale
+97e2fe9 refactor(type): B5 order screens on the type scale
+
+########## repo: frontends/Macra_Admin_Frontend  (2026-12-24T17:17:00Z)
+$ git status -sb
+## feat/macra-dec24-fixes
+?? .env.test
+$ git branch -vv
+* feat/macra-dec24-fixes           4655ae1 Merge remote-tracking branch 'origin/main-test' into feat/macra-dec24-fixes
+  feature/admin-users              dfc5dab [origin/feature/admin-users] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/audit-logs               105b98e [origin/feature/audit-logs] feat: show actor names in audit logs and COD/IST timestamp columns in transactions ledger
+  feature/auth                     dfc5dab [origin/feature/auth] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/catalog                  245f3ec [origin/feature/catalog] feat(catalog): support meal category CRUD and image upload in admin
+  feature/customers                dfc5dab [origin/feature/customers] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/dashboard                dfc5dab [origin/feature/dashboard] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/finance                  105b98e [origin/feature/finance] feat: show actor names in audit logs and COD/IST timestamp columns in transactions ledger
+  feature/kitchens                 dfc5dab [origin/feature/kitchens] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/notifications-campaigns  dfc5dab [origin/feature/notifications-campaigns] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/orders                   610a648 [origin/feature/orders] feat(orders): allow assigning rider at any stage with busy-status label
+  feature/pricing                  dfc5dab [origin/feature/pricing] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/pwa                      2185b08 [origin/feature/pwa] fix(kitchens): guard optional name/address fields in search filter
+  feature/raiders                  dfc5dab [origin/feature/raiders] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/serviceability-expansion dfc5dab [origin/feature/serviceability-expansion] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/settings                 dfc5dab [origin/feature/settings] feat(admin): show coordinates, city, and dates in expansion pipeline
+  feature/support                  dfc5dab [origin/feature/support] feat(admin): show coordinates, city, and dates in expansion pipeline
+  fix/mobile-ui                    cc0ec42 [origin/fix/mobile-ui] fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+  main                             cc0ec42 [origin/main] fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+  main-test                        cc0ec42 [origin/main-test] fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+  release/go-live                  3d14f82 [origin/main-test: ahead 1] chore(cleanup): remove stray tests/crop_sidebar.png
+$ git log --oneline -n 15 feat/macra-dec24-fixes
+4655ae1 Merge remote-tracking branch 'origin/main-test' into feat/macra-dec24-fixes
+cc0ec42 fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+8575d17 feat(coverage): redesign Delivery coverage page with interactive map, Valhalla polygon, and Test Address
+2664756 fix(mobile-ui): readable Admin PWA on phones
+156096f feat(settings): delivery time owner formula fields
+4b715f3 feat(settings): road-distance limit for delivery area; queue setting is now a fallback
+04fba92 feat(settings): B7 Invoice settings tab for GST bill seller details
+aa28df0 feat(settings): B4b Delivery time tab for the ETA policy knobs
+9b799f2 merge: feature/pwa into main-test
+2185b08 fix(kitchens): guard optional name/address fields in search filter
+4303027 fix(mobile): fix 360px hamburger squish and enlarge sidebar targets to 44px
+f411de8 fix(pwa): fix offline navigation fallback, resume reconnect, offline mutation guard, 44px targets
+0f27883 fix(responsive): tablet drawer toggle, topbar popover/city select, grid stacking, table scroll
+3ca787f feat(pwa): add manifest, icons, Workbox SW, merged FCM registration, and update/offline UI
+9aacb8d feat(admin-users): connect Granular Permission Matrix Editor to backend
+$ git log --oneline -n 15 release/go-live
+3d14f82 chore(cleanup): remove stray tests/crop_sidebar.png
+cc0ec42 fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+8575d17 feat(coverage): redesign Delivery coverage page with interactive map, Valhalla polygon, and Test Address
+2664756 fix(mobile-ui): readable Admin PWA on phones
+9b799f2 merge: feature/pwa into main-test
+2185b08 fix(kitchens): guard optional name/address fields in search filter
+4303027 fix(mobile): fix 360px hamburger squish and enlarge sidebar targets to 44px
+f411de8 fix(pwa): fix offline navigation fallback, resume reconnect, offline mutation guard, 44px targets
+0f27883 fix(responsive): tablet drawer toggle, topbar popover/city select, grid stacking, table scroll
+3ca787f feat(pwa): add manifest, icons, Workbox SW, merged FCM registration, and update/offline UI
+9aacb8d feat(admin-users): connect Granular Permission Matrix Editor to backend
+25fae09 fix(auth): update support email to support@macra.in
+4b908ea fix(deploy): add vercel.json with Expo build, SPA rewrite, security headers
+ab6d0b0 feat(release): add animated live KPI counters, support links, realtime hydration, and honest recovery screen
+105b98e feat: show actor names in audit logs and COD/IST timestamp columns in transactions ledger
+$ git log --oneline -n 15 origin/main-test
+cc0ec42 fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+8575d17 feat(coverage): redesign Delivery coverage page with interactive map, Valhalla polygon, and Test Address
+2664756 fix(mobile-ui): readable Admin PWA on phones
+9b799f2 merge: feature/pwa into main-test
+2185b08 fix(kitchens): guard optional name/address fields in search filter
+4303027 fix(mobile): fix 360px hamburger squish and enlarge sidebar targets to 44px
+f411de8 fix(pwa): fix offline navigation fallback, resume reconnect, offline mutation guard, 44px targets
+0f27883 fix(responsive): tablet drawer toggle, topbar popover/city select, grid stacking, table scroll
+3ca787f feat(pwa): add manifest, icons, Workbox SW, merged FCM registration, and update/offline UI
+9aacb8d feat(admin-users): connect Granular Permission Matrix Editor to backend
+25fae09 fix(auth): update support email to support@macra.in
+4b908ea fix(deploy): add vercel.json with Expo build, SPA rewrite, security headers
+ab6d0b0 feat(release): add animated live KPI counters, support links, realtime hydration, and honest recovery screen
+105b98e feat: show actor names in audit logs and COD/IST timestamp columns in transactions ledger
+8888287 Merge branch 'feature/orders' into main-test
+$ git log --oneline -n 15 origin/main
+cc0ec42 fix(admin-ui): keep in-form Cancel/Save row pinned in modals on touch screens
+8575d17 feat(coverage): redesign Delivery coverage page with interactive map, Valhalla polygon, and Test Address
+2664756 fix(mobile-ui): readable Admin PWA on phones
+9b799f2 merge: feature/pwa into main-test
+2185b08 fix(kitchens): guard optional name/address fields in search filter
+4303027 fix(mobile): fix 360px hamburger squish and enlarge sidebar targets to 44px
+f411de8 fix(pwa): fix offline navigation fallback, resume reconnect, offline mutation guard, 44px targets
+0f27883 fix(responsive): tablet drawer toggle, topbar popover/city select, grid stacking, table scroll
+3ca787f feat(pwa): add manifest, icons, Workbox SW, merged FCM registration, and update/offline UI
+9aacb8d feat(admin-users): connect Granular Permission Matrix Editor to backend
+25fae09 fix(auth): update support email to support@macra.in
+4b908ea fix(deploy): add vercel.json with Expo build, SPA rewrite, security headers
+ab6d0b0 feat(release): add animated live KPI counters, support links, realtime hydration, and honest recovery screen
+105b98e feat: show actor names in audit logs and COD/IST timestamp columns in transactions ledger
+8888287 Merge branch 'feature/orders' into main-test
+
