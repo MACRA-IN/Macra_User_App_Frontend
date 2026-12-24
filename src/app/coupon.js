@@ -409,7 +409,6 @@ const styles = StyleSheet.create({
   },
   feedbackText: {
     flex: 1,
-    lineHeight: 18,
   },
   feedbackSuccess: {
     backgroundColor: colors.sageGreenLight,
@@ -479,7 +478,6 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   couponDesc: {
-    lineHeight: 18,
     marginBottom: spacing.sm,
   },
   cardFooter: {

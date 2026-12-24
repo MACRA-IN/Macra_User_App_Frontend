@@ -175,7 +175,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subtitle: {
-    lineHeight: 21,
     marginBottom: 18,
   },
   errorBox: {

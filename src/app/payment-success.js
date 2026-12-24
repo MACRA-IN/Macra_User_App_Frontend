@@ -25,6 +25,7 @@ import { colors, typography, shadows } from '../theme';
 import { animeEasings, easings } from '../theme/motion';
 import { AppText, AppIcon, LoadingIndicator } from '../components';
 import orderRepository from '../repositories/orderRepository';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 export default function PaymentSuccessScreen() {
   const router = useRouter();
@@ -342,16 +343,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mainHeading: {
-    fontSize: 32,
-    lineHeight: 34,
-    letterSpacing: -0.6,
-    fontFamily: typography.headingFontFamily,
+    ...fontStyle('display', 400),
     textAlign: 'center',
     marginBottom: 6,
   },
   subHeading: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...fontMetrics('callout'),
     color: '#64748B',
     marginBottom: 24,
     paddingHorizontal: 12,

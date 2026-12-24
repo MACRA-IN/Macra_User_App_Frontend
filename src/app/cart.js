@@ -12,6 +12,7 @@ import { colors, spacing, radius, shadows } from '../theme';
 import {
   ScreenContainer,
   AppText,
+  PriceText,
   AppIcon,
   PrimaryButton,
   EmptyState,
@@ -28,6 +29,7 @@ import networkService from '../services/network/networkService';
 import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
 import { isKitchenClosed, kitchenClosedMessage } from '../utils/kitchenStatus';
 import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
+import { fontMetrics } from '../theme/typography';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -436,7 +438,7 @@ export default function CartReviewScreen() {
         <View style={styles.cardHeaderRow}>
           <View style={styles.badgeRow}>
             <AppIcon name="map-pin" size={13} color={colors.accent} />
-            <AppText variant="caption" weight="heavy" color={colors.textPrimary} style={styles.badgeText}>
+            <AppText fixedScale variant="caption" weight="heavy" color={colors.textPrimary} style={styles.badgeText}>
               DELIVERING TO
             </AppText>
           </View>
@@ -593,9 +595,7 @@ export default function CartReviewScreen() {
                     </Pressable>
                   </View>
 
-                  <AppText variant="body" weight="heavy" color={colors.forestGreenDark} style={styles.itemTotalPrice}>
-                    ₹{itemTotal}
-                  </AppText>
+                  <PriceText amount={itemTotal} weight="heavy" color={colors.forestGreenDark} style={styles.itemTotalPrice} />
                 </View>
               </View>
             </View>
@@ -812,9 +812,7 @@ export default function CartReviewScreen() {
           <AppText variant="body" weight="heavy" color={colors.forestGreenDark}>
             Total Payable
           </AppText>
-          <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
-            ₹{grandTotal}
-          </AppText>
+          <PriceText amount={grandTotal} variant="title2" weight="heavy" color={colors.forestGreen} />
         </View>
 
         <View style={styles.disclaimerRow}>
@@ -901,7 +899,6 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   addressLine: {
-    lineHeight: 18,
     marginTop: 2,
   },
   receiverLine: {
@@ -1062,7 +1059,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   appliedHeadline: {
-    lineHeight: 20,
   },
   couponIconCircle: {
     width: 40,
@@ -1165,7 +1161,6 @@ const styles = StyleSheet.create({
   },
   demoDisclaimer: {
     flex: 1,
-    lineHeight: 16,
   },
   footerBar: {
     flexDirection: 'row',
@@ -1178,13 +1173,11 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   footerLabel: {
-    fontSize: 10,
-    letterSpacing: 0.6,
+    ...fontMetrics('micro'),
     marginBottom: 2,
   },
   footerAmount: {
-    fontSize: 22,
-    lineHeight: 28,
+    ...fontMetrics('title1'),
   },
   checkoutBtn: {
     flex: 1,

@@ -16,6 +16,7 @@ import {
 } from '../components';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
+import { fontStyle } from '../theme/typography';
 
 export default function CheckoutAddressScreen() {
   const router = useRouter();
@@ -249,7 +250,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.forestGreen,
   },
   addressLine: {
-    lineHeight: 18,
     marginBottom: 2,
   },
   addNewBtn: {
@@ -273,8 +273,7 @@ const styles = StyleSheet.create({
   },
   plusIcon: {
     marginRight: spacing.xs,
-    fontSize: 22,
-    fontWeight: '700',
+    ...fontStyle('title1', 700),
   },
   instructionsCard: {
     backgroundColor: '#FFFFFF',

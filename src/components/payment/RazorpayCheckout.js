@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { colors } from '../../theme';
 import { CHECKOUT_SRC, checkoutOptions } from './checkoutOptions';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 // The app runs on the New Architecture, where a native module is found through TurboModuleRegistry;
 // NativeModules is checked too for older builds. Expo Go has neither, and uses the WebView below.
@@ -233,19 +234,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   backChevron: {
-    fontSize: 28,
-    lineHeight: 28,
+    ...fontMetrics('display'),
     color: '#111827',
     marginTop: -2,
   },
   backLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...fontStyle('body', 600),
     color: '#111827',
   },
   headerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...fontStyle('body', 700),
     color: '#111827',
   },
   headerSpacer: {

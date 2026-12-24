@@ -34,6 +34,7 @@ import promotionsService from '../services/api/promotionsService';
 import RazorpayCheckout from '../components/payment/RazorpayCheckout';
 import { isKitchenClosed, isKitchenClosedError, kitchenClosedErrorMessage, kitchenClosedMessage } from '../utils/kitchenStatus';
 import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
+import { fontStyle } from '../theme/typography';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -93,7 +94,7 @@ function GPayBadge() {
 function PhonePeBadge() {
   return (
     <View style={[styles.badgeBox, { backgroundColor: '#5F259F', borderColor: '#5F259F' }]}>
-      <AppText style={styles.badgeWhiteText}>Pe</AppText>
+      <AppText fixedScale style={styles.badgeWhiteText}>Pe</AppText>
     </View>
   );
 }
@@ -101,8 +102,8 @@ function PhonePeBadge() {
 function PaytmBadge() {
   return (
     <View style={[styles.badgeBox, { backgroundColor: '#FFFFFF', borderColor: '#BAE6FD' }]}>
-      <AppText style={[styles.badgeSmallText, { color: '#002E6E' }]}>
-        Pay<AppText style={[styles.badgeSmallText, { color: '#00BAF2' }]}>tm</AppText>
+      <AppText fixedScale style={[styles.badgeSmallText, { color: '#002E6E' }]}>
+        Pay<AppText fixedScale style={[styles.badgeSmallText, { color: '#00BAF2' }]}>tm</AppText>
       </AppText>
     </View>
   );
@@ -122,7 +123,7 @@ function BhimBadge() {
 function UpiIdBadge() {
   return (
     <View style={[styles.badgeBox, { backgroundColor: '#FFF1F6', borderColor: '#FFCAE4' }]}>
-      <AppText style={[styles.badgeSmallText, { color: colors.primary }]}>UPI</AppText>
+      <AppText fixedScale style={[styles.badgeSmallText, { color: colors.primary }]}>UPI</AppText>
     </View>
   );
 }
@@ -651,13 +652,10 @@ const styles = StyleSheet.create({
   },
   badgeWhiteText: {
     color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
+    ...fontStyle('caption', 800),
   },
   badgeSmallText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: -0.2,
+    ...fontStyle('micro', 800),
   },
   optionTextCol: {
     flex: 1,
