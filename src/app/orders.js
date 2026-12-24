@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Alert, Modal, TextInput, Platform, Image } from 'react-native';
-import { TERMINAL_ORDER_STATUSES, orderStatusLabel, paymentLabel } from '../utils/orderPayment';
+import { TERMINAL_ORDER_STATUSES, isLiveOrder, orderStatusLabel, paymentLabel } from '../utils/orderPayment';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -254,9 +254,7 @@ export default function OrdersScreen() {
   };
 
   // Identify active order if currently in progress
-  const activeOrder = orders.find(
-    (o) => !TERMINAL_ORDER_STATUSES.includes(o.status) && o.status !== 'REJECTED_KITCHEN_BUSY'
-  );
+  const activeOrder = orders.find((o) => isLiveOrder(o));
 
   // Past orders list (filtered by tab + live search query)
   const pastOrders = orders.filter((o) => {

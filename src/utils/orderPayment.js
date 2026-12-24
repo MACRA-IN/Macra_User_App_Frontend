@@ -5,6 +5,26 @@
 
 export const TERMINAL_ORDER_STATUSES = ['DELIVERED', 'CANCELLED', 'REFUNDED', 'DELIVERY_FAILED', 'PAYMENT_FAILED'];
 
+/** Statuses of an order that is really on its way (paid online, or a COD order the kitchen has). */
+export const LIVE_ORDER_STATUSES = ['CONFIRMED', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'];
+
+/**
+ * The server auto-cancels an order not delivered within 2 hours. Anything older than this is never
+ * shown as "in progress", even if the server has not caught up yet.
+ */
+export const LIVE_ORDER_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Is this order in progress for the customer? Unpaid or failed payment attempts (PENDING_PAYMENT,
+ * PAYMENT_FAILED) are never live: the order only exists once payment is confirmed.
+ */
+export function isLiveOrder(order, now = Date.now()) {
+  if (!order || !LIVE_ORDER_STATUSES.includes(order.status)) return false;
+  const created = Date.parse(order.createdAt || order.placedAt || '');
+  if (Number.isFinite(created) && now - created > LIVE_ORDER_MAX_AGE_MS) return false;
+  return true;
+}
+
 export const isCodOrder = (order) => String(order?.paymentMethod || '').toUpperCase() === 'COD';
 
 export function paymentLabel(order) {

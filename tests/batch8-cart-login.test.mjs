@@ -50,3 +50,18 @@ test('B8: the login sheet moves above the keyboard without KeyboardAvoidingView'
   assert.match(sheet, /useKeyboardOverlap\(overlayRef\)/);
   assert.match(sheet, /paddingBottom: keyboardOverlap/);
 });
+
+test('B8: only paid, recent orders count as in progress (never unpaid or failed attempts)', async () => {
+  const { isLiveOrder } = await import('../src/utils/orderPayment.js');
+  const now = Date.parse('2026-12-24T08:12:00Z');
+  const recent = '2026-12-24T08:09:16Z';
+  assert.equal(isLiveOrder({ status: 'PENDING_PAYMENT', createdAt: recent }, now), false);
+  assert.equal(isLiveOrder({ status: 'PAYMENT_FAILED', createdAt: recent }, now), false);
+  assert.equal(isLiveOrder({ status: 'CONFIRMED', createdAt: recent }, now), true);
+  assert.equal(isLiveOrder({ status: 'OUT_FOR_DELIVERY', createdAt: recent }, now), true);
+  assert.equal(isLiveOrder({ status: 'CONFIRMED', createdAt: '2026-12-22T10:00:00Z' }, now), false);
+  assert.equal(isLiveOrder({ status: 'DELIVERED', createdAt: recent }, now), false);
+  for (const rel of ['src/app/profile.js', 'src/app/home.js', 'src/app/orders.js']) {
+    assert.match(read(rel), /isLiveOrder\(o\)/, rel);
+  }
+});

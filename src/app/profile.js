@@ -18,6 +18,7 @@ import { kitchenRepository } from '../repositories/kitchenRepository';
 import profileRepository from '../repositories/profileRepository';
 import orderRepository from '../repositories/orderRepository';
 import { fontStyle } from '../theme/typography';
+import { isLiveOrder } from '../utils/orderPayment';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -79,9 +80,7 @@ export default function ProfileScreen() {
       .getOrderHistory()
       .then((res) => {
         if (res?.success && res.orders) {
-          const found = res.orders.find(
-            (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
-          );
+          const found = res.orders.find((o) => isLiveOrder(o));
           setActiveOrder(found || null);
         }
       })

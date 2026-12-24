@@ -43,6 +43,7 @@ import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
 import { formatEtaRange, homeEtaDisplay, smoothRange } from '../utils/eta';
+import { isLiveOrder } from '../utils/orderPayment';
 import { fontMetrics } from '../theme/typography';
 
 export default function HomeScreen() {
@@ -158,9 +159,7 @@ export default function HomeScreen() {
     try {
       const ordersRes = await orderRepository.getOrderHistory();
       if (ordersRes?.success && ordersRes.orders?.length > 0) {
-        const live = ordersRes.orders.find(
-          (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'REJECTED_KITCHEN_BUSY'
-        );
+        const live = ordersRes.orders.find((o) => isLiveOrder(o));
         setActiveOrder(live || null);
       } else {
         setActiveOrder(null);
@@ -208,9 +207,7 @@ export default function HomeScreen() {
         }
       }
       if (ordersRes?.success && ordersRes.orders?.length > 0) {
-        const live = ordersRes.orders.find(
-          (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'REJECTED_KITCHEN_BUSY'
-        );
+        const live = ordersRes.orders.find((o) => isLiveOrder(o));
         setActiveOrder(live || null);
       } else {
         setActiveOrder(null);
