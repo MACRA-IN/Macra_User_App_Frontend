@@ -217,8 +217,8 @@ export default function OrderDetailsScreen() {
       const result = await downloadAndOpenOrderInvoice(order.id, code);
       if (result?.invoiceType === 'DRAFT_PREVIEW') {
         Alert.alert(
-          'Invoice Draft Downloaded',
-          'Downloaded draft preview. Final tax invoice details (GSTIN/FSSAI) are pending admin configuration.'
+          'Provisional bill downloaded',
+          'This is a provisional copy of your bill. The final bill will be available here soon.'
         );
       } else if (Platform.OS === 'web') {
         Alert.alert('Invoice Downloaded', `Saved ${result.filename}`);
