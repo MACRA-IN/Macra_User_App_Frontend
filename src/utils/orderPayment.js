@@ -17,9 +17,40 @@ export function paymentLabel(order) {
     const due = order.cashToCollect ?? order.totalAmount;
     return due != null ? `Cash on Delivery • ₹${due} due at delivery` : 'Cash on Delivery';
   }
-  if (status === 'CAPTURED') return 'Paid online';
+  const via = order.paymentInstrument ? `Paid via ${order.paymentInstrument}` : 'Paid online';
+  if (status === 'CAPTURED') return via;
   if (status === 'REFUNDED') return 'Refunded';
+  if (status === 'PARTIALLY_REFUNDED') return 'Partly refunded';
+  if (REFUND_IN_PROGRESS.includes(status)) return 'Refund in progress';
   return status ? `Online payment • ${String(status).toLowerCase().replace(/_/g, ' ')}` : '';
+}
+
+const REFUND_IN_PROGRESS = ['REFUND_PENDING', 'REFUND_REQUIRED'];
+const rupees = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  return `₹${Number.isInteger(n) ? n : n.toFixed(2)}`;
+};
+
+/**
+ * The line under "Order Cancelled", from how the order was actually paid:
+ *  - Cash on Delivery: nothing to pay.
+ *  - Online, refunded / refund under way: where the money goes back ("your UPI", "your Net banking · HDFC Bank").
+ *  - Online, payment captured but no refund recorded yet: the refund is being started.
+ *  - Online, never paid: not charged.
+ */
+export function cancellationMessage(order) {
+  if (!order) return '';
+  if (isCodOrder(order)) return 'This was a Cash on Delivery order, so you have nothing to pay.';
+  const status = order.paymentStatus;
+  const amount = rupees(order.totalAmount ?? order.total);
+  const to = order.paymentInstrument ? `your ${order.paymentInstrument}` : 'your original payment method';
+  if (status === 'REFUNDED') return `${amount} has been refunded to ${to}.`;
+  if (status === 'PARTIALLY_REFUNDED') return `Part of your payment has been refunded to ${to}.`;
+  if (REFUND_IN_PROGRESS.includes(status) || status === 'CAPTURED') {
+    return `Refund of ${amount} to ${to} has been initiated. It usually arrives in 5-7 working days.`;
+  }
+  return 'You were not charged for this order.';
 }
 
 const STATUS_LABELS = {

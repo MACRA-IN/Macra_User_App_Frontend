@@ -244,37 +244,12 @@ export default function CartReviewScreen() {
         return;
       }
 
-      // Revalidate serviceability for the selected delivery address.
-      const serviceRes = await kitchenRepository.evaluateKitchenServiceability({
-        latitude: selectedAddress?.latitude ?? deliveryLocation?.latitude,
-        longitude: selectedAddress?.longitude ?? deliveryLocation?.longitude,
-        area: selectedAddress?.area ?? deliveryLocation?.area,
-      }, { cartProductIds: cartProductKey ? cartProductKey.split(',') : [] });
-
-      if (!serviceRes.isServiceable) {
-        setValidationError(
-          serviceRes.reason === 'KITCHEN_CLOSED' || serviceRes.status === 'KITCHEN_CLOSED'
-            ? kitchenClosedMessage(serviceRes.opensAt)
-            : serviceRes.message || 'Kitchen hub is currently unavailable for this address.'
-        );
-        return;
-      }
-
-      if (cartKitchenId && serviceRes.kitchen?.id !== cartKitchenId) {
-        setValidationError(
-          'Your basket originated from a different Macra kitchen hub. Please update your basket or delivery address.'
-        );
-        return;
-      }
-
-      if (serviceRes.kitchen) {
-        useCustomerStore.getState().setAssignedKitchen(serviceRes.kitchen);
-      }
-
+      // No separate serviceability round trip before paying: creating the order re-checks the address,
+      // kitchen and hours on the server, and its errors are shown here (faster gateway opening).
       // Straight to the Razorpay gateway (Step 2 of 2). The order is confirmed only after payment verification.
-      await checkout.start({ kitchenId: serviceRes.kitchen?.id || cartKitchenId, addressId });
+      await checkout.start({ kitchenId: cartKitchenId || assignedKitchen?.id, addressId });
     } catch (_) {
-      setValidationError('Unable to revalidate kitchen dispatch. Please try again.');
+      setValidationError('Could not open the payment page. Please try again.');
     } finally {
       setRevalidating(false);
     }

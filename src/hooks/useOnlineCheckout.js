@@ -16,7 +16,6 @@ import { useRouter } from 'expo-router';
 import useCartStore from '../store/useCartStore';
 import orderRepository from '../repositories/orderRepository';
 import paymentService from '../services/api/paymentService';
-import promotionsService from '../services/api/promotionsService';
 import { isKitchenClosedError, kitchenClosedErrorMessage } from '../utils/kitchenStatus';
 
 export function buildOnlineOrderPayload({ items, appliedCoupon, kitchenId, addressId, idempotencyKey }) {
@@ -47,6 +46,12 @@ export function checkoutErrorMessage(err) {
       return 'Online payment is not available right now. Please try again in a few minutes.';
     case 'IDEMPOTENCY_CONFLICT':
       return 'Your basket changed while the order was being placed. Please review it and try again.';
+    case 'ADDRESS_OUTSIDE_SERVICE_ZONE':
+      return err?.message || 'We do not deliver to this address yet. Please choose another address.';
+    case 'KITCHEN_NOT_SERVICEABLE':
+      return 'Your basket is from a different Macra kitchen than the one serving this address. Please update your basket or delivery address.';
+    case 'ADDRESS_LOCATION_REQUIRED':
+      return 'Please confirm this address on the map before paying.';
     default:
       return err?.message || 'We could not start the payment. Please try again.';
   }
@@ -97,10 +102,8 @@ export default function useOnlineCheckout() {
     }
     setStarting(true);
     try {
-      const config = await promotionsService.getPricingConfig().catch(() => null);
-      if (config && config.paymentMethods && config.paymentMethods.online === false) {
-        throw { code: 'ONLINE_PAYMENT_UNAVAILABLE' };
-      }
+      // One request: the server checks the address, kitchen hours and online-payment availability itself,
+      // and returns the Razorpay order in the same response.
       const payload = buildOnlineOrderPayload({
         items,
         appliedCoupon,

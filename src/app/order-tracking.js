@@ -49,6 +49,7 @@ import orderService from '../services/api/orderService';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
 import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
+import { cancellationMessage, paymentLabel } from '../utils/orderPayment';
 import { fontMetrics, fontStyle } from '../theme/typography';
 
 const TERMINAL_STATUSES = [
@@ -267,15 +268,15 @@ export default function OrderTrackingScreen() {
   const displayOrderId = order?.displayCode || order?.id || '';
   const totalAmount = order?.totalAmount != null ? Math.round(Number(order.totalAmount)) : 0;
   const cashToCollect = tracking?.cashToCollect ?? order?.cashToCollect ?? null;
+  const paymentInstrument = tracking?.paymentInstrument || order?.paymentInstrument || null;
   const paymentSummary = isCod
     ? paymentStatus === 'COLLECTED'
       ? 'Cash paid'
       : paymentStatus === 'CANCELLED'
       ? 'Cash on Delivery · Not charged'
       : `COD · Pay ₹${cashToCollect ?? totalAmount}`
-    : paymentStatus === 'CAPTURED'
-    ? 'Paid online'
-    : `Payment ${String(paymentStatus || 'pending').toLowerCase().replace(/_/g, ' ')}`;
+    : paymentLabel({ ...order, paymentStatus, paymentInstrument });
+  const cancelledText = cancellationMessage({ ...order, paymentStatus, paymentInstrument });
 
   const etaMinutes =
     isDelivered || isCancelled || isDeliveryFailed
@@ -540,11 +541,26 @@ export default function OrderTrackingScreen() {
           >
             {/* Compact Status Header */}
             <View style={styles.statusHeroRow}>
-              <View style={[styles.statusIconCircle, (isPendingPayment || isPaymentFailed) && { backgroundColor: isPaymentFailed ? '#FEF2F2' : '#FEF3C7' }]}>
+              <View
+                style={[
+                  styles.statusIconCircle,
+                  (isPendingPayment || isPaymentFailed || isCancelled || isDeliveryFailed) && {
+                    backgroundColor: isPendingPayment ? '#FEF3C7' : '#FEF2F2',
+                  },
+                ]}
+              >
                 <AppIcon
-                  name={isPendingPayment ? 'clock' : isPaymentFailed ? 'alert-circle' : currentStage.icon}
+                  name={
+                    isCancelled || isDeliveryFailed
+                      ? 'x-circle'
+                      : isPendingPayment
+                      ? 'clock'
+                      : isPaymentFailed
+                      ? 'alert-circle'
+                      : currentStage.icon
+                  }
                   size={22}
-                  color={isPaymentFailed ? '#DC2626' : isPendingPayment ? '#B45309' : colors.primary}
+                  color={isPaymentFailed || isCancelled || isDeliveryFailed ? '#DC2626' : isPendingPayment ? '#B45309' : colors.primary}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -559,9 +575,9 @@ export default function OrderTrackingScreen() {
                     ? 'Awaiting Payment Confirmation'
                     : currentStage.fullTitle}
                 </AppText>
-                <AppText variant="caption" color="#475569" numberOfLines={2}>
+                <AppText variant="caption" color="#475569" numberOfLines={3}>
                   {isCancelled
-                    ? 'No charges applied for cancelled COD'
+                    ? cancelledText
                     : isPaymentFailed
                     ? 'Your order was not sent to the kitchen. Retry payment to confirm it.'
                     : isPendingPayment
