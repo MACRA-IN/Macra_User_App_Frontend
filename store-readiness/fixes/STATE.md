@@ -16,7 +16,7 @@ Read this file and DECISIONS.md first after a context reset. The raw Phase A1 gi
 - [x] C deletions (DELETED.md)
 - [x] D1 verification (FINAL-REVIEW.md)
 - [x] D2 FINAL-REVIEW.md
-- [ ] D3 push feature branches, merge the app into main-test, tags — next step, after these doc commits
+- [x] D3 pushed feat/macra-dec24-fixes in all 3 repos. App main-test fast-forwarded f9328cd..54f7d48 (D1 green, no auto-deploy). Backend not merged: 2 rider test files failed before this run, so D1 is not all green. Admin not merged: Vercel auto-deploys main-test. Tag macra-dec24-ready: B 28801fc, A 54f7d48, AD 7cb8822.
 - [x] D4 DEPLOY.md (Macra_Backend root)
 - [x] D5 DEVICE-TEST.md (app root)
 
