@@ -464,19 +464,21 @@ export default function OrderDetailsScreen() {
 
         {order.items?.map((item, idx) => (
           <View key={item.id || idx} style={[styles.itemRow, idx > 0 && { marginTop: spacing.sm }]}>
-            <View
-              style={[
-                styles.dietaryBox,
-                { borderColor: item.isVeg === false ? colors.nonVeg : colors.veg },
-              ]}
-            >
+            {typeof item.isVeg === 'boolean' && (
               <View
                 style={[
-                  styles.dietaryDot,
-                  { backgroundColor: item.isVeg === false ? colors.nonVeg : colors.veg },
+                  styles.dietaryBox,
+                  { borderColor: item.isVeg ? colors.veg : colors.nonVeg },
                 ]}
-              />
-            </View>
+              >
+                <View
+                  style={[
+                    styles.dietaryDot,
+                    { backgroundColor: item.isVeg ? colors.veg : colors.nonVeg },
+                  ]}
+                />
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <AppText variant="body" weight="semibold" color={colors.textPrimary}>
                 {item.quantity || 1} × {item.name}

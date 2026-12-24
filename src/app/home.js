@@ -351,7 +351,7 @@ export default function HomeScreen() {
     <ScreenContainer
       scrollable
       safeArea
-      edges={['bottom', 'left', 'right']}
+      edges={['top', 'bottom', 'left', 'right']}
       showDesktopHeader={true}
       showDesktopFooter={false}
       showBottomNav={false}
@@ -440,8 +440,8 @@ export default function HomeScreen() {
     >
       <CampaignPopup />
 
-      {/* High-contrast adaptive status bar */}
-      <ExpoStatusBar style={isDarkSlide ? 'light' : 'dark'} translucent backgroundColor="transparent" />
+      {/* Opaque high-contrast status bar to prevent scrolled content overlapping system icons */}
+      <ExpoStatusBar style="dark" translucent={false} backgroundColor={colors.background} />
 
       {/* Top Canopy (Seamlessly synchronized with active Lottie campaign banner) */}
       <View
@@ -1354,10 +1354,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   categoryItem: {
-    width: 76,
+    width: 86,
     alignItems: 'center',
     backgroundColor: 'transparent',
     paddingVertical: 2,
+    paddingHorizontal: 2,
   },
   catImageContainer: {
     width: 60,
@@ -1383,7 +1384,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   catTitle: {
-    height: 30,
+    minHeight: 36,
+    width: '100%',
     textAlign: 'center',
   },
   catCountText: {

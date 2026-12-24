@@ -333,7 +333,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
             </ScrollView>
           )}
 
-          {/* Step 2: OTP Verification */}
+          {/* Step 2: OTP Verification (4-box visual input synced to single autofill TextInput) */}
           {step === 'otp' && (
             <ScrollView
               style={styles.sheetBody}
@@ -341,19 +341,46 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <View style={styles.otpInputBox}>
+              <View style={styles.otpBoxesRow}>
+                {[0, 1, 2, 3].map((idx) => {
+                  const char = otp[idx] || '';
+                  const isActive = otp.length === idx || (idx === 3 && otp.length === 4);
+                  return (
+                    <View
+                      key={idx}
+                      style={[
+                        styles.otpDigitBox,
+                        isActive && { borderColor: colors.primary, borderWidth: 2 },
+                        char && !isActive && { borderColor: colors.primaryLight },
+                      ]}
+                    >
+                      <AppText variant="title2" weight="bold" color={colors.textPrimary}>
+                        {char}
+                      </AppText>
+                    </View>
+                  );
+                })}
                 <TextInput
-                  style={styles.otpTextInput}
-                  placeholder="• • • •"
-                  placeholderTextColor={colors.textPlaceholder}
+                  style={styles.otpHiddenInput}
                   keyboardType="number-pad"
                   maxLength={4}
                   value={otp}
                   onChangeText={(val) => {
-                    setOtp(val);
+                    const digits = String(val || '').replace(/\D/g, '').slice(0, 4);
+                    setOtp(digits);
                     if (error) setError('');
                   }}
+                  textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
+                  autoComplete={
+                    Platform.OS === 'android'
+                      ? 'sms-otp'
+                      : Platform.OS === 'web'
+                      ? 'one-time-code'
+                      : undefined
+                  }
+                  importantForAutofill="yes"
                   autoFocus
+                  accessibilityLabel="Enter 4-digit verification code"
                 />
               </View>
 
@@ -634,6 +661,27 @@ const styles = StyleSheet.create({
   termsText: {
     marginTop: spacing.sm + 4,
     ...fontMetrics('caption'),
+  },
+  otpBoxesRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: spacing.sm,
+    position: 'relative',
+  },
+  otpDigitBox: {
+    flex: 1,
+    height: 56,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.borderLight,
+    backgroundColor: '#FFF6FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpHiddenInput: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.01,
   },
   otpInputBox: {
     borderWidth: 1.5,
