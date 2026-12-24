@@ -182,7 +182,7 @@
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFBFC",
-        "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
@@ -190,7 +190,7 @@
     "web": {
       "output": "single",
       "bundler": "metro",
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-router",

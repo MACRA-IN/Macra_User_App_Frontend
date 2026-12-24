@@ -727,7 +727,7 @@ async function runTests() {
 
   // 9. Phase 3: Authentication & Onboarding Assets & Flow Validation
   test('Phase 3 Auth UI: Assets and Authentication flow prerequisites are present', () => {
-    assert.ok(fs.existsSync('./assets/logo.png'), 'Brand logo asset must exist');
+    assert.ok(fs.existsSync('./assets/icon.png'), 'Brand logo asset must exist');
     assert.ok(fs.existsSync('./assets/food-hero.jpg'), 'Food hero image asset must exist');
 
     const authScreens = [

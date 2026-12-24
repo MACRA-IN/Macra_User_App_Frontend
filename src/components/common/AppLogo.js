@@ -9,7 +9,7 @@ import { View, StyleSheet, Pressable, Image } from 'react-native';
 import colors from '../../theme/colors';
 import AppText from './AppText';
 
-const APP_LOGO_ICON = require('../../../assets/macra-app-icon.png');
+const APP_LOGO_ICON = require('../../../assets/icon.png');
 
 export default function AppLogo({
   size = 'medium', // 'small' | 'medium' | 'large' | 'hero'
