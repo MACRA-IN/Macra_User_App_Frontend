@@ -3,8 +3,8 @@
  * Allows reviewing and switching delivery addresses before checkout payment.
  */
 
-import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -15,25 +15,54 @@ import {
   PrimaryButton,
 } from '../components';
 import useCustomerStore from '../store/useCustomerStore';
-import useCartStore from '../store/useCartStore';
+import useLocationStore from '../store/useLocationStore';
+import { syncAccountData } from '../services/session/accountSync';
+import { initialSavedAddress, isSavedAddressId } from '../utils/addressMatch';
 import { fontStyle } from '../theme/typography';
 
 export default function CheckoutAddressScreen() {
   const router = useRouter();
-  const {
-    savedAddresses,
-    selectedAddress,
-    setSelectedAddress,
-    assignedKitchen,
-  } = useCustomerStore();
-  const { checkKitchenMismatch } = useCartStore();
+  const { savedAddresses, selectedAddress, setSelectedAddress } = useCustomerStore();
+  const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
 
-  const [chosenAddress, setChosenAddress] = useState(
-    selectedAddress || (savedAddresses.length > 0 ? savedAddresses[0] : null)
-  );
+  const [chosenAddress, setChosenAddress] = useState(() => initialSavedAddress(selectedAddress, savedAddresses));
+  const userPicked = useRef(false);
   const [instructions, setInstructions] = useState(
     selectedAddress?.deliveryInstructions || 'Leave at door'
   );
+  // Always reload the account's saved addresses from the server (a customer who just signed in from
+  // the cart has none on the device yet).
+  const [loadState, setLoadState] = useState(savedAddresses.length ? 'ready' : 'loading');
+
+  useEffect(() => {
+    let alive = true;
+    syncAccountData({ applyDefaultAddress: false }).then(({ addresses, error }) => {
+      if (!alive) return;
+      if (!userPicked.current) setChosenAddress(initialSavedAddress(useCustomerStore.getState().selectedAddress, addresses));
+      setLoadState(error && !addresses.length ? 'error' : 'ready');
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // The spot a guest chose before signing in (not saved on the account yet).
+  const currentSpot = !isSavedAddressId(selectedAddress?.addressId || selectedAddress?.id)
+    ? selectedAddress || deliveryLocation
+    : null;
+  const currentSpotText = currentSpot?.formattedAddress || currentSpot?.addressLine || currentSpot?.area || '';
+
+  const saveCurrentSpot = () => {
+    router.push({
+      pathname: '/address-edit',
+      params: {
+        returnTo: '/cart',
+        ...(currentSpot?.latitude != null ? { lat: String(currentSpot.latitude), lng: String(currentSpot.longitude) } : {}),
+        ...(currentSpot?.area ? { area: currentSpot.area } : {}),
+        ...(currentSpot?.pincode ? { pincode: String(currentSpot.pincode) } : {}),
+      },
+    });
+  };
 
   const handleConfirmAddress = () => {
     if (chosenAddress) {
@@ -41,6 +70,9 @@ export default function CheckoutAddressScreen() {
         ...chosenAddress,
         deliveryInstructions: instructions,
       });
+      if (chosenAddress.latitude != null && chosenAddress.longitude != null) {
+        useLocationStore.getState().setDeliveryFromSaved(chosenAddress);
+      }
     }
     router.back();
   };
@@ -82,13 +114,35 @@ export default function CheckoutAddressScreen() {
           SAVED ADDRESSES
         </AppText>
 
+        {loadState === 'loading' && savedAddresses.length === 0 && (
+          <View style={styles.statusRow}>
+            <ActivityIndicator size="small" color={colors.accent} />
+            <AppText variant="caption" color={colors.textSecondary} style={{ marginLeft: 8 }}>
+              Loading your saved addresses...
+            </AppText>
+          </View>
+        )}
+        {loadState === 'error' && savedAddresses.length === 0 && (
+          <AppText variant="caption" color={colors.error} style={styles.statusText}>
+            Could not load your saved addresses. Check your connection and open this page again.
+          </AppText>
+        )}
+        {loadState === 'ready' && savedAddresses.length === 0 && (
+          <AppText variant="caption" color={colors.textSecondary} style={styles.statusText}>
+            No saved addresses on this account yet. Save the delivery location below to continue.
+          </AppText>
+        )}
+
         {savedAddresses.map((addr) => {
           const isSelected = chosenAddress?.id === addr.id;
 
           return (
             <Pressable
               key={addr.id}
-              onPress={() => setChosenAddress(addr)}
+              onPress={() => {
+                userPicked.current = true;
+                setChosenAddress(addr);
+              }}
               style={[
                 styles.addressCard,
                 isSelected && styles.addressCardSelected,
@@ -136,6 +190,24 @@ export default function CheckoutAddressScreen() {
             </Pressable>
           );
         })}
+
+        {/* The guest's chosen spot: save it to the account so it can be used for the order. */}
+        {currentSpot && currentSpotText ? (
+          <Pressable onPress={saveCurrentSpot} style={styles.currentSpotCard} accessibilityRole="button">
+            <View style={styles.labelBadgeRow}>
+              <AppIcon name="map-pin" size={14} color={colors.accent} />
+              <AppText variant="caption" weight="bold" color={colors.primary} style={styles.addressLabel}>
+                Current delivery location (not saved)
+              </AppText>
+            </View>
+            <AppText variant="caption" color={colors.textPrimary} style={styles.addressLine} numberOfLines={2}>
+              {currentSpotText}
+            </AppText>
+            <AppText variant="caption" weight="bold" color={colors.accent}>
+              Save this address with flat / house details →
+            </AppText>
+          </Pressable>
+        ) : null}
 
         {/* Add New Address Button */}
         <Pressable
@@ -274,6 +346,23 @@ const styles = StyleSheet.create({
   plusIcon: {
     marginRight: spacing.xs,
     ...fontStyle('title1', 700),
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+  },
+  statusText: {
+    paddingVertical: spacing.sm,
+  },
+  currentSpotCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.accent,
   },
   instructionsCard: {
     backgroundColor: '#FFFFFF',

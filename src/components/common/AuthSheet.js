@@ -12,15 +12,15 @@
  * - Modern Swiggy/Zomato in-place sheet experience
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
   Pressable,
   Modal,
   TextInput,
-  KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
   ScrollView,
   ActivityIndicator,
   Alert,
@@ -35,6 +35,8 @@ import AppIcon from './AppIcon';
 import authRepository from '../../repositories/authRepository';
 import useCustomerStore from '../../store/useCustomerStore';
 import { fontMetrics, fontStyle } from '../../theme/typography';
+import useKeyboardOverlap from '../../hooks/useKeyboardOverlap';
+import { syncAccountData } from '../../services/session/accountSync';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
@@ -51,6 +53,11 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Keep the sheet (and the field being typed in) above the keyboard.
+  const overlayRef = useRef(null);
+  const keyboardOverlap = useKeyboardOverlap(overlayRef);
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetMaxHeight = Math.max(240, (windowHeight - keyboardOverlap) * 0.9);
 
   const handleClose = () => {
     setError('');
@@ -97,6 +104,9 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
         const hasExistingProfile =
           !res.isNewUser &&
           Boolean(rawName && !['member', 'customer', 'macra customer', 'macra member'].includes(rawName));
+
+        // Load the account's saved addresses right away (the full login page does the same).
+        syncAccountData({ applyDefaultAddress: false }).catch(() => {});
 
         if (res.isNewUser || !hasExistingProfile) {
           // Truly new user (or incomplete profile) — collect details.
@@ -171,16 +181,18 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.sheetOverlay}
+      <View
+        ref={overlayRef}
+        collapsable={false}
+        style={[styles.sheetOverlay, { paddingBottom: keyboardOverlap }]}
       >
         <Pressable style={styles.sheetBackdrop} onPress={handleClose} />
 
-        <View style={styles.sheetContainer}>
+        <View style={[styles.sheetContainer, { maxHeight: sheetMaxHeight }]}>
           <View style={styles.sheetHandle} />
 
           {/* Modal Header */}
@@ -505,7 +517,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
             </ScrollView>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -526,7 +538,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? spacing.xl : spacing.lg,
-    maxHeight: '85%',
     ...shadows.elevated,
   },
   sheetHandle: {

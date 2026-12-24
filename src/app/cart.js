@@ -33,8 +33,10 @@ import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
 import { fontMetrics } from '../theme/typography';
 import RazorpayCheckout from '../components/payment/RazorpayCheckout';
 import useOnlineCheckout from '../hooks/useOnlineCheckout';
+import { syncAccountData } from '../services/session/accountSync';
+import { isSavedAddressId, savedAddressNear } from '../utils/addressMatch';
 
-const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
+const isBackendAddressId = isSavedAddressId;
 
 export default function CartReviewScreen() {
   const router = useRouter();
@@ -228,8 +230,29 @@ export default function CartReviewScreen() {
   ]);
 
   const isFarAway = distanceDiffKm != null && distanceDiffKm > 5;
-  const addressId = selectedAddress?.addressId || selectedAddress?.id;
-  const hasSavedAddress = isBackendAddressId(addressId);
+
+  // Signed in from this screen: load the account's saved addresses, and if one is at the spot the
+  // guest chose, deliver there. Otherwise the Delivery Address screen lists them to pick or save.
+  const handleSignedInFromCart = async () => {
+    try {
+      setRevalidating(true);
+      const { addresses } = await syncAccountData({ applyDefaultAddress: false });
+      const current = useCustomerStore.getState().selectedAddress;
+      if (!isSavedAddressId(current?.addressId || current?.id)) {
+        const spot = current?.latitude != null ? current : useLocationStore.getState().deliveryLocation;
+        const match = savedAddressNear(addresses, spot);
+        if (match) {
+          useCustomerStore.getState().setSelectedAddress(match);
+          useLocationStore.getState().setDeliveryFromSaved(match);
+        }
+      }
+    } catch (_) {
+      // The Delivery Address screen reloads the list itself.
+    } finally {
+      setRevalidating(false);
+    }
+    await executePaymentRevalidation();
+  };
 
   const executePaymentRevalidation = async () => {
     try {
@@ -237,8 +260,12 @@ export default function CartReviewScreen() {
       setValidationError(null);
       checkout.clearError();
 
+      // Read the address now (it can change during sign-in), not from the last render.
+      const latest = useCustomerStore.getState().selectedAddress;
+      const addressId = latest?.addressId || latest?.id;
+
       // A saved delivery address is required to place an order.
-      if (!hasSavedAddress) {
+      if (!isBackendAddressId(addressId)) {
         setValidationError('Please choose or add a saved delivery address to continue.');
         router.push('/checkout-address');
         return;
@@ -362,7 +389,7 @@ export default function CartReviewScreen() {
         onClose={() => setShowAuthSheet(false)}
         onSuccess={() => {
           setShowAuthSheet(false);
-          executePaymentRevalidation();
+          handleSignedInFromCart();
         }}
       />
 

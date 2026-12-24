@@ -8,7 +8,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('B3-6: AuthSheet and key form screens handle Android keyboard cleanly', () => {
   const authSheet = read('src/components/common/AuthSheet.js');
-  assert.match(authSheet, /behavior=\{Platform\.OS === 'ios' \? 'padding' : 'height'\}/);
+  // The sheet sits in a Modal, so it pads itself by the measured keyboard overlap (B8) instead of
+  // KeyboardAvoidingView, which could leave the phone field under the keyboard.
+  assert.match(authSheet, /paddingBottom: keyboardOverlap/);
   assert.match(authSheet, /keyboardShouldPersistTaps="handled"/);
 
   for (const rel of [
