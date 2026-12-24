@@ -105,6 +105,7 @@ export default function PinDeliverySpotScreen() {
   const geocodeAbortRef = useRef(null);
   const searchAbortRef = useRef(null);
   const searchSeqRef = useRef(0);
+  const mountedRef = useRef(true);
 
   // 1. Fetch initial device GPS coordinates for blue accuracy circle
   //    Last known position first (instant), then one fresh fix. No permission prompt here:
@@ -133,7 +134,9 @@ export default function PinDeliverySpotScreen() {
 
   // 3. Clear timers on unmount
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
       geocodeAbortRef.current?.abort();
@@ -213,6 +216,9 @@ export default function PinDeliverySpotScreen() {
   // 5. Map settled (the map reports once, when the drag ends): resolve after 250 ms.
   const scheduleResolve = useCallback((newLat, newLng) => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    if (!mountedRef.current) return;
+    // Pending from the moment the point changes, so Confirm never pairs new coordinates with the old address.
+    setIsResolving(true);
     debounceTimerRef.current = setTimeout(() => {
       reverseGeocodeAndValidateZone(newLat, newLng);
     }, SETTLE_DEBOUNCE_MS);
@@ -274,6 +280,7 @@ export default function PinDeliverySpotScreen() {
   };
 
   const handleSelectSearchResult = async (loc) => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     Keyboard.dismiss();
     setSearchQuery('');
     setSearchResults([]);
@@ -288,7 +295,7 @@ export default function PinDeliverySpotScreen() {
         newLng = Number(details.longitude);
       }
     }
-    if (!Number.isFinite(newLat) || !Number.isFinite(newLng) || (newLat === 0 && newLng === 0)) {
+    if (!mountedRef.current || !Number.isFinite(newLat) || !Number.isFinite(newLng) || (newLat === 0 && newLng === 0)) {
       return;
     }
 
@@ -300,6 +307,7 @@ export default function PinDeliverySpotScreen() {
   // 7. "My location": last known position at once, then refine with one fresh fix.
   //    Clear messages for permission denied / GPS off / no fix.
   const moveToGps = useCallback((fix) => {
+    if (!mountedRef.current) return;
     setLatitude(fix.latitude);
     setLongitude(fix.longitude);
     setUserGps({ latitude: fix.latitude, longitude: fix.longitude, accuracyMeters: fix.accuracy || 20 });
@@ -336,7 +344,7 @@ export default function PinDeliverySpotScreen() {
 
   // 8. Confirm Pin and Proceed
   const handleConfirmPin = () => {
-    if (isResolving) return;
+    if (isResolving || isMapDragging) return;
     if (params.fromAddressEdit === 'true' && !zoneStatus.isServiceable) return;
 
     const confirmedLocation = {
@@ -440,6 +448,7 @@ export default function PinDeliverySpotScreen() {
 
   const isConfirmDisabled =
     isResolving ||
+    isMapDragging ||
     (params.fromAddressEdit === 'true' && !zoneStatus.isServiceable) ||
     !(resolvedAddress?.fullFormattedAddress || resolvedAddress?.area || resolvedAddress?.street);
 

@@ -15,8 +15,9 @@ of these are true:
    `extra.nativeMaps.android` / `extra.nativeMaps.ios`. On Android, a Google map with no
    key crashes when it opens, so a build without a key keeps the Leaflet map.
 
-To turn the native map off without a new native build, set `EXPO_PUBLIC_NATIVE_MAP=false`.
-This is a JS-only change, so it can also go out as an OTA update.
+To turn the native map off, set `EXPO_PUBLIC_NATIVE_MAP=false` and make a new build.
+`EXPO_PUBLIC_*` values are fixed when the bundle is built and `expo-updates` (OTA) is not installed,
+so this is not a live kill switch.
 
 ## Keys (EAS environment, never in the repo)
 

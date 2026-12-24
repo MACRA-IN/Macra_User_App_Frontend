@@ -130,7 +130,8 @@ const styles = StyleSheet.create({
     top: '50%',
     left: '50%',
     marginLeft: -100,
-    marginTop: -80,
+    // Box bottom (= pin tip) sits exactly on the map centre, which is the point that gets saved.
+    marginTop: -90,
     width: 200,
     height: 90,
     alignItems: 'center',

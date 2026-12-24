@@ -127,7 +127,6 @@ function NativeMapView({
         maxZoomLevel={20}
         loadingEnabled
         loadingBackgroundColor="#E8ECEF"
-        mapPadding={Platform.OS === 'android' ? { top: 0, right: 0, bottom: 56, left: 0 } : undefined}
       >
         {polygons.map((p) => (
           <Polygon
