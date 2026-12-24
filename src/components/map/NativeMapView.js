@@ -12,7 +12,7 @@
  * - The pin is a fixed overlay (MapPinOverlay), not a marker.
  */
 
-import React, { useRef, useEffect, useCallback, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useCallback, useMemo, useState, useLayoutEffect } from 'react';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Polygon } from 'react-native-maps';
 import ENV from '../../config/env';
@@ -37,7 +37,7 @@ function NativeMapView({
   tooltipSubtitle = 'Place the pin at your exact location',
 }) {
   const mapRef = useRef(null);
-  const pinLiftAnim = useRef(new Animated.Value(0)).current;
+  const [pinLiftAnim] = useState(() => new Animated.Value(0));
   const draggingRef = useRef(false);
   // Last centre the map itself reported (or was sent to), so prop echoes are ignored.
   const centerRef = useRef({ latitude, longitude });
@@ -46,8 +46,10 @@ function NativeMapView({
 
   const onDragStateRef = useRef(onDragStateChange);
   const onLocationRef = useRef(onLocationChange);
-  onDragStateRef.current = onDragStateChange;
-  onLocationRef.current = onLocationChange;
+  useLayoutEffect(() => {
+    onDragStateRef.current = onDragStateChange;
+    onLocationRef.current = onLocationChange;
+  }, [onDragStateChange, onLocationChange]);
 
   const liftPin = useCallback((up) => {
     Animated.spring(pinLiftAnim, {

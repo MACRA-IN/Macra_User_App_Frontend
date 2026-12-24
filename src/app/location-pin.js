@@ -563,7 +563,7 @@ export default function PinDeliverySpotScreen() {
           <AppIcon name="map-pin" size={16} color={colors.primary} />
           <View style={{ flex: 1, marginLeft: 8 }}>
             <AppText variant="caption" weight="bold" color={colors.primary}>
-              We don't deliver here yet
+              {"We don't deliver here yet"}
             </AppText>
             <AppText variant="tiny" color={colors.textSecondary}>
               {params.fromAddressEdit === 'true'
