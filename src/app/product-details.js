@@ -184,7 +184,7 @@ export default function ProductDetailsScreen() {
             </View>
           ) : (
             <View style={styles.soldOutFooter}>
-              <AppText variant="body" weight="bold" color={colors.coral}>
+              <AppText variant="body" weight="bold" color={colors.error}>
                 Currently Sold Out at {assignedKitchen?.hubName || assignedKitchen?.name || product.availability?.kitchenName || 'this Hub'}
               </AppText>
             </View>
@@ -259,10 +259,10 @@ export default function ProductDetailsScreen() {
       {/* Main Info */}
       <View style={styles.mainInfoSection}>
         <View style={styles.titlePriceRow}>
-          <AppText variant="title1" weight="heavy" color={colors.forestGreenDark} style={styles.dishTitle}>
+          <AppText variant="title1" weight="heavy" color={colors.textPrimary} style={styles.dishTitle}>
             {product.name}
           </AppText>
-          <AppText variant="title1" weight="heavy" color={colors.forestGreen}>
+          <AppText variant="title1" weight="heavy" color={colors.textPrimary}>
             ₹{product.price}
           </AppText>
         </View>

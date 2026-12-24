@@ -1,112 +1,113 @@
 /**
- * Macra Food — Official Design System Color Palette (Neon Pink, Snow & Pastel Petal)
+ * MACRA — Official Design System Color Palette (Hot Pink, Off-White, Light Pink & Charcoal)
  * 
  * Visual Foundations:
- * - Neon Pink (#FF2B85): Action / primary brand / primary buttons / canopy / highlights
- * - Snow (#FFFBFC): App canvas background / surface base
- * - Pastel Petal (#FFCAE4): Subtle surfaces, chips, badges, and accents
+ * - Hot Pink (#FF2D8D): Action / primary brand / primary buttons / highlights
+ * - Off-White (#FFF6FA): App canvas background / surface base
+ * - Light Pink (#FFD7E9): Subtle surfaces, chips, badges, and accents
+ * - Charcoal (#1F1F1F): Headings and primary text for maximum legibility
  * - Card (#FFFFFF): Surface / on-action card
- * - Buttons: Neon Pink (#FF2B85) background with pure White (#FFFFFF) text
- * - Headings: Solid Black (#000000) for maximum legibility
+ * - Buttons: Hot Pink (#FF2D8D) background with pure White (#FFFFFF) text
  */
 
 export const colors = {
   // Reference Swatches
-  neonPink: '#FF2B85',
-  snow: '#FFFBFC',
-  pastelPetal: '#FFCAE4',
+  neonPink: '#FF2D8D',
+  snow: '#FFF6FA',
+  pastelPetal: '#FFD7E9',
+  charcoal: '#1F1F1F',
 
-  // Core Brand Tokens (Neon Pink & Snow Brand Palette)
-  forest: '#FF2B85',          // Action / primary brand / button background (Neon Pink)
-  emeraldDark: '#D81A6A',     // Deep Neon Pink / canopy base
-  emerald: '#FF2B85',         // Primary vibrant accent (Neon Pink)
-  mintGlow: '#FFCAE4',        // Pastel Petal atmospheric highlight
-  canvas: '#FFFBFC',          // App background (Snow)
+  // Core Brand Tokens
+  forest: '#FF2D8D',          // Action / primary brand / button background (Hot Pink)
+  emeraldDark: '#D81A6A',     // Deep Hot Pink
+  emerald: '#FF2D8D',         // Primary vibrant accent (Hot Pink)
+  mintGlow: '#FFD7E9',        // Light Pink atmospheric highlight
+  canvas: '#FFF6FA',          // App background (Off-White)
   card: '#FFFFFF',            // Surface / on-action card
   muted: '#5A5558',           // Secondary text
-  body: '#181516',            // Body text
-  border: '#F2D6E3',          // Subtle Pastel Petal outlines
+  body: '#1F1F1F',            // Body text (Charcoal)
+  border: '#F2D6E3',          // Subtle Light Pink outlines
   borderSubtle: '#FCEEF5',    // Semantic alias
-  softGreen: '#FFCAE4',       // Subtle surfaces, chips & badges (Pastel Petal)
+  softGreen: '#FFD7E9',       // Subtle surfaces, chips & badges (Light Pink)
   softGreenAlt: '#FFE8F2',    // Alternate subtle surface
-  terracotta: '#FF2B85',      // Accent
+  terracotta: '#FF2D8D',      // Accent
   critical: '#DC2626',        // Critical text
   warmStatus: '#FFE8F2',      // Status background
 
   // Modern Brand Semantic Aliases
-  brandForest: '#FF2B85',
-  brandCanvas: '#FFFBFC',
+  brandForest: '#FF2D8D',
+  brandCanvas: '#FFF6FA',
   brandCard: '#FFFFFF',
   brandMuted: '#5A5558',
-  brandBody: '#181516',
+  brandBody: '#1F1F1F',
   brandBorder: '#F2D6E3',
-  brandSoftGreen: '#FFCAE4',
-  brandTerracotta: '#FF2B85',
+  brandSoftGreen: '#FFD7E9',
+  brandTerracotta: '#FF2D8D',
   brandCritical: '#DC2626',
   brandWarmStatus: '#FFE8F2',
 
   // Contemporary Palette Backward-Compatibility
-  midnightNavy: '#1E1B1D',
+  midnightNavy: '#1F1F1F',
   charcoalInk: '#2D282A',
-  alabaster: '#FFFBFC',
+  alabaster: '#FFF6FA',
   white: '#FFFFFF',
   royalSaffron: '#D97706',
-  warmCoral: '#FF2B85',
-  subtleMint: '#FF2B85',
+  warmCoral: '#FF2D8D',
+  subtleMint: '#FF2D8D',
 
   // Semantic mappings
-  primary: '#FF2B85',         // Primary action / brand (Neon Pink)
-  primaryAction: '#FF2B85',   // Action
+  primary: '#FF2D8D',         // Primary action / brand (Hot Pink)
+  primaryAction: '#FF2D8D',   // Action
   primaryHover: '#E01E72',
   primaryPressed: '#C4125E',
-  primaryLight: '#FFCAE4',    // Pastel Petal
-  primarySurface: '#FFCAE4',
+  primaryLight: '#FFD7E9',    // Light Pink
+  primarySurface: '#FFD7E9',
 
-  secondary: '#FFCAE4',       // Secondary / Pastel Petal
+  secondary: '#FFD7E9',       // Secondary / Light Pink
   secondaryLight: '#FFE8F2',
   secondaryMuted: '#5A5558',
 
-  accent: '#FF2B85',          // Accent token
-  accentTerracotta: '#FF2B85',
+  accent: '#FF2D8D',          // Accent token
+  accentTerracotta: '#FF2D8D',
   accentHover: '#E01E72',
   accentPressed: '#C4125E',
-  accentLight: '#FFCAE4',
-  accentSoft: '#FFCAE4',
+  accentLight: '#FFD7E9',
+  accentSoft: '#FFD7E9',
   accentSurface: '#FFE8F2',
-  accentSecondary: '#FFCAE4',
+  accentSecondary: '#FFD7E9',
 
-  coral: '#FF2B85',
+  coral: '#FF2D8D',
   coralLight: '#FFE8F2',
   coralHover: '#E01E72',
-  coralAccent: '#FF2B85',
+  coralAccent: '#FF2D8D',
   coralSurface: '#FFE8F2',
 
-  mint: '#FF2B85',
+  mint: '#FF2D8D',
   mintLight: '#FFE8F2',
-  mintSurface: '#FFCAE4',
-  teal: '#FF2B85',
+  mintSurface: '#FFD7E9',
+  teal: '#FF2D8D',
   tealLight: '#FFE8F2',
-  tealSurface: '#FFCAE4',
+  tealSurface: '#FFD7E9',
 
-  background: '#FFFBFC',      // App canvas background (Snow)
-  backgroundCanvas: '#FFFBFC',// Canvas
+  background: '#FFF6FA',      // App canvas background (Off-White)
+  backgroundCanvas: '#FFF6FA',// Canvas
   surface: '#FFFFFF',         // Card surface
   surfaceElevated: '#FFFFFF',
-  surfaceSecondary: '#FFCAE4',// Pastel Petal surface
+  surfaceSecondary: '#FFD7E9',// Light Pink surface
   surfaceMuted: '#FFE8F2',
-  surfaceAlt: '#FFFBFC',
+  surfaceAlt: '#FFF6FA',
 
   borderLight: '#F2D6E3',
-  borderFocus: '#FF2B85',
+  borderFocus: '#FF2D8D',
 
-  heading: '#000000',         // Solid black headings
-  textPrimary: '#000000',     // High-readability solid black text
+  heading: '#1F1F1F',         // Charcoal headings
+  textPrimary: '#1F1F1F',     // High-readability charcoal text
   textSecondary: '#5A5558',   // Secondary text
   textMuted: '#6E686B',
   textInverse: '#FFFFFF',     // White text on buttons and dark surfaces
   textPlaceholder: '#8C8286',
 
-  buttonBackground: '#FF2B85',// Primary Button background
+  buttonBackground: '#FF2D8D',// Primary Button background
   buttonText: '#FFFFFF',      // Button text strictly white
 
   success: '#16A34A',
@@ -116,35 +117,35 @@ export const colors = {
   error: '#DC2626',
   errorCritical: '#B91C1C',
   errorLight: '#FEE2E2',
-  info: '#FF2B85',
+  info: '#FF2D8D',
   infoLight: '#FFE8F2',
 
   // Dietary Indicators
   veg: '#16A34A',
   nonVeg: '#DC2626',
-  vegan: '#FF2B85',
-  protein: '#FF2B85',
+  vegan: '#FF2D8D',
+  protein: '#FF2D8D',
   carbs: '#D97706',
-  fats: '#FFCAE4',
-  calories: '#181516',
+  fats: '#FFD7E9',
+  calories: '#1F1F1F',
 
   // Overlays & Scrims
-  overlay: 'rgba(255, 43, 133, 0.40)',
+  overlay: 'rgba(255, 45, 141, 0.40)',
   backdrop: 'rgba(0, 0, 0, 0.65)',
 
   // Backward-compatible Aliases (Brand Mappings)
-  forestGreen: '#FF2B85',
+  forestGreen: '#FF2D8D',
   forestGreenDark: '#D81A6A',
   forestGreenLight: '#FF4D9B',
-  forestGreenSurface: '#FFCAE4',
-  brandGreen: '#FF2B85',
-  brandGreenLight: '#FFCAE4',
+  forestGreenSurface: '#FFD7E9',
+  brandGreen: '#FF2D8D',
+  brandGreenLight: '#FFD7E9',
   brandGreenDark: '#D81A6A',
-  warmIvory: '#FFFBFC',
+  warmIvory: '#FFF6FA',
   warmIvoryCard: '#FFFFFF',
-  warmIvoryDark: '#FFCAE4',
+  warmIvoryDark: '#FFD7E9',
   warmIvoryMuted: '#F2D6E3',
-  sageGreen: '#FFCAE4',
+  sageGreen: '#FFD7E9',
   sageGreenLight: '#FFE8F2',
   sageGreenMedium: '#F2D6E3',
   sageGreenDark: '#B84B79',

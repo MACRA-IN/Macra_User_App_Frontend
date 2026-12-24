@@ -247,7 +247,7 @@ export default function ProductCard({
           <View style={styles.macroDivider} />
 
           <View style={styles.macroItem}>
-            <AppText variant="tiny" weight="medium" color={colors.secondary} style={styles.macroLabel}>
+            <AppText variant="tiny" weight="medium" color={colors.carbs} style={styles.macroLabel}>
               Carb
             </AppText>
             <AppText variant="tiny" weight="bold" color={colors.textPrimary} style={styles.macroVal}>

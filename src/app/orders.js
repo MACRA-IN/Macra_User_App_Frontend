@@ -465,7 +465,7 @@ export default function OrdersScreen() {
                   )}
 
                   <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
-                    <AppText variant="body" weight="heavy" color={colors.forest} numberOfLines={1}>
+                    <AppText variant="body" weight="heavy" color={colors.textPrimary} numberOfLines={1}>
                       {primaryDishName}
                     </AppText>
                     <AppText variant="caption" color={colors.muted} numberOfLines={1}>
@@ -502,7 +502,7 @@ export default function OrdersScreen() {
                         />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <AppText variant="body" weight="semibold" color={colors.forest}>
+                        <AppText variant="body" weight="semibold" color={colors.textPrimary}>
                           {item.quantity || 1} × {item.name}
                         </AppText>
                         {item.customizations?.length > 0 ? (
@@ -531,7 +531,7 @@ export default function OrdersScreen() {
                     <AppText
                       variant="caption"
                       weight="bold"
-                      color={isDelivered ? colors.forest : colors.error}
+                      color={isDelivered ? colors.success : colors.error}
                       style={{ marginTop: 2 }}
                     >
                       {orderStatusLabel(order.status)}
@@ -539,7 +539,7 @@ export default function OrdersScreen() {
                   </View>
 
                   <View style={styles.priceChevronWrap}>
-                    <AppText variant="body" weight="heavy" color={colors.forest}>
+                    <AppText variant="body" weight="heavy" color={colors.textPrimary}>
                       ₹{formatMoney(order.totalAmount || 0)}
                     </AppText>
                     <AppIcon name="chevron-right" size={16} color={colors.muted} />

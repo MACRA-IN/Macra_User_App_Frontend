@@ -40,15 +40,16 @@ export default function AppText({
   const fontWeight = typography.weights[weight] || typography.weights.regular;
   const letterSpacing = typography.letterSpacings?.[variant] ?? 0;
 
-  // Headings color is black (#000000) unless explicitly assigned white or custom color
+  // Headings color is charcoal (#1F1F1F) unless explicitly assigned white or custom color
   const finalColor =
     isHeading &&
     (color === colors.primary ||
       color === colors.forest ||
       color === colors.forestGreen ||
+      color === colors.forestGreenDark ||
       color === colors.textPrimary ||
       !color)
-      ? (colors.heading || '#000000')
+      ? (colors.heading || '#1F1F1F')
       : color;
 
   return (
