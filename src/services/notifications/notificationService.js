@@ -147,7 +147,7 @@ class NotificationService {
 
     // 1. Foreground Notification Received Listener
     this.notificationListener = Notifications.addNotificationReceivedListener((notification) => {
-      console.log('[NotificationService] Foreground notification received:', notification.request.content.title);
+      if (typeof __DEV__ !== 'undefined' && __DEV__) console.log('[NotificationService] Foreground notification received');
       callbacks.onNotificationReceived?.(notification);
     });
 
@@ -156,7 +156,7 @@ class NotificationService {
       const data = response.notification.request.content.data || {};
       const responseId = response.notification.request.identifier || null;
       if (responseId) this.lastHandledResponseId = responseId;
-      console.log('[NotificationService] Notification tapped by user with data:', data);
+      if (typeof __DEV__ !== 'undefined' && __DEV__) console.log('[NotificationService] Notification tapped', data?.type || '');
 
       callbacks.onNotificationResponse?.(data, response);
       this.onNotificationResponseCallback?.(data, response);
