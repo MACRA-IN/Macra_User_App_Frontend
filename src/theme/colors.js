@@ -110,7 +110,7 @@ export const colors = {
   buttonBackground: '#FF2D8D',// Primary Button background
   buttonText: '#FFFFFF',      // Button text strictly white
 
-  success: '#16A34A',
+  success: '#15803D',
   successLight: '#DCFCE7',
   warning: '#D97706',
   warningLight: '#FEF3C7',
@@ -125,7 +125,7 @@ export const colors = {
   nonVeg: '#DC2626',
   vegan: '#FF2D8D',
   protein: '#FF2D8D',
-  carbs: '#D97706',
+  carbs: '#B45309',
   fats: '#FFD7E9',
   calories: '#1F1F1F',
 

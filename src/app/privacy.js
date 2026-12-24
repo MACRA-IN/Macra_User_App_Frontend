@@ -1,189 +1,94 @@
 /**
- * Privacy Policy Screen
- * Figma reference: 96:3066
- * Customer privacy policies, data governance, and regulatory disclosures.
+ * Privacy Policy screen.
+ * Describes the data the app and its services actually handle (see store-readiness/store-listing/
+ * data-safety.md and app-privacy.md, which must stay in step with this text).
+ * Final wording is subject to legal review (OWNER-INPUT, store-readiness/fixes/DECISIONS.md).
  */
 
 import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
-import { colors, spacing, radius } from '../theme';
-import { ScreenContainer, AppText, AppIcon } from '../components';
+import ENV from '../config/env';
+import LegalDocument from '../components/common/LegalDocument';
+
+const SECTIONS = [
+  {
+    heading: 'Who we are',
+    paragraphs: [
+      `${ENV.appName} is a food ordering and delivery service in Hyderabad, operated by ${ENV.legalEntity} ("we", "us"). This policy explains what personal data the ${ENV.appName} app and its services collect, why, who we share it with, how long we keep it, and the choices you have.`,
+    ],
+  },
+  {
+    heading: 'Information we collect',
+    bullets: [
+      { label: 'Account', text: 'Your mobile number (used to sign in with a one-time password), your name, and optionally your email address, date of birth and gender.' },
+      { label: 'Delivery addresses', text: 'The addresses you save, the map pin location, landmarks and delivery instructions.' },
+      { label: 'Location', text: 'Your device location, only while you use the app and only if you allow it, to find your address, check whether we deliver there and assign the nearest kitchen. We do not track your location in the background.' },
+      { label: 'Orders', text: 'What you order, prices, coupons, order status, ratings, reviews and invoices.' },
+      { label: 'Payments', text: 'For online payments, the payment status and reference numbers returned by our payment partner. For Cash on Delivery, whether the cash was collected. We never see or store your full card number, CVV, UPI PIN or bank passwords.' },
+      { label: 'Support', text: 'Messages and photos you send to our support team, and chat messages with your delivery partner for an order.' },
+      { label: 'Device', text: 'A push notification token, device model, operating system and app version, used to send order updates and keep the app working.' },
+    ],
+  },
+  {
+    heading: 'How we use it',
+    bullets: [
+      { text: 'To create and secure your account and keep you signed in.' },
+      { text: 'To check delivery availability, assign a kitchen and delivery partner, estimate delivery time and deliver your order.' },
+      { text: 'To take payment, issue invoices and handle refunds.' },
+      { text: 'To send order updates and, if you allow it, offers. You can turn off offer notifications at any time.' },
+      { text: 'To answer support requests, prevent fraud and misuse, and meet legal and tax obligations.' },
+    ],
+    paragraphs: [
+      'We do not sell your personal data. We do not use third-party advertising or analytics tracking in the app.',
+    ],
+  },
+  {
+    heading: 'Who we share it with',
+    bullets: [
+      { label: 'Kitchens', text: 'The kitchen preparing your order receives the items and your order number.' },
+      { label: 'Delivery partners', text: 'The delivery partner for your order receives your name, phone number, delivery address and location for that order only.' },
+      { label: 'Service providers', text: 'Razorpay (online payments), an SMS provider (sign-in codes), Google Maps Platform (address search and maps), Apple and Google push notification services, and our cloud hosting and database providers. They process data only to provide their service to us.' },
+      { label: 'Authorities', text: 'When the law requires it.' },
+    ],
+  },
+  {
+    heading: 'How long we keep it',
+    paragraphs: [
+      'We keep your account data while your account is active. When you delete your account, we delete or anonymise your name, phone number, email, saved addresses, device and push tokens, and chat messages. We keep order, payment and invoice records for as long as tax and accounting laws require (Indian GST law requires invoices to be kept for at least 72 months), without your contact details.',
+    ],
+  },
+  {
+    heading: 'Your choices and rights',
+    bullets: [
+      { label: 'Access and correction', text: 'View and edit your profile and addresses in the app at any time.' },
+      { label: 'Delete your account', text: 'Profile > Account Settings > Delete Account. You can also ask us by email. Deletion is not possible while an order is in progress.' },
+      { label: 'Location and notifications', text: 'You can turn these permissions off in your phone settings. Without location you can still choose an address by searching or on the map.' },
+      { label: 'Grievances', text: 'Contact our grievance officer at the address below. We reply within the time required by law.' },
+    ],
+  },
+  {
+    heading: 'Security and children',
+    paragraphs: [
+      'Data is sent over encrypted connections and sign-in tokens are stored in your device\u2019s secure storage. The app is not meant for children under 18; we do not knowingly collect their data.',
+    ],
+  },
+  {
+    heading: 'Changes to this policy',
+    paragraphs: [
+      'We will update this page when our practices change and show the new effective date. Significant changes will be notified in the app.',
+    ],
+  },
+];
 
 export default function PrivacyPolicyScreen() {
-  const router = useRouter();
-
   return (
-    <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <AppIcon name="arrow-left" size={18} color={colors.primary} />
-        </Pressable>
-        <AppText variant="h3" weight="bold" color={colors.textPrimary}>
-          Privacy Policy
-        </AppText>
-        <View style={{ width: 50 }} />
-      </View>
-
-      {/* Demo Disclaimer Badge */}
-      <View style={styles.disclaimerCard}>
-        <AppText fixedScale variant="caption" weight="bold" color={colors.forestGreen} style={styles.disclaimerTag}>
-          POLICY DEMO NOTICE
-        </AppText>
-        <AppText variant="caption" color={colors.textSecondary} style={styles.disclaimerText}>
-          This document represents the standard customer data privacy policy framework for MACRA (operated by JUNE LABS PRIVATE LIMITED). Final legal policies will be ratified and published by legal counsel prior to commercial launch.
-        </AppText>
-      </View>
-
-      <AppText variant="caption" color={colors.textMuted} style={styles.effectiveDate}>
-        Effective Date: October 30, 2026 • Version 1.0 (Hyderabad)
-      </AppText>
-
-      {/* Policy Content */}
-      <View style={styles.contentCard}>
-        <View style={styles.section}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} style={styles.sectionHeading}>
-            1. Overview & Commitment
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            MACRA ("we", "us", or "our", operated by JUNE LABS PRIVATE LIMITED) operates a direct culinary and nutritious meal fulfillment service. We are committed to safeguarding your personal data and ensuring transparent privacy practices. This Privacy Policy describes how we collect, store, and process customer information across our mobile application.
-          </AppText>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.section}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} style={styles.sectionHeading}>
-            2. Information We Collect
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            To fulfill your meal orders and assign the appropriate cloud kitchen hub, we collect:
-          </AppText>
-          <View style={styles.bulletList}>
-            <AppText variant="body" color={colors.textSecondary} style={styles.bulletItem}>
-              • <AppText weight="bold" color={colors.textPrimary}>Account Information:</AppText> Full name, registered mobile phone number, and optional email address.
-            </AppText>
-            <AppText variant="body" color={colors.textSecondary} style={styles.bulletItem}>
-              • <AppText weight="bold" color={colors.textPrimary}>Delivery Coordinates:</AppText> Delivery address details, building names, street landmarks, and GPS latitude/longitude.
-            </AppText>
-            <AppText variant="body" color={colors.textSecondary} style={styles.bulletItem}>
-              • <AppText weight="bold" color={colors.textPrimary}>Nutritional Goals:</AppText> Optional dietary preferences (e.g., High Protein, Keto, Low Carb) used solely to tailor in-app menu recommendations.
-            </AppText>
-            <AppText variant="body" color={colors.textSecondary} style={styles.bulletItem}>
-              • <AppText weight="bold" color={colors.textPrimary}>Device Identifiers:</AppText> App version, OS type, and unique push notification tokens for order tracking.
-            </AppText>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.section}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} style={styles.sectionHeading}>
-            3. Automatic Kitchen Routing & Data Isolation
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            MACRA uses an automated backend algorithm to map your delivery coordinates to the closest available MACRA kitchen hub. Cloud kitchen cooking staff only receive product preparation tickets and packaging tags. Personal financial details and account credentials are never exposed to kitchen personnel.
-          </AppText>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.section}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} style={styles.sectionHeading}>
-            4. Payment Security & PCI-DSS
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            All transactions on MACRA are 100% digital and cashless (UPI, Cards, Net Banking). MACRA does not store complete credit card numbers or UPI MPINs on our application servers. Payments are processed securely via PCI-DSS compliant banking aggregators using 256-bit SSL encryption.
-          </AppText>
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.section}>
-          <AppText variant="h3" weight="bold" color={colors.textPrimary} style={styles.sectionHeading}>
-            5. Customer Rights & Inquiries
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.bodyText}>
-            You have the right to inspect, update, or request the deletion of your account profile at any time. For privacy inquiries or data governance requests, please contact our Data Protection Officer at:
-          </AppText>
-          <View style={styles.contactCard}>
-            <AppText variant="caption" weight="bold" color={colors.forestGreen}>
-              Macra Privacy & Grievance Desk
-            </AppText>
-            <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-              Email: privacy@macra.in • Hyderabad, Telangana 500081
-            </AppText>
-          </View>
-        </View>
-      </View>
-    </ScreenContainer>
+    <LegalDocument
+      title="Privacy Policy"
+      effectiveLine="Effective date: 24 December 2026 \u2022 Version 1.1"
+      sections={SECTIONS}
+      contact={{
+        title: `${ENV.appName} Privacy & Grievance Officer`,
+        lines: [ENV.legalEntity, `Email: ${ENV.privacyEmail}`, `Support: ${ENV.supportEmail}`, 'Hyderabad, Telangana, India'],
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.screenPadding,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  backBtn: {
-    paddingVertical: spacing.xs,
-  },
-  disclaimerCard: {
-    backgroundColor: colors.forestGreenSurface,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.sageGreenLight,
-    marginBottom: spacing.xs,
-  },
-  disclaimerTag: {
-    marginBottom: spacing.xxs,
-    letterSpacing: 0.5,
-  },
-  disclaimerText: {
-  },
-  effectiveDate: {
-    marginBottom: spacing.lg,
-  },
-  contentCard: {
-    backgroundColor: colors.surface,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    marginBottom: spacing.xxl,
-  },
-  section: {
-    paddingVertical: spacing.xs,
-  },
-  sectionHeading: {
-    marginBottom: spacing.xs,
-  },
-  bodyText: {
-  },
-  bulletList: {
-    marginTop: spacing.xs,
-    gap: spacing.xs,
-  },
-  bulletItem: {
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.borderLight,
-    marginVertical: spacing.lg,
-  },
-  contactCard: {
-    backgroundColor: colors.surfaceSecondary,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    marginTop: spacing.md,
-  },
-});
-
