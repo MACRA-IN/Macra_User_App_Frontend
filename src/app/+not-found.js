@@ -14,7 +14,7 @@ export default function UserAppNotFoundScreen() {
         Page not found
       </AppText>
       <AppText variant="bodySmall" color={colors.textSecondary} style={styles.subtitle}>
-        The requested screen does not exist in Macra Food.
+        The requested screen does not exist in MACRA.
       </AppText>
       <Pressable onPress={() => router.replace('/home')} style={styles.button}>
         <AppText variant="bodySmall" weight="bold" color="#FFFFFF">

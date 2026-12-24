@@ -1,5 +1,5 @@
 /**
- * Macra Food — Customer Login Screen
+ * MACRA — Customer Login Screen
  * Top-anchored mobile-first login matching Macra's Neon Pink (#FF2B85), Snow (#FFFBFC),
  * and Pastel Petal (#FFCAE4) colour palette, with label above field, clear validation,
  * lower nutrition promo strip, and bottom-pinned security note.
@@ -246,7 +246,7 @@ export default function LoginScreen() {
             />
 
             <View style={styles.registerRow}>
-              <AppText style={styles.registerLead}>New to Macra Food? </AppText>
+              <AppText style={styles.registerLead}>New to MACRA? </AppText>
               <Pressable
                 onPress={() => router.push('/register')}
                 hitSlop={10}

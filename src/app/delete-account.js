@@ -1,5 +1,5 @@
 /**
- * Macra Food — 3-Step Account Deletion Screen
+ * MACRA — 3-Step Account Deletion Screen
  * Calls the existing backend endpoint:
  *   POST /api/v1/users/me/account/deletion-request { reason }
  * which persists AccountDeletionRequest, deactivates the user, and revokes all sessions.
@@ -163,7 +163,7 @@ export default function DeleteAccountScreen() {
                     Tell us why you're leaving
                   </AppText>
                   <AppText variant="bodySmall" color="#64748B" style={styles.bodyText}>
-                    Your feedback helps us improve Macra Food. Selecting a reason is optional.
+                    Your feedback helps us improve MACRA. Selecting a reason is optional.
                   </AppText>
 
                   <View style={styles.chipsWrap}>

@@ -556,7 +556,7 @@ export default function ProfileScreen() {
       )}
 
       <AppText variant="caption" color={colors.textMuted} align="center" style={styles.versionText}>
-        Macra Food Customer App • v1.0.0 (Hyderabad)
+        MACRA Customer App • v1.0.0 (Hyderabad)
       </AppText>
 
       {/* Custom Logout Confirmation Dialog */}
