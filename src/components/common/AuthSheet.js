@@ -91,7 +91,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
       if (res.success && res.customer) {
         // The verified number is signed in (or its account was just created) either way.
-        setCustomer(res.customer, res.token);
+        setCustomer(res.customer, res.token, res.refreshToken || null);
         const rawName = String(res.customer.name || '').trim().toLowerCase();
         const hasExistingProfile =
           !res.isNewUser &&
@@ -158,7 +158,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
       email: email.trim() || signedIn.email || '',
       isGuest: false,
     };
-    setCustomer(customerRecord, authToken);
+    setCustomer(customerRecord, authToken || undefined, undefined);
 
     if (onSuccess) {
       onSuccess(customerRecord);

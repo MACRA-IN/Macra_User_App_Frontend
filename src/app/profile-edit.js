@@ -121,7 +121,7 @@ export default function ProfileEditScreen() {
       .getProfile()
       .then((fresh) => {
         if (!alive || !fresh) return;
-        setCustomer({ ...customer, ...fresh });
+        setCustomer({ ...customer, ...fresh }, undefined, undefined);
         setName(fresh.name || '');
         setEmail(fresh.email || '');
         setDob(fresh.dateOfBirth || '');
