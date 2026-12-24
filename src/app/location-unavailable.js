@@ -210,7 +210,6 @@ const styles = StyleSheet.create({
   subtitle: {
     textAlign: 'center',
     marginBottom: spacing.xl,
-    lineHeight: 22,
     paddingHorizontal: spacing.sm,
   },
   statusCardBusy: {
@@ -231,7 +230,6 @@ const styles = StyleSheet.create({
     marginLeft: spacing.xs,
   },
   statusCardBody: {
-    lineHeight: 18,
     marginBottom: spacing.md,
   },
   etaPill: {
@@ -272,7 +270,6 @@ const styles = StyleSheet.create({
     borderColor: colors.sageGreenMedium,
   },
   expansionNotice: {
-    lineHeight: 16,
   },
   footer: {
     paddingHorizontal: spacing.lg,

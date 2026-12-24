@@ -285,7 +285,6 @@ const styles = StyleSheet.create({
   },
   addressLine: {
     marginTop: 2,
-    lineHeight: 18,
   },
   instructionsText: {
     marginTop: spacing.xs,
@@ -338,7 +337,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   kitchenRuleNote: {
-    lineHeight: 16,
   },
   footer: {
     paddingHorizontal: spacing.lg,

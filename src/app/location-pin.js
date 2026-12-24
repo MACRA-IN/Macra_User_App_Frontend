@@ -42,6 +42,7 @@ import placesSearchService from '../services/location/placesSearchService';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
+import { fontStyle } from '../theme/typography';
 
 export default function PinDeliverySpotScreen() {
   const router = useRouter();
@@ -601,9 +602,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 12,
+    ...fontStyle('caption', 400),
     color: colors.textPrimary,
-    fontFamily: typography.fontFamily,
   },
   searchResultsDropdown: {
     backgroundColor: '#FFFFFF',

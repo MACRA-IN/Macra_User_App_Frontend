@@ -300,7 +300,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   introBody: {
-    lineHeight: 18,
   },
   formSection: {
     backgroundColor: colors.cardBackground,

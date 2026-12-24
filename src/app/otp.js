@@ -44,6 +44,7 @@ import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import networkService from '../services/network/networkService';
 import { syncAccountData } from '../services/session/accountSync';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 // The user service issues 4-digit codes (macra-userserver/src/modules/auth/otp.js).
 const OTP_LENGTH = 4;
@@ -385,7 +386,7 @@ export default function OtpScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Edit mobile number"
                 >
-                  <AppText style={styles.editPillText}>Edit</AppText>
+                  <AppText fixedScale style={styles.editPillText}>Edit</AppText>
                 </Pressable>
               </View>
             </View>
@@ -447,7 +448,7 @@ export default function OtpScreen() {
                           Boolean(error) && styles.otpCellError,
                         ]}
                       >
-                        <AppText style={[styles.otpDigit, isSmallPhone && styles.otpDigitSmall]}>{digit}</AppText>
+                        <AppText fixedScale style={[styles.otpDigit, isSmallPhone && styles.otpDigitSmall]}>{digit}</AppText>
                       </View>
                     );
                   })}
@@ -535,7 +536,6 @@ export default function OtpScreen() {
 }
 
 const FONT_HEAD = typography.headingFontFamily;
-const FONT_BODY = typography.bodyFontFamily;
 
 const styles = StyleSheet.create({
   root: {
@@ -590,17 +590,12 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   headline: {
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    ...fontStyle('display', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
     marginBottom: 8,
   },
   headlineSmall: {
-    fontSize: 22,
-    lineHeight: 32,
+    ...fontMetrics('title1'),
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
@@ -608,10 +603,8 @@ const styles = StyleSheet.create({
     fontFamily: FONT_HEAD,
   },
   subtext: {
-    fontSize: 14,
-    lineHeight: 21,
+    ...fontStyle('callout', 400),
     color: AUTH_COLORS.body,
-    fontFamily: FONT_BODY,
     marginBottom: 6,
   },
   phoneEditRow: {
@@ -621,10 +614,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   phoneNumberText: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...fontStyle('headline', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
   },
   editPillBtn: {
     minHeight: 44,
@@ -642,10 +633,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   editPillText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: AUTH_COLORS.primary,
-    fontFamily: FONT_HEAD,
   },
   formCard: {
     marginHorizontal: 16,
@@ -669,10 +658,8 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: AUTH_COLORS.label,
-    fontFamily: FONT_HEAD,
     marginBottom: 10,
   },
   otpCompositeWrap: {
@@ -686,7 +673,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     opacity: 0.02,
-    fontSize: 22,
+    ...fontMetrics('title1'),
     zIndex: 2,
   },
   boxesGrid: {
@@ -722,15 +709,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF5F5',
   },
   otpDigit: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
+    ...fontStyle('title1', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
   },
   otpDigitSmall: {
-    fontSize: 22,
-    lineHeight: 26,
+    ...fontMetrics('title1'),
   },
   errorRow: {
     flexDirection: 'row',
@@ -740,10 +723,8 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginLeft: 6,
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: AUTH_COLORS.error,
-    fontFamily: FONT_BODY,
     flexShrink: 1,
   },
   timerRow: {
@@ -759,10 +740,8 @@ const styles = StyleSheet.create({
   },
   timerLabel: {
     marginLeft: 6,
-    fontSize: 14,
-    fontWeight: '500',
+    ...fontStyle('callout', 500),
     color: AUTH_COLORS.body,
-    fontFamily: FONT_BODY,
   },
   timerCountdown: {
     fontWeight: '700',
@@ -775,10 +754,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   resendBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: AUTH_COLORS.primary,
-    fontFamily: FONT_HEAD,
   },
   keyboardAccessoryBar: {
     flexDirection: 'row',
@@ -791,7 +768,7 @@ const styles = StyleSheet.create({
     height: 44,
   },
   accessoryHint: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: AUTH_COLORS.body,
   },
   keyboardDoneBtn: {
@@ -801,8 +778,7 @@ const styles = StyleSheet.create({
     backgroundColor: AUTH_COLORS.blushSoft,
   },
   accessoryDoneText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: AUTH_COLORS.primary,
   },
 });

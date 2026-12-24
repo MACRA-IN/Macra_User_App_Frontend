@@ -34,6 +34,7 @@ import { isReducedMotion, animeEasings } from '../theme/motion';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import { markSplashSeen } from '../services/session/splashState';
+import { fontStyle } from '../theme/typography';
 
 let SPLASH_LOTTIE_DATA = null;
 try {
@@ -420,21 +421,18 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   fallbackTitle: {
-    fontSize: 44,
-    fontWeight: '700',
+    fontSize: 44, // typography-allow
+    fontWeight: '700', // typography-allow
     color: '#B8004A',
-    letterSpacing: 1.2,
-    lineHeight: 50,
-    fontFamily: typography.headingFontFamily,
+    letterSpacing: 1.2, // typography-allow
+    lineHeight: 50, // typography-allow
+    fontFamily: typography.headingFontFamily, // typography-allow
     includeFontPadding: false,
   },
   fallbackTagline: {
-    fontSize: 10,
-    fontWeight: '600',
+    ...fontStyle('micro', 600),
     color: 'rgba(184, 0, 74, 0.75)',
-    letterSpacing: 2.8,
     marginTop: 14,
-    fontFamily: typography.bodyFontFamily,
     includeFontPadding: false,
   },
   footerContainer: {
@@ -454,10 +452,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   bottomTagline: {
-    fontSize: 12,
-    fontWeight: '500',
+    ...fontStyle('caption', 500),
     color: 'rgba(184, 0, 74, 0.65)',
-    letterSpacing: 0.5,
-    fontFamily: typography.bodyFontFamily,
   },
 });

@@ -124,7 +124,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginBottom: spacing.xl,
-    lineHeight: 22,
     paddingHorizontal: spacing.sm,
   },
   summaryCard: {
@@ -155,7 +154,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   cardNote: {
-    lineHeight: 18,
     marginBottom: spacing.md,
   },
   notifyRow: {

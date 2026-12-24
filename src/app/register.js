@@ -21,6 +21,7 @@ import typography from '../theme/typography';
 import { ScreenContainer, AppText, AppInput, AppLogo, AppIcon, PrimaryButton } from '../components';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics } from '../theme/typography';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
@@ -255,7 +256,7 @@ export default function RegisterScreen() {
               <AppText variant="bodySmall" weight="medium" color={colors.textSecondary}>
                 Gender
               </AppText>
-              <AppText variant="caption" color={colors.textMuted} style={styles.optionalTag}>
+              <AppText fixedScale variant="caption" color={colors.textMuted} style={styles.optionalTag}>
                 (Optional)
               </AppText>
             </View>
@@ -380,7 +381,6 @@ const styles = StyleSheet.create({
   },
   backText: {
     marginLeft: 6,
-    lineHeight: 18,
     includeFontPadding: false,
     letterSpacing: 0.3,
   },
@@ -395,7 +395,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: spacing.xs,
-    lineHeight: 22,
   },
   formCard: {
     backgroundColor: colors.surface,
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionalTag: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
   },
   genderPillsWrap: {
     flexDirection: 'row',

@@ -546,7 +546,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   formattedText: {
-    lineHeight: 19,
     marginTop: 3,
   },
   iconActionsRow: {
@@ -601,7 +600,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   modalBody: {
-    lineHeight: 22,
     marginBottom: spacing.lg,
   },
   modalActionCol: {

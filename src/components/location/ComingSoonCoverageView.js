@@ -30,6 +30,7 @@ import PrimaryButton from '../common/PrimaryButton';
 import ComingSoonIllustration from './ComingSoonIllustration';
 import locationRepository from '../../repositories/locationRepository';
 import useCustomerStore from '../../store/useCustomerStore';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 const THEME = {
   pink: '#FF2B85',
@@ -439,7 +440,7 @@ export default function ComingSoonCoverageView({
         accessibilityLabel="Change delivery location"
       >
         <AppIcon name="map-pin" size={12} color={THEME.pink} />
-        <AppText style={styles.changeChipText} numberOfLines={1}>
+        <AppText fixedScale style={styles.changeChipText} numberOfLines={1}>
           Change
         </AppText>
       </Pressable>
@@ -459,7 +460,7 @@ export default function ComingSoonCoverageView({
           style={[
             styles.headlineDark,
             isDesktop && styles.headlineDesktop,
-            { fontSize: headingFontSize, lineHeight: headingLineHeight },
+            { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
           ]}
         >
           Macra is
@@ -476,7 +477,7 @@ export default function ComingSoonCoverageView({
         style={[
           styles.headlinePink,
           isDesktop && styles.headlineDesktop,
-          { fontSize: headingFontSize, lineHeight: headingLineHeight },
+          { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
         ]}
       >
         Coming Soon
@@ -486,7 +487,7 @@ export default function ComingSoonCoverageView({
         style={[
           styles.headlineDark,
           isDesktop && styles.headlineDesktop,
-          { fontSize: headingFontSize, lineHeight: headingLineHeight },
+          { fontSize: headingFontSize, lineHeight: headingLineHeight }, // typography-allow
         ]}
       >
         to Your Area!
@@ -509,7 +510,7 @@ export default function ComingSoonCoverageView({
         style={[
           styles.descriptionText,
           isDesktop && styles.descriptionDesktop,
-          { fontSize: bodyFontSize, lineHeight: Math.round(bodyFontSize * 1.48) },
+          { fontSize: bodyFontSize, lineHeight: Math.round(bodyFontSize * 1.48) }, // typography-allow
         ]}
       >
         We’re expanding to more neighbourhoods. Request a{' '}
@@ -891,8 +892,7 @@ const styles = StyleSheet.create({
     borderColor: THEME.border,
   },
   changeChipText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: THEME.plum,
   },
   scrollContent: {
@@ -1002,14 +1002,12 @@ const styles = StyleSheet.create({
     maxWidth: '92%',
   },
   selectedAreaText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: THEME.plum,
     flexShrink: 1,
   },
   selectedAreaEdit: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: THEME.pink,
     marginLeft: 2,
   },
@@ -1063,9 +1061,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     color: THEME.white,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    ...fontStyle('button', 700),
   },
   notifyPill: {
     width: '100%',
@@ -1089,9 +1085,7 @@ const styles = StyleSheet.create({
   },
   notifyText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: THEME.plum,
   },
   footerLinksRow: {
@@ -1128,8 +1122,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerLinkText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...fontStyle('callout', 600),
     color: THEME.plum,
   },
   footerDivider: {
@@ -1186,15 +1179,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...fontStyle('bodyLarge', 700),
     color: THEME.plum,
   },
   sheetSubtitle: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: THEME.muted,
     marginTop: 2,
-    lineHeight: 17,
   },
   sheetCloseBtn: {
     padding: 4,
@@ -1211,19 +1202,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   previewLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.7,
+    ...fontStyle('micro', 700),
     color: THEME.muted,
   },
   previewValue: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: THEME.plum,
   },
   previewAddress: {
-    fontSize: 12,
-    lineHeight: 18,
+    ...fontMetrics('caption'),
     color: THEME.plum,
   },
   coordsPill: {
@@ -1240,8 +1227,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   coordsText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: THEME.muted,
   },
   errorBanner: {
@@ -1257,8 +1243,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: '#DC2626',
   },
   sheetFooter: {
@@ -1270,8 +1255,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   sheetChangeLocText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: THEME.pink,
   },
   // Confirmation screen
@@ -1332,21 +1316,17 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.pink,
   },
   confirmStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: THEME.pink,
-    letterSpacing: 0.6,
   },
   confirmHeading: {
-    fontSize: 22,
-    fontWeight: '700',
+    ...fontStyle('title1', 700),
     color: THEME.plum,
     textAlign: 'center',
     marginBottom: 8,
   },
   confirmDesc: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...fontMetrics('callout'),
     color: THEME.muted,
     textAlign: 'center',
     marginBottom: 16,
@@ -1367,12 +1347,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   confirmAreaTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: THEME.plum,
   },
   confirmAreaMeta: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: THEME.muted,
     marginTop: 4,
   },
@@ -1384,8 +1363,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   confirmBackLinkText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: THEME.muted,
   },
   // Updates modal
@@ -1414,14 +1392,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   updatesTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...fontStyle('bodyLarge', 700),
     color: THEME.plum,
     marginBottom: 6,
   },
   updatesBody: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...fontMetrics('callout'),
     color: THEME.muted,
     textAlign: 'center',
     marginBottom: 18,

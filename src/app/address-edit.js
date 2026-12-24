@@ -42,6 +42,7 @@ import kitchenRepository from '../repositories/kitchenRepository';
 import placesSearchService from '../services/location/placesSearchService';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
+import { fontMetrics } from '../theme/typography';
 
 const CHIP_LABELS = [
   { key: 'Home', icon: 'home' },
@@ -786,7 +787,7 @@ const styles = StyleSheet.create({
   miniMapSearchInput: {
     flex: 1,
     marginLeft: 6,
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: colors.textPrimary,
     paddingVertical: 0,
   },
@@ -903,7 +904,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     borderRadius: radius.md,
     paddingHorizontal: 12,
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: colors.textPrimary,
     marginTop: 8,
     backgroundColor: '#FFFFFF',

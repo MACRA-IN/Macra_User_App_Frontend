@@ -34,6 +34,7 @@ import { colors, spacing, radius, typography } from '../theme';
 import { AppText, AppIcon, PrimaryButton } from '../components';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import useLocationStore from '../store/useLocationStore';
+import { fontMetrics } from '../theme/typography';
 
 export default function LocationGateScreen() {
   const router = useRouter();
@@ -322,12 +323,10 @@ const styles = StyleSheet.create({
   title: {
     textAlign: 'center',
     marginBottom: spacing.sm,
-    fontSize: 22,
-    lineHeight: 30,
+    ...fontMetrics('title1'),
   },
   subtitle: {
     textAlign: 'center',
-    lineHeight: 22,
     marginBottom: spacing.xl,
   },
   benefitsList: {

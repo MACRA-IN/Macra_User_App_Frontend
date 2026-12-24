@@ -33,6 +33,7 @@ import placesSearchService from '../services/location/placesSearchService';
 import useLocationStore from '../store/useLocationStore';
 import useCustomerStore from '../store/useCustomerStore';
 import addressRepository from '../repositories/addressRepository';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 export default function SelectLocationScreen() {
   const router = useRouter();
@@ -534,9 +535,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 14,
+    ...fontStyle('callout', 400),
     color: colors.textPrimary,
-    fontFamily: typography.bodyFontFamily,
     paddingVertical: 0,
   },
   clearBtn: {
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
   },
   distText: {
     marginTop: 3,
-    fontSize: 10,
+    ...fontMetrics('micro'),
   },
   resultDetails: {
     flex: 1,

@@ -37,6 +37,7 @@ import {
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 const PHONE_ACCESSORY_ID = 'macra-login-phone-accessory';
 const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/;
@@ -310,7 +311,6 @@ export default function LoginScreen() {
 }
 
 const FONT_HEAD = typography.headingFontFamily;
-const FONT_BODY = typography.bodyFontFamily;
 
 const styles = StyleSheet.create({
   root: {
@@ -362,17 +362,12 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   headline: {
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    ...fontStyle('display', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
     marginBottom: 8,
   },
   headlineSmall: {
-    fontSize: 22,
-    lineHeight: 32,
+    ...fontMetrics('title1'),
   },
   headlineAccent: {
     color: AUTH_COLORS.primary,
@@ -380,15 +375,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subtext: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...fontStyle('callout', 400),
     color: AUTH_COLORS.body,
-    fontFamily: FONT_BODY,
     maxWidth: 310,
   },
   subtextSmall: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...fontMetrics('callout'),
   },
   formCard: {
     marginHorizontal: 16,
@@ -412,10 +404,8 @@ const styles = StyleSheet.create({
     borderRadius: 22,
   },
   fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: AUTH_COLORS.label,
-    fontFamily: FONT_HEAD,
     marginBottom: 8,
   },
   inputRow: {
@@ -456,25 +446,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countryText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: AUTH_COLORS.primary,
-    fontFamily: FONT_HEAD,
   },
   phoneInput: {
     flex: 1,
     minWidth: 0,
     height: '100%',
     paddingHorizontal: 14,
-    fontSize: 16,
-    fontWeight: '700',
+    ...fontStyle('headline', 700),
     color: AUTH_COLORS.ink,
-    fontFamily: FONT_HEAD,
-    letterSpacing: 0.3,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none', width: 0, flexBasis: 0 } : {}),
   },
   phoneInputSmall: {
-    fontSize: 16,
+    ...fontMetrics('bodyLarge'),
     paddingHorizontal: 12,
   },
   clearTouchTarget: {
@@ -501,17 +486,13 @@ const styles = StyleSheet.create({
     minHeight: 18,
   },
   mutedHelperText: {
-    fontSize: 12,
-    fontWeight: '500',
+    ...fontStyle('caption', 500),
     color: AUTH_COLORS.muted,
-    fontFamily: FONT_BODY,
   },
   errorHelperText: {
     marginLeft: 6,
-    fontSize: 12,
-    fontWeight: '600',
+    ...fontStyle('caption', 600),
     color: AUTH_COLORS.error,
-    fontFamily: FONT_BODY,
     flexShrink: 1,
   },
   registerRow: {
@@ -521,22 +502,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   registerLead: {
-    fontSize: 14,
+    ...fontStyle('callout', 400),
     color: AUTH_COLORS.body,
-    fontFamily: FONT_BODY,
   },
   registerLink: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...fontStyle('callout', 700),
     color: AUTH_COLORS.primary,
-    fontFamily: FONT_HEAD,
   },
   termsText: {
-    fontSize: 12,
-    lineHeight: 17,
+    ...fontStyle('caption', 400),
     color: AUTH_COLORS.muted,
     textAlign: 'center',
-    fontFamily: FONT_BODY,
   },
   termsLink: {
     fontWeight: '700',
@@ -554,7 +530,7 @@ const styles = StyleSheet.create({
     height: 44,
   },
   accessoryHint: {
-    fontSize: 12,
+    ...fontMetrics('caption'),
     color: AUTH_COLORS.body,
   },
   keyboardDoneBtn: {
@@ -564,8 +540,7 @@ const styles = StyleSheet.create({
     backgroundColor: AUTH_COLORS.blushSoft,
   },
   accessoryDoneText: {
-    fontSize: 12,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: AUTH_COLORS.primary,
   },
 });

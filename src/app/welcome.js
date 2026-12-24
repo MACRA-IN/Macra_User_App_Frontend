@@ -25,6 +25,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing, typography, shadows } from '../theme';
 import { AppText } from '../components';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 const WELCOME_HERO_IMAGE = require('../../assets/food-otp-lifestyle.jpg');
 
@@ -194,9 +195,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   brandTitle: {
-    fontSize: 32,
-    letterSpacing: -0.6,
-    fontFamily: typography.headingFontFamily,
+    ...fontStyle('display', 400),
   },
   skipBtn: {
     paddingVertical: 6,
@@ -220,20 +219,15 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   kicker: {
-    fontSize: 12,
-    letterSpacing: 1.2,
+    ...fontMetrics('caption'),
     marginBottom: 6,
   },
   heading: {
-    fontSize: 32,
-    lineHeight: 41.5,
-    letterSpacing: -0.8,
-    fontFamily: typography.headingFontFamily,
+    ...fontStyle('display', 400),
     marginBottom: 10,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
+    ...fontMetrics('callout'),
     color: colors.muted,
   },
   carouselIndicators: {
@@ -271,8 +265,7 @@ const styles = StyleSheet.create({
     ...shadows.subtle,
   },
   primaryBtnText: {
-    fontSize: 14,
-    letterSpacing: 0,
+    ...fontMetrics('callout'),
   },
   secondaryBtn: {
     height: 52,
@@ -285,7 +278,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   secondaryBtnText: {
-    fontSize: 14,
-    letterSpacing: 0,
+    ...fontMetrics('callout'),
   },
 });
