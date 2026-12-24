@@ -41,12 +41,13 @@ export const useCustomerStore = create((set, get) => ({
   savedAddresses: [],
 
   // Actions
-  // refreshToken === undefined keeps the current one (profile updates); pass null to drop it.
-  setCustomer: (customerData, token = null, refreshToken) => {
+  // token === undefined or refreshToken === undefined keeps the current value (profile updates).
+  // Pass null explicitly to clear a token.
+  setCustomer: (customerData, token = undefined, refreshToken = undefined) => {
     set((state) => ({
       customer: customerData,
       isAuthenticated: !!customerData && !customerData.isGuest,
-      authToken: token,
+      authToken: token === undefined ? state.authToken : token,
       refreshToken: refreshToken === undefined ? state.refreshToken : refreshToken,
     }));
     const { customer, authToken, refreshToken: stored, isAuthenticated } = get();

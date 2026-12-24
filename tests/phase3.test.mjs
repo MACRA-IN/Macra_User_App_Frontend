@@ -103,13 +103,13 @@ test('Design system integrity: zero Unicode emojis inside src/', () => {
   assert.deepEqual(emojis, []);
 });
 
-test('Mobile reload & fresh QR require login instead of persisting stale Keychain sessions', () => {
+test('Native session persists in SecureStore with separate keys and purges legacy v1 key once', () => {
   const sessionSrc = fs.readFileSync(path.join(ROOT, 'src/services/session/sessionStore.js'), 'utf8');
   const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/_layout.js'), 'utf8');
-  assert.match(sessionSrc, /purgePersistedSession/);
-  assert.doesNotMatch(sessionSrc, /setItemAsync/);
+  assert.match(sessionSrc, /purgeLegacyKeyOnce/);
+  assert.match(sessionSrc, /setItemAsync/);
+  assert.match(sessionSrc, /macra\.customer\.refresh\.v2/);
   assert.match(layoutSrc, /hasSeenSplash/);
-  assert.doesNotMatch(layoutSrc, /Platform\.OS\s*!==\s*'web'.*sessionRestored/);
 });
 
 test('Out-of-coverage Coming Soon experience and support ticket limit removal are wired', () => {
