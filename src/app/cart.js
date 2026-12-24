@@ -25,6 +25,8 @@ import { calculateHaversineDistanceKm } from '../services/location/placesSearchS
 import kitchenRepository from '../repositories/kitchenRepository';
 import couponRepository from '../repositories/couponRepository';
 import networkService from '../services/network/networkService';
+import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
+import { isKitchenClosed, kitchenClosedMessage } from '../utils/kitchenStatus';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -60,6 +62,11 @@ export default function CartReviewScreen() {
     getNutritionalSummary,
     cartKitchenId,
   } = useCartStore();
+
+  // Server-decided open/closed for the basket's kitchen, refreshed on focus and every 30 s.
+  const kitchenStatus = useKitchenOpenStatus(cartKitchenId || assignedKitchen?.id || null);
+  const kitchenClosed = isKitchenClosed(kitchenStatus);
+  const kitchenClosedText = kitchenClosed ? kitchenClosedMessage(kitchenStatus?.opensAt) : null;
 
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
@@ -204,7 +211,11 @@ export default function CartReviewScreen() {
       });
 
       if (!serviceRes.isServiceable) {
-        setValidationError(serviceRes.message || 'Kitchen hub is currently unavailable for this address.');
+        setValidationError(
+          serviceRes.reason === 'KITCHEN_CLOSED' || serviceRes.status === 'KITCHEN_CLOSED'
+            ? kitchenClosedMessage(serviceRes.opensAt)
+            : serviceRes.message || 'Kitchen hub is currently unavailable for this address.'
+        );
         return;
       }
 
@@ -229,6 +240,10 @@ export default function CartReviewScreen() {
   };
 
   const handleProceedToPayment = async () => {
+    if (kitchenClosed) {
+      setValidationError(kitchenClosedText);
+      return;
+    }
     if (!networkService.isConnected) {
       Alert.alert('Offline Mode', 'Please connect to the internet to place your order.', [{ text: 'OK' }]);
       return;
@@ -316,6 +331,7 @@ export default function CartReviewScreen() {
             icon={<AppIcon name="arrow-right" size={16} color="#FFFFFF" />}
             onPress={handleProceedToPayment}
             loading={revalidating}
+            disabled={kitchenClosed}
             style={styles.checkoutBtn}
           />
         </View>
@@ -336,6 +352,16 @@ export default function CartReviewScreen() {
         discount={couponCelebration?.discount}
         onClose={() => setCouponCelebration(null)}
       />
+
+      {/* Kitchen closed (server status) */}
+      {kitchenClosedText && kitchenClosedText !== validationError && (
+        <View style={styles.errorBanner}>
+          <AppIcon name="alert" size={14} color={colors.error} />
+          <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6, flex: 1 }}>
+            {kitchenClosedText}
+          </AppText>
+        </View>
+      )}
 
       {/* Revalidation Error Banner */}
       {validationError && (

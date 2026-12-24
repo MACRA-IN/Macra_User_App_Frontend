@@ -32,6 +32,8 @@ import orderRepository from '../repositories/orderRepository';
 import paymentService from '../services/api/paymentService';
 import promotionsService from '../services/api/promotionsService';
 import RazorpayCheckout from '../components/payment/RazorpayCheckout';
+import { isKitchenClosed, isKitchenClosedError, kitchenClosedErrorMessage, kitchenClosedMessage } from '../utils/kitchenStatus';
+import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -56,6 +58,7 @@ function messageFor(err) {
   if (err?.isNetworkError) {
     return 'We could not confirm your order because the connection dropped. Tap retry again: you will not be charged twice or get a duplicate order.';
   }
+  if (isKitchenClosedError(err)) return kitchenClosedErrorMessage(err);
   switch (err?.code) {
     case 'ONLINE_PAYMENT_UNAVAILABLE':
     case 'PAYMENT_PROVIDER_UNAVAILABLE':
@@ -206,6 +209,8 @@ export default function PaymentSelectScreen() {
   const formattedTotal = formatAmount(estimatedTotal);
   const kitchenId = assignedKitchen?.id || cartKitchenId;
   const addressId = selectedAddress?.addressId || selectedAddress?.id;
+  const kitchenStatus = useKitchenOpenStatus(kitchenId);
+  const kitchenClosed = isKitchenClosed(kitchenStatus);
 
   useEffect(() => {
     if (pathname === '/payment-select' && !orderPlacedRef.current && items.length === 0 && !placing && !intent) {
@@ -454,7 +459,7 @@ export default function PaymentSelectScreen() {
             }
             onPress={handlePlaceOrder}
             loading={placing || verifying}
-            disabled={placing || verifying || loadingConfig}
+            disabled={placing || verifying || loadingConfig || (kitchenClosed && !intent)}
             size="large"
           />
         </View>
@@ -467,6 +472,14 @@ export default function PaymentSelectScreen() {
           Your order is sent to the kitchen only after payment is verified.
         </AppText>
       </View>
+
+      {kitchenClosed && !error ? (
+        <View style={styles.errorCard}>
+          <AppText variant="caption" weight="bold" color="#B91C1C">
+            {kitchenClosedMessage(kitchenStatus?.opensAt)}
+          </AppText>
+        </View>
+      ) : null}
 
       {error ? (
         <View style={styles.errorCard}>
