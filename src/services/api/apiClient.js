@@ -7,8 +7,10 @@
 import axios from 'axios';
 import ENV from '../../config/env';
 import useCustomerStore from '../../store/useCustomerStore';
+import { loadSession } from '../session/sessionStore';
 
 export const API_BASE_URL = ENV.apiUrl;
+export const REFRESH_GRACE_RETRY_MS = 1000;
 
 const apiClient = axios.create({
   baseURL: ENV.apiUrl,
@@ -84,21 +86,43 @@ const flattenEnvelope = (body) => {
 // concurrent 401s share one in-flight refresh) and replay the request. Only a rejected refresh signs out.
 let refreshInFlight = null;
 
+function getRefreshErrorCode(err) {
+  return err?.response?.data?.error?.code || err?.response?.data?.code || null;
+}
+
+async function performRefreshRequest(refreshToken) {
+  const response = await axios.post(`${ENV.apiUrl}/users/auth/refresh`, { refreshToken }, { timeout: ENV.timeoutMs });
+  const body = response.data?.data && typeof response.data.data === 'object' ? response.data.data : response.data;
+  if (!body?.accessToken || !body?.refreshToken) throw new Error('REFRESH_RESPONSE_INVALID');
+  useCustomerStore.getState().setTokens(body.accessToken, body.refreshToken);
+  return body.accessToken;
+}
+
 export function refreshAccessToken() {
   if (refreshInFlight) return refreshInFlight;
   const { refreshToken } = useCustomerStore.getState();
   if (!refreshToken) return Promise.reject(new Error('NO_REFRESH_TOKEN'));
-  refreshInFlight = axios
-    .post(`${ENV.apiUrl}/users/auth/refresh`, { refreshToken }, { timeout: ENV.timeoutMs })
-    .then((response) => {
-      const body = response.data?.data && typeof response.data.data === 'object' ? response.data.data : response.data;
-      if (!body?.accessToken || !body?.refreshToken) throw new Error('REFRESH_RESPONSE_INVALID');
-      useCustomerStore.getState().setTokens(body.accessToken, body.refreshToken);
-      return body.accessToken;
-    })
-    .finally(() => {
-      refreshInFlight = null;
-    });
+  refreshInFlight = (async () => {
+    try {
+      return await performRefreshRequest(refreshToken);
+    } catch (err) {
+      // Concurrent rotation race: never clear session here. Wait ~1s, re-read newest tokens from
+      // secure storage, and retry the refresh once. Only a definitive invalid-token 401 logs out.
+      if (getRefreshErrorCode(err) === 'REFRESH_REPLAY_GRACE') {
+        await new Promise((resolve) => setTimeout(resolve, REFRESH_GRACE_RETRY_MS));
+        const stored = await loadSession().catch(() => null);
+        const latestRefresh = stored?.refreshToken || useCustomerStore.getState().refreshToken;
+        if (stored?.refreshToken && stored.accessToken) {
+          useCustomerStore.getState().setTokens(stored.accessToken, stored.refreshToken);
+        }
+        if (!latestRefresh) throw err;
+        return await performRefreshRequest(latestRefresh);
+      }
+      throw err;
+    }
+  })().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
@@ -139,9 +163,15 @@ apiClient.interceptors.response.use(
         original.headers = { ...(original.headers || {}), Authorization: `Bearer ${token}` };
         return apiClient(original);
       } catch (refreshError) {
-        // Only an explicit rejection of the refresh token ends the session; a network blip does not.
+        // Only an explicit invalid-token rejection of the refresh token ends the session.
+        // REFRESH_REPLAY_GRACE and network blips never log the user out.
         const refreshStatus = refreshError?.response?.status;
-        if (refreshStatus === 401 || refreshStatus === 403 || refreshError?.message === 'REFRESH_RESPONSE_INVALID') {
+        const refreshCode = getRefreshErrorCode(refreshError);
+        const isDefinitiveInvalid =
+          (refreshStatus === 401 && refreshCode !== 'REFRESH_REPLAY_GRACE') ||
+          refreshStatus === 403 ||
+          refreshError?.message === 'REFRESH_RESPONSE_INVALID';
+        if (isDefinitiveInvalid) {
           safeDisconnectSocket();
           useCustomerStore.getState().logout();
         }
