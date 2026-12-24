@@ -112,7 +112,7 @@ export default function PrivacyPolicyScreen() {
               Macra Privacy & Grievance Desk
             </AppText>
             <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-              Email: privacy@macrafood.in • Hyderabad, Telangana 500081
+              Email: privacy@macra.in • Hyderabad, Telangana 500081
             </AppText>
           </View>
         </View>

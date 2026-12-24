@@ -34,7 +34,7 @@
         "EXPO_PUBLIC_USE_MOCKS": "false",
         "EXPO_PUBLIC_CURRENCY_SYMBOL": "₹",
         "EXPO_PUBLIC_DEFAULT_CITY": "Hyderabad",
-        "EXPO_PUBLIC_APP_NAME": "Macra Food",
+        "EXPO_PUBLIC_APP_NAME": "MACRA",
         "EXPO_PUBLIC_SUPPORT_EMAIL": "support@macra.in"
       }
     },
@@ -46,7 +46,8 @@
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_USE_MOCKS": "false",
-        "EXPO_PUBLIC_APP_NAME": "MACRA"
+        "EXPO_PUBLIC_APP_NAME": "MACRA",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@macra.in"
       }
     }
   },

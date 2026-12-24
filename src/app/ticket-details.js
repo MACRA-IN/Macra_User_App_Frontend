@@ -33,16 +33,16 @@ import supportRepository from '../repositories/supportRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import { getTicketStatusBadge } from './my-tickets';
 
-const PRIMARY_PINK = '#FF2B85';
-const BG_SNOW = '#FFFBFC';
-const PASTEL_PINK = '#FFCAE4';
+const PRIMARY_PINK = '#FF2D8D';
+const BG_SNOW = '#FFF6FA';
+const PASTEL_PINK = '#FFD7E9';
 const SOFT_PINK = '#FFF0F6';
-const TEXT_DARK = '#1A0B14';
+const TEXT_DARK = '#1F1F1F';
 const TEXT_MUTED = '#6B5A63';
 const BORDER_COLOR = '#EFE3E9';
 
 const WHATSAPP_INTL = '918309180145';
-const SUPPORT_EMAIL = 'support@macrafood.in';
+const SUPPORT_EMAIL = ENV.supportEmail;
 
 function fmtDateTime(val) {
   if (!val) return '';

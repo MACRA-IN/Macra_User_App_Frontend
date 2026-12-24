@@ -14,7 +14,10 @@ const ENV = {
   isDev: (process.env.EXPO_PUBLIC_APP_ENV || 'development') === 'development',
   isProd: process.env.EXPO_PUBLIC_APP_ENV === 'production',
   useMocks: false,
-  appName: process.env.EXPO_PUBLIC_APP_NAME || 'Macra Food',
+  appName: process.env.EXPO_PUBLIC_APP_NAME || 'MACRA',
+  supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'support@macra.in',
+  privacyEmail: process.env.EXPO_PUBLIC_PRIVACY_EMAIL || 'privacy@macra.in',
+  legalEntity: 'JUNE LABS PRIVATE LIMITED',
   currencySymbol: process.env.EXPO_PUBLIC_CURRENCY_SYMBOL || '₹',
   defaultCity: process.env.EXPO_PUBLIC_DEFAULT_CITY || 'Hyderabad',
   // Map viewport only (where the map opens before GPS/search). Never saved as an address.

@@ -27,19 +27,20 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { AppText, AppIcon } from '../components';
+import ENV from '../config/env';
 import supportRepository from '../repositories/supportRepository';
 import orderRepository from '../repositories/orderRepository';
 import useCustomerStore from '../store/useCustomerStore';
 
-const PRIMARY_PINK = '#FF2B85';
-const BG_SNOW = '#FFFBFC';
+const PRIMARY_PINK = '#FF2D8D';
+const BG_SNOW = '#FFF6FA';
 const SOFT_PINK = '#FFF0F6';
 const HERO_PINK = '#FCE9F1';
-const TEXT_DARK = '#1A0B14';
+const TEXT_DARK = '#1F1F1F';
 const TEXT_MUTED = '#6B5A63';
 const BORDER_COLOR = '#EAE0E5';
 const DIVIDER_COLOR = '#F2E8ED';
-const SUPPORT_EMAIL = 'support@macrafood.in';
+const SUPPORT_EMAIL = ENV.supportEmail;
 
 const FAQ_CATEGORIES = [
   { id: 'ALL', label: 'All' },
