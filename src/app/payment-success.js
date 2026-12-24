@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mainHeading: {
-    ...fontStyle('display', 400),
+    ...fontMetrics('display'),
     textAlign: 'center',
     marginBottom: 6,
   },

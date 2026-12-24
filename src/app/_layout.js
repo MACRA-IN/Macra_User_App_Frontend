@@ -3,7 +3,7 @@
  * Configures SafeAreaProvider, StatusBar, and Stack navigation.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { View, StyleSheet, Platform, Pressable, Animated, AppState } from 'react-native';
 import AppText from '../components/common/AppText';
 import { Stack, useRouter, usePathname } from 'expo-router';
@@ -30,6 +30,7 @@ import { fontAssets, fontStyle, fontMetrics } from '../theme/typography';
 // so the first screen never flashes in a system font.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const SPLASH_SESSION_WAIT_MS = 2500;
+const FONT_WAIT_MS = 4000;
 
 // The EAS build already stops on a wrong production environment (scripts/tools/check-production-env.mjs).
 // This logs it again at startup for any build made another way; it does not block the app.
@@ -130,7 +131,28 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const sessionRestored = useCustomerStore((state) => state.sessionRestored);
   const [sessionWaitOver, setSessionWaitOver] = useState(false);
-  const fontsReady = fontsLoaded || !!fontError;
+  // Never wait on fonts forever: after FONT_WAIT_MS render with whatever is loaded (system font fallback).
+  const [fontWaitOver, setFontWaitOver] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setFontWaitOver(true), FONT_WAIT_MS);
+    return () => clearTimeout(t);
+  }, []);
+  const fontsReady = fontsLoaded || !!fontError || fontWaitOver;
+  // Navigation from a notification tap can arrive before the Stack is mounted (cold start):
+  // queue it until the navigator exists.
+  const navReadyRef = useRef(false);
+  const pendingNavRef = useRef(null);
+  const navigateWhenReady = useCallback((go) => {
+    if (navReadyRef.current) go();
+    else pendingNavRef.current = go;
+  }, []);
+  useEffect(() => {
+    if (!fontsReady) return;
+    navReadyRef.current = true;
+    const go = pendingNavRef.current;
+    pendingNavRef.current = null;
+    if (go) go();
+  }, [fontsReady]);
   useEffect(() => {
     if (fontError) console.warn('[Macra] Bundled fonts failed to load; using system fonts.', fontError?.message);
   }, [fontError]);
@@ -332,13 +354,13 @@ export default function RootLayout() {
               promotionsService.recordCampaignEvent(data.campaignId, 'OPENED').catch(() => {});
             }
             if (data?.type === 'RIDER_MESSAGE' && data?.orderId) {
-              router.push({ pathname: '/order-tracking', params: { orderId: data.orderId, chat: '1' } });
+              navigateWhenReady(() => router.push({ pathname: '/order-tracking', params: { orderId: data.orderId, chat: '1' } }));
             } else if (data?.orderId) {
-              router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } });
+              navigateWhenReady(() => router.push({ pathname: '/order-tracking', params: { orderId: data.orderId } }));
             } else {
               const target = data?.deepLink || data?.route;
               if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')) {
-                router.push(target);
+                navigateWhenReady(() => router.push(target));
               }
             }
           },

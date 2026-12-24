@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   brandTitle: {
-    ...fontStyle('display', 400),
+    ...fontMetrics('display'),
   },
   skipBtn: {
     paddingVertical: 6,
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   heading: {
-    ...fontStyle('display', 400),
+    ...fontMetrics('display'),
     marginBottom: 10,
   },
   subtitle: {
