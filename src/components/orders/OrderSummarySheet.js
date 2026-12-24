@@ -194,7 +194,7 @@ export default function OrderSummarySheet({
                   <View style={styles.cardBlock}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                       <AppIcon name="map-pin" size={15} color={colors.primary} style={{ marginTop: 2 }} />
-                      <AppText variant="caption" color="#334155" style={{ flex: 1, lineHeight: 18 }}>
+                      <AppText variant="caption" color="#334155" style={{ flex: 1 }}>
                         {order.deliveryAddress}
                       </AppText>
                     </View>

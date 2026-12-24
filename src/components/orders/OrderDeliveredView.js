@@ -15,6 +15,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors, shadows, spacing } from '../../theme';
 import AppIcon from '../common/AppIcon';
 import AppText from '../common/AppText';
+import { fontMetrics } from '../../theme/typography';
 
 const MAX_COMMENT_LENGTH = 500;
 const STAR_PINK = '#FF2B85';
@@ -568,8 +569,7 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     marginTop: 12,
-    fontSize: 28,
-    lineHeight: 34,
+    ...fontMetrics('display'),
   },
   heroSubtitle: {
     marginTop: 4,
@@ -642,8 +642,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   ratingHeading: {
-    fontSize: 18,
-    lineHeight: 22,
+    ...fontMetrics('title2'),
   },
   riderSub: {
     marginTop: 1,
@@ -685,8 +684,7 @@ const styles = StyleSheet.create({
   commentInputInner: {
     flex: 1,
     minHeight: 54,
-    fontSize: 14,
-    lineHeight: 20,
+    ...fontMetrics('callout'),
     color: '#0F172A',
     paddingTop: 2,
     paddingBottom: 2,

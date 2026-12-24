@@ -21,6 +21,7 @@ import {
 } from '../../services/socket/orderSocketService';
 import AppIcon from '../common/AppIcon';
 import AppText from '../common/AppText';
+import { fontMetrics } from '../../theme/typography';
 
 const QUICK_INSTRUCTIONS = [
   'Please ring the bell once',
@@ -513,7 +514,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     paddingHorizontal: 12,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: '#111827',
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   },

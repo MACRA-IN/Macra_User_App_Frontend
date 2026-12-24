@@ -19,6 +19,7 @@ import {
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import AppText from '../common/AppText';
 import { formatEtaRange, rangeFrom } from '../../utils/eta';
+import { fontMetrics, fontStyle } from '../../theme/typography';
 
 const TOKENS = {
   ink: '#FFFFFF',
@@ -562,16 +563,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   titleText: {
-    fontSize: 12.5,
-    lineHeight: 16,
-    fontWeight: '700',
+    ...fontStyle('caption', 700),
     color: TOKENS.titleInk,
-    letterSpacing: -0.1,
     flexShrink: 1,
   },
   subtitleText: {
-    fontSize: 10.5,
-    lineHeight: 14,
+    ...fontMetrics('micro'),
     color: TOKENS.mutedLight,
     marginTop: 1,
   },
@@ -591,10 +588,8 @@ const styles = StyleSheet.create({
     borderColor: '#A7F3D0',
   },
   ctaText: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    ...fontStyle('micro', 700),
     color: '#FFFFFF',
-    letterSpacing: -0.1,
   },
   ctaTextDelivered: {
     color: '#0B7A4B',

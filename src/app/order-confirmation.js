@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginBottom: spacing.xl,
-    lineHeight: 22,
   },
   orderCard: {
     backgroundColor: '#FFFFFF',

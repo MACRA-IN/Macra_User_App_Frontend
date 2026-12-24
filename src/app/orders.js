@@ -26,6 +26,7 @@ import { ListScreenSkeleton } from '../components/common/Skeletons';
 import orderRepository from '../repositories/orderRepository';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
+import { fontMetrics } from '../theme/typography';
 
 const FILTERS = [
   { id: 'ALL', label: 'All Orders' },
@@ -1465,7 +1466,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#CBD5E1',
     padding: 12,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: '#0F172A',
     minHeight: 76,
     textAlignVertical: 'top',
@@ -1526,7 +1527,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: colors.textPrimary,
     paddingVertical: 0,
   },
@@ -1718,7 +1719,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   postCommentText: {
-    lineHeight: 21,
     marginTop: spacing.xs,
   },
 });

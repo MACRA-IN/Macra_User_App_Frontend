@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme';
 import AppIcon from '../common/AppIcon';
 import AppText from '../common/AppText';
+import { fontMetrics } from '../../theme/typography';
 
 const FOOD_TAGS = [
   'Fresh & Hot',
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 12,
-    fontSize: 14,
+    ...fontMetrics('callout'),
     color: '#111827',
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   },

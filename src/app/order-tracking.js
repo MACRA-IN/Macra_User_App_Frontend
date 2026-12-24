@@ -49,6 +49,7 @@ import orderService from '../services/api/orderService';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
 import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
+import { fontMetrics, fontStyle } from '../theme/typography';
 
 const TERMINAL_STATUSES = [
   'DELIVERED',
@@ -941,7 +942,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 16,
+    ...fontMetrics('bodyLarge'),
   },
   allOrdersBtn: {
     backgroundColor: '#FFF1F6',
@@ -1137,7 +1138,7 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     marginTop: 5,
-    fontSize: 10,
+    ...fontMetrics('micro'),
     textAlign: 'center',
   },
   timelineToggleBtn: {
@@ -1220,11 +1221,8 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   pinCodeText: {
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: '800',
+    ...fontStyle('display', 800),
     color: '#0B874B',
-    letterSpacing: 1.5,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
