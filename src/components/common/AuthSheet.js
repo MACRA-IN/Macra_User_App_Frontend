@@ -174,7 +174,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
       onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.sheetOverlay}
       >
         <Pressable style={styles.sheetBackdrop} onPress={handleClose} />
@@ -249,7 +249,12 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
           {/* Step 1: Phone Entry */}
           {step === 'phone' && (
-            <View style={styles.sheetBody}>
+            <ScrollView
+              style={styles.sheetBody}
+              contentContainerStyle={{ paddingBottom: 16 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
               <View style={styles.phoneInputRow}>
                 <View style={styles.countryCodeBadge}>
                   <AppText variant="body" weight="bold" color={colors.textPrimary}>
@@ -312,12 +317,17 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
               <AppText variant="caption" color={colors.textSecondary} align="center" style={styles.termsText}>
                 By continuing, you agree to our Terms of Service & Privacy Policy
               </AppText>
-            </View>
+            </ScrollView>
           )}
 
           {/* Step 2: OTP Verification */}
           {step === 'otp' && (
-            <View style={styles.sheetBody}>
+            <ScrollView
+              style={styles.sheetBody}
+              contentContainerStyle={{ paddingBottom: 16 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
               <View style={styles.otpInputBox}>
                 <TextInput
                   style={styles.otpTextInput}
@@ -336,7 +346,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 
               <View style={styles.otpMetaRow}>
                 <Pressable onPress={() => setStep('phone')} hitSlop={8}>
-                  <AppText variant="caption" weight="bold" color="#FF2B85">
+                  <AppText variant="caption" weight="bold" color={colors.primary}>
                     Change Number
                   </AppText>
                 </Pressable>
@@ -370,7 +380,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                   </>
                 )}
               </Pressable>
-            </View>
+            </ScrollView>
           )}
 
           {/* Step 3: Profile Details (Only in Sign Up Mode) */}
@@ -378,6 +388,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
             <ScrollView
               style={styles.scrollBody}
               contentContainerStyle={{ paddingBottom: 20 }}
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
               {/* First Name & Last Name */}

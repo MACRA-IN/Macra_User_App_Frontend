@@ -341,7 +341,7 @@ export default function OtpScreen() {
       <StatusBar style="dark" translucent={false} backgroundColor={AUTH_COLORS.pageBg} />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardContainer}
       >
         <ScrollView
