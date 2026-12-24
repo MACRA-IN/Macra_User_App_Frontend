@@ -153,44 +153,50 @@ export default function PinDeliverySpotScreen() {
       setIsResolving(true);
 
       const cached = key ? geocodeCache.get(key) : undefined;
-      const [res, zoneCheck] = await Promise.all([
-        cached
-          ? Promise.resolve(cached)
-          : locationRepository
-              .reverseGeocodePin(lat, lng, { signal: controller?.signal })
-              .catch(() => ({ success: false })),
-        kitchenRepository.assignKitchen({ latitude: lat, longitude: lng }).catch(() => null),
-      ]);
+      // Address and delivery-area check run in parallel, and each shows as soon as it arrives: the
+      // doorstep address no longer waits for the (slower) kitchen check. Confirm stays disabled
+      // (isResolving) until both are done.
+      const addressStep = (cached
+        ? Promise.resolve(cached)
+        : locationRepository
+            .reverseGeocodePin(lat, lng, { signal: controller?.signal })
+            .catch(() => ({ success: false }))
+      ).then((res) => {
+        if (seq !== resolveSeqRef.current || res?.aborted) return;
+        if (!cached && key && res?.success && res?.address) geocodeCache.set(key, res);
+        if (res?.success && res?.address) {
+          const addr = res.address;
+          setResolvedAddress({
+            ...addr,
+            street: addr.street || addr.fullFormattedAddress || addr.area || 'Pinned delivery spot',
+          });
+        } else {
+          setResolvedAddress((prev) => ({
+            ...prev,
+            street: prev.fullFormattedAddress || prev.area || prev.street || 'Pinned delivery spot',
+          }));
+        }
+      });
 
-      if (seq !== resolveSeqRef.current || res?.aborted) return;
-      if (!cached && key && res?.success && res?.address) geocodeCache.set(key, res);
-
-      if (res?.success && res?.address) {
-        const addr = res.address;
-        setResolvedAddress({
-          ...addr,
-          street: addr.street || addr.fullFormattedAddress || addr.area || 'Pinned delivery spot',
+      const zoneStep = kitchenRepository
+        .assignKitchen({ latitude: lat, longitude: lng })
+        .catch(() => null)
+        .then((zoneCheck) => {
+          if (seq !== resolveSeqRef.current || !zoneCheck) return;
+          setZoneStatus({
+            isServiceable: Boolean(zoneCheck.isServiceable),
+            zone: zoneCheck.assignedKitchen || null,
+            kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
+            deliveryFee: zoneCheck.deliveryFee ?? 0,
+            etaMinutes:
+              zoneCheck.assignedKitchen?.estimatedDeliveryMinutes ??
+              zoneCheck.estimatedDeliveryMinutes ??
+              null,
+            message: zoneCheck.assignmentReason || zoneCheck.message || '',
+          });
         });
-      } else {
-        setResolvedAddress((prev) => ({
-          ...prev,
-          street: prev.fullFormattedAddress || prev.area || prev.street || 'Pinned delivery spot',
-        }));
-      }
 
-      if (zoneCheck) {
-        setZoneStatus({
-          isServiceable: Boolean(zoneCheck.isServiceable),
-          zone: zoneCheck.assignedKitchen || null,
-          kitchenName: zoneCheck.assignedKitchen?.name || 'Macra Cloud Kitchen',
-          deliveryFee: zoneCheck.deliveryFee ?? 0,
-          etaMinutes:
-            zoneCheck.assignedKitchen?.estimatedDeliveryMinutes ??
-            zoneCheck.estimatedDeliveryMinutes ??
-            null,
-          message: zoneCheck.assignmentReason || zoneCheck.message || '',
-        });
-      }
+      await Promise.all([addressStep, zoneStep]);
     } catch (_) {
     } finally {
       if (seq === resolveSeqRef.current) {

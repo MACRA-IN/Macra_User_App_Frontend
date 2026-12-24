@@ -15,6 +15,10 @@ import { create } from 'zustand';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import realTimeLocationService from '../services/location/realTimeLocationService';
+import { distanceMeters } from '../utils/mapGeo';
+
+/** A "current location" delivery spot follows the phone only after it moves this far. */
+const DEVICE_DELIVERY_MOVE_METERS = 30;
 
 // In-memory geocode cache (5 decimal places ~ 1.1 meters precision)
 const geocodeCache = new Map();
@@ -99,7 +103,13 @@ export const useLocationStore = create((set, get) => ({
   setDeviceLocation: (location) => {
     if (!location) return;
     const currentDelivery = get().deliveryLocation;
-    const shouldSyncDelivery = !currentDelivery || currentDelivery.source === 'device';
+    // GPS readings jitter by a few metres: only move a "current location" delivery spot when the
+    // customer has really moved, else every reading re-geocodes and re-checks the kitchen (Home kept
+    // reloading under the pin screen).
+    const moved = !currentDelivery
+      || currentDelivery.latitude == null
+      || distanceMeters(currentDelivery, location) > DEVICE_DELIVERY_MOVE_METERS;
+    const shouldSyncDelivery = !currentDelivery || (currentDelivery.source === 'device' && moved);
 
     set({
       deviceLocation: location,

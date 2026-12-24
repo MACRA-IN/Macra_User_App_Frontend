@@ -33,6 +33,15 @@ export function calculateHaversineDistanceKm(lat1, lon1, lat2, lon2) {
   return Math.round(dist * 10) / 10;
 }
 
+// Google bills autocomplete per session: one token from the first keystroke until a place is picked.
+let searchSessionToken = null;
+function currentSessionToken() {
+  if (!searchSessionToken) {
+    searchSessionToken = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+  }
+  return searchSessionToken;
+}
+
 // Session cache for debounced queries & resolved place details
 const queryCache = new Map();
 const placesById = new Map();
@@ -57,7 +66,9 @@ export const placesSearchService = {
     // 1. Query backend Google Geo proxy first (works across web & mobile without CORS issues)
     if (!cleanQuery.startsWith('test:')) {
       try {
-        const res = await locationService.searchAddressQuery(cleanQuery, userCoords);
+        const res = await locationService.searchAddressQuery(cleanQuery, userCoords, {
+          sessionToken: currentSessionToken(),
+        });
         const backendLocations = Array.isArray(res?.locations)
           ? res.locations
           : Array.isArray(res?.results)
@@ -68,10 +79,12 @@ export const placesSearchService = {
             const id = loc.id || `geo_${cleanQuery}_${idx}`;
             const latitude = loc.latitude != null ? Number(loc.latitude) : null;
             const longitude = loc.longitude != null ? Number(loc.longitude) : null;
-            const distanceKm =
-              userCoords?.latitude && userCoords?.longitude && latitude != null && longitude != null
-                ? calculateHaversineDistanceKm(userCoords.latitude, userCoords.longitude, latitude, longitude)
-                : null;
+            // The server gives the distance from the customer (also for suggestions without coordinates).
+            const distanceKm = loc.distanceKm != null
+              ? Number(loc.distanceKm)
+              : userCoords?.latitude && userCoords?.longitude && latitude != null && longitude != null
+              ? calculateHaversineDistanceKm(userCoords.latitude, userCoords.longitude, latitude, longitude)
+              : null;
             const item = {
               id,
               placeId: id,
@@ -180,6 +193,33 @@ export const placesSearchService = {
     if (cached && cached.latitude != null && cached.longitude != null) {
       return cached;
     }
+
+    // 2. Ask the backend (Google Place Details with the server key), closing the search session.
+    try {
+      const token = searchSessionToken;
+      searchSessionToken = null;
+      const res = await locationService.placeDetails(placeId, { sessionToken: token });
+      const place = res?.place || res?.data?.place;
+      if (place && place.latitude != null && place.longitude != null) {
+        const item = {
+          ...(cached || {}),
+          id: place.id || placeId,
+          placeId: place.id || placeId,
+          name: cached?.name || place.label || 'Selected Place',
+          formattedAddress: place.fullFormattedAddress || place.addressLine,
+          secondary: place.fullFormattedAddress || place.addressLine || cached?.secondary || '',
+          fullFormattedAddress: place.fullFormattedAddress || place.addressLine || '',
+          area: place.area || cached?.area || '',
+          city: place.city || cached?.city || '',
+          pincode: place.pincode || cached?.pincode || '',
+          street: place.street || '',
+          latitude: Number(place.latitude),
+          longitude: Number(place.longitude),
+        };
+        placesById.set(placeId, item);
+        return item;
+      }
+    } catch (_) {}
 
     // 3. Fetch from Google Places Details API (New) if enabled on key
     const apiKey =

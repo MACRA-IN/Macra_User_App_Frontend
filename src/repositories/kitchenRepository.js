@@ -5,6 +5,33 @@
 
 import kitchenService from '../services/api/kitchenService';
 
+// The same spot is asked about from several screens at once (Home under the pin screen, cart, profile)
+// and GPS jitter changes coordinates by a metre or two. Calls for the same ~11 m spot share one request
+// and its answer for a short while, so the server is not flooded and screens do not keep reloading.
+const ASSIGNMENT_TTL_MS = 30_000;
+const assignmentCache = new Map(); // key -> { at, promise }
+
+export function assignmentKey(location, cartProductIds) {
+  const lat = Number(location?.latitude ?? location?.lat);
+  const lng = Number(location?.longitude ?? location?.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+  const cart = Array.isArray(cartProductIds) && cartProductIds.length ? `|${[...cartProductIds].sort().join(',')}` : '';
+  return `${lat.toFixed(4)},${lng.toFixed(4)}${cart}`;
+}
+
+export function sharedAssignment(key, load, now = Date.now()) {
+  if (!key) return load();
+  const hit = assignmentCache.get(key);
+  if (hit && now - hit.at < ASSIGNMENT_TTL_MS) return hit.promise;
+  const promise = load().catch((error) => {
+    assignmentCache.delete(key); // never cache a failure
+    throw error;
+  });
+  assignmentCache.set(key, { at: now, promise });
+  if (assignmentCache.size > 50) assignmentCache.delete(assignmentCache.keys().next().value);
+  return promise;
+}
+
 export const kitchenRepository = {
   evaluateKitchenServiceability: async (location, { cartProductIds } = {}) => {
     const lat = Number(location?.latitude ?? location?.lat);
@@ -76,7 +103,10 @@ export const kitchenRepository = {
   },
 
   assignKitchen: async (location) => {
-    const evalRes = await kitchenRepository.evaluateKitchenServiceability(location);
+    const evalRes = await sharedAssignment(
+      assignmentKey(location),
+      () => kitchenRepository.evaluateKitchenServiceability(location)
+    );
     return {
       success: evalRes.isServiceable,
       assignedKitchen: evalRes.kitchen,

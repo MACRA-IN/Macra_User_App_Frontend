@@ -16,6 +16,7 @@ import ENV from '../../config/env';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
 import colors from '../../theme/colors';
 import MapPinOverlay from '../map/MapPinOverlay';
+import { sameCoord } from '../../utils/mapGeo';
 
 let NativeWebView = null;
 if (Platform.OS !== 'web') {
@@ -45,7 +46,8 @@ export default function RealMapView({
   const webViewRef = useRef(null);
   const iframeRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const isInternalMoveRef = useRef(false);
+  // Last centre the map itself reported: a prop change equal to it is an echo, not a move to make.
+  const lastMapCenterRef = useRef({ latitude, longitude });
   // Lock initial center so Web iframe srcDoc does not remount on every coordinate update.
   const [initialCoords] = useState(() => ({ latitude, longitude, zoom }));
 
@@ -73,8 +75,11 @@ export default function RealMapView({
       }).start();
 
       if (onLocationChange && Number.isFinite(Number(newLat)) && Number.isFinite(Number(newLng))) {
-        isInternalMoveRef.current = true;
-        onLocationChange(Number(newLat), Number(newLng));
+        const next = { latitude: Number(newLat), longitude: Number(newLng) };
+        // Leaflet also reports programmatic moves; an unchanged centre is not a new pin position.
+        if (sameCoord(next, lastMapCenterRef.current)) return;
+        lastMapCenterRef.current = next;
+        onLocationChange(next.latitude, next.longitude);
       }
     },
     [onDragStateChange, onLocationChange, pinLiftAnim]
@@ -305,10 +310,8 @@ export default function RealMapView({
 
   // External coordinate updates (e.g. search select or GPS recenter)
   useEffect(() => {
-    if (isInternalMoveRef.current) {
-      isInternalMoveRef.current = false;
-      return;
-    }
+    if (sameCoord({ latitude, longitude }, lastMapCenterRef.current)) return;
+    lastMapCenterRef.current = { latitude: Number(latitude), longitude: Number(longitude) };
     if (Platform.OS === 'web') {
       if (iframeRef.current?.contentWindow) {
         iframeRef.current.contentWindow.postMessage(

@@ -10,8 +10,10 @@ import * as Sharing from 'expo-sharing';
 import ENV from '../../config/env';
 import useCustomerStore from '../../store/useCustomerStore';
 
-function getOrderApiBase() {
-  return String(ENV.apiUrl || '').replace(/\/+$/, '');
+// ENV.apiUrl already ends in /api/v1 (e.g. https://api.example/api/v1). Strip it so the paths below,
+// which spell out /api/v1, are not doubled (that produced /api/v1/api/v1/... and a 404).
+export function getOrderApiBase(apiUrl = ENV.apiUrl) {
+  return String(apiUrl || '').replace(/\/+$/, '').replace(/\/api\/v1$/, '');
 }
 
 export async function fetchOrderInvoiceMeta(orderId) {
