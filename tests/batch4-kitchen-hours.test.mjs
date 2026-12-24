@@ -38,12 +38,12 @@ test('B4-12: cart polls status on focus every 30 s and disables checkout when cl
   assert.match(hook, /clearInterval\(timer\)/);
   const cart = read('src/app/cart.js');
   assert.match(cart, /useKitchenOpenStatus\(/);
-  assert.match(cart, /disabled=\{kitchenClosed\}/);
+  assert.match(cart, /disabled=\{kitchenClosed \|\| checkout\.busy\}/);
   assert.match(cart, /kitchenClosedMessage\(/);
 });
 
-test('B4-12: payment screen maps KITCHEN_CLOSED and blocks a new attempt while closed', () => {
-  const pay = read('src/app/payment-select.js');
+test('B4-12: online checkout maps KITCHEN_CLOSED; Review Order blocks Proceed to Pay while closed', () => {
+  const pay = read('src/hooks/useOnlineCheckout.js');
   assert.match(pay, /if \(isKitchenClosedError\(err\)\) return kitchenClosedErrorMessage\(err\);/);
-  assert.match(pay, /\(kitchenClosed && !intent\)/);
+  assert.match(read('src/app/cart.js'), /disabled=\{kitchenClosed \|\| checkout\.busy\}/);
 });

@@ -51,7 +51,7 @@ test('OTP and Login screens implement single-input autofill and keyboard avoidan
 });
 
 test('Post-order navigation resets checkout stack and tracking uses modular sheets + skeletons', () => {
-  const paymentSelect = fs.readFileSync(path.join(ROOT, 'src/app/payment-select.js'), 'utf8');
+  const paymentSelect = fs.readFileSync(path.join(ROOT, 'src/hooks/useOnlineCheckout.js'), 'utf8');
   const trackingSrc = fs.readFileSync(path.join(ROOT, 'src/app/order-tracking.js'), 'utf8');
   const homeSrc = fs.readFileSync(path.join(ROOT, 'src/app/home.js'), 'utf8');
   assert.match(paymentSelect, /dismissTo\('\/home'\)/);
@@ -138,8 +138,9 @@ test('Single-page basket review combines address check, items, coupon, and route
 
   assert.match(cartSrc, /DELIVERING TO/);
   assert.doesNotMatch(cartSrc, /FULFILLING MACRA KITCHEN/);
-  assert.match(cartSrc, /Continue to Payment/);
-  assert.match(cartSrc, /router\.push\('\/payment-select'\)/);
+  assert.match(cartSrc, /Proceed to Pay/);
+  assert.match(cartSrc, /checkout\.start\(/);
+  assert.doesNotMatch(cartSrc, /router\.push\('\/payment-select'\)/);
   assert.match(cartSrc, /router\.push\('\/checkout-address'\)/);
   assert.doesNotMatch(cartSrc, /router\.push\('\/checkout'\)/);
   assert.match(cartSrc, /iconName="shopping-bag"/);

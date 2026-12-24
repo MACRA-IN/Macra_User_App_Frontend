@@ -46,6 +46,37 @@ const ICON_PATHS = {
     </>
   ),
   check: <polyline points="20 6 9 17 4 12" />,
+  'alert-circle': (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </>
+  ),
+  'shield-check': (
+    <>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <polyline points="9 12 11 14 15 10" />
+    </>
+  ),
+  crosshair: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="22" y1="12" x2="18" y2="12" />
+      <line x1="6" y1="12" x2="2" y2="12" />
+      <line x1="12" y1="6" x2="12" y2="2" />
+      <line x1="12" y1="22" x2="12" y2="18" />
+    </>
+  ),
+  // Neutral shape for an unknown name: never a tick, which would read as "done" or "confirmed".
+  unknown: <circle cx="12" cy="12" r="3" />,
   calendar: (
     <>
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -491,6 +522,10 @@ const NATIVE_ICON_MAP = {
   favourites: { Component: Feather, iconName: 'heart' },
   clock: { Component: Feather, iconName: 'clock' },
   check: { Component: Feather, iconName: 'check' },
+  'alert-circle': { Component: Feather, iconName: 'alert-circle' },
+  info: { Component: Feather, iconName: 'info' },
+  'shield-check': { Component: MaterialCommunityIcons, iconName: 'shield-check-outline' },
+  crosshair: { Component: Feather, iconName: 'crosshair' },
   'check-circle': { Component: Feather, iconName: 'check-circle' },
   'chevron-right': { Component: Feather, iconName: 'chevron-right' },
   'chevron-left': { Component: Feather, iconName: 'chevron-left' },
@@ -572,7 +607,8 @@ export default function AppIcon({
   fill = 'none',
   style,
 }) {
-  const iconContent = ICON_PATHS[name] || ICON_PATHS.check;
+  if (typeof __DEV__ !== 'undefined' && __DEV__ && !ICON_PATHS[name]) console.warn(`AppIcon: unknown icon "${name}"`);
+  const iconContent = ICON_PATHS[name] || ICON_PATHS.unknown;
 
   // Web rendering: crisp Lucide SVG element
   if (Platform.OS === 'web') {
@@ -596,7 +632,7 @@ export default function AppIcon({
   }
 
   // Native rendering (iOS & Android): real crisp vector icons via @expo/vector-icons
-  const mapping = NATIVE_ICON_MAP[name] || { Component: Feather, iconName: 'check' };
+  const mapping = NATIVE_ICON_MAP[name] || { Component: Feather, iconName: 'circle' };
   const isFilled = fill && fill !== 'none';
   const IconComponent = isFilled && mapping.filledFamily ? mapping.filledFamily : mapping.Component;
   const resolvedIconName = isFilled && mapping.filledName ? mapping.filledName : mapping.iconName;

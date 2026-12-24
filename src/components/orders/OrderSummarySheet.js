@@ -4,6 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadows, spacing } from '../../theme';
 import AppIcon from '../common/AppIcon';
 import AppText from '../common/AppText';
+import { formatRupees } from '../../utils/price';
+
+const num = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
 
 export default function OrderSummarySheet({
   order,
@@ -19,11 +25,13 @@ export default function OrderSummarySheet({
   const itemCount = items.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
   const firstThumb = items[0]?.imageUrl || items[0]?.product?.imageUrl || null;
   const displayId = order?.displayCode || order?.id || '';
-  const totalAmount = order?.totalAmount != null ? Math.round(Number(order.totalAmount)) : 0;
-  const subtotal = order?.subtotalAmount ?? order?.subtotal ?? totalAmount;
-  const tax = order?.taxAmount ?? order?.taxes ?? 0;
-  const discount = order?.discountAmount ?? order?.discount ?? 0;
-  const deliveryFee = order?.deliveryFee ?? 0;
+  // Exact server amounts (paise precision), so the rows add up to the total shown.
+  const totalAmount = num(order?.totalAmount ?? order?.total);
+  const subtotal = num(order?.subtotalAmount ?? order?.subtotal ?? totalAmount);
+  const tax = num(order?.taxAmount ?? order?.taxes);
+  const packaging = num(order?.packagingFee);
+  const discount = num(order?.discountAmount ?? order?.discount);
+  const deliveryFee = num(order?.deliveryFee);
   const createdTime = order?.createdAt
     ? new Date(order.createdAt).toLocaleString('en-IN', {
         day: 'numeric',
@@ -62,7 +70,7 @@ export default function OrderSummarySheet({
                     {itemCount} {itemCount === 1 ? 'Item' : 'Items'}
                   </AppText>
                   <AppText variant="caption" color="#64748B" numberOfLines={1}>
-                    ₹{totalAmount} · {paymentSummary}
+                    {formatRupees(totalAmount)} · {paymentSummary}
                   </AppText>
                 </View>
               </View>
@@ -153,29 +161,35 @@ export default function OrderSummarySheet({
               <View style={styles.cardBlock}>
                 <View style={styles.billRow}>
                   <AppText variant="caption" color="#475569">Item Subtotal</AppText>
-                  <AppText variant="caption" weight="bold" color="#111827">₹{Math.round(Number(subtotal) || 0)}</AppText>
+                  <AppText variant="caption" weight="bold" color="#111827">{formatRupees(subtotal)}</AppText>
                 </View>
                 <View style={styles.billRow}>
                   <AppText variant="caption" color="#475569">Delivery Charges</AppText>
                   <AppText variant="caption" weight="bold" color={deliveryFee > 0 ? '#111827' : '#059669'}>
-                    {deliveryFee > 0 ? `₹${Math.round(Number(deliveryFee))}` : 'FREE'}
+                    {deliveryFee > 0 ? formatRupees(deliveryFee) : 'FREE'}
                   </AppText>
                 </View>
-                {Number(tax) > 0 && (
+                {packaging > 0 && (
                   <View style={styles.billRow}>
-                    <AppText variant="caption" color="#475569">Taxes & Packaging</AppText>
-                    <AppText variant="caption" weight="bold" color="#111827">₹{Math.round(Number(tax))}</AppText>
+                    <AppText variant="caption" color="#475569">Packaging</AppText>
+                    <AppText variant="caption" weight="bold" color="#111827">{formatRupees(packaging)}</AppText>
                   </View>
                 )}
-                {Number(discount) > 0 && (
+                {tax > 0 && (
+                  <View style={styles.billRow}>
+                    <AppText variant="caption" color="#475569">Taxes</AppText>
+                    <AppText variant="caption" weight="bold" color="#111827">{formatRupees(tax)}</AppText>
+                  </View>
+                )}
+                {discount > 0 && (
                   <View style={styles.billRow}>
                     <AppText variant="caption" color="#059669">Discount Applied</AppText>
-                    <AppText variant="caption" weight="bold" color="#059669">-₹{Math.round(Number(discount))}</AppText>
+                    <AppText variant="caption" weight="bold" color="#059669">-{formatRupees(discount)}</AppText>
                   </View>
                 )}
                 <View style={[styles.billRow, styles.billTotalRow]}>
                   <AppText variant="body" weight="heavy" color="#111827">Total</AppText>
-                  <AppText variant="body" weight="heavy" color={colors.primary}>₹{totalAmount}</AppText>
+                  <AppText variant="body" weight="heavy" color={colors.primary}>{formatRupees(totalAmount)}</AppText>
                 </View>
                 <View style={styles.paymentRow}>
                   <AppIcon name="credit-card" size={14} color={colors.primary} />

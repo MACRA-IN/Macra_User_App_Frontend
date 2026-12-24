@@ -46,5 +46,5 @@ test('B3-10: Root mounts SafeAreaProvider and redirect-only routes never render 
   const proc = read('src/app/payment-processing.js');
   assert.match(layout, /SafeAreaProvider/);
   assert.match(checkout, /<Redirect href="\/cart" \/>/);
-  assert.match(proc, /<Redirect href="\/payment-select" \/>/);
+  assert.match(proc, /<Redirect href="\/cart" \/>/);
 });

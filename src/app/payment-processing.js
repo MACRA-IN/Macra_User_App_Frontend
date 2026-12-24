@@ -1,11 +1,9 @@
 /**
- * Online payment gateway screens are disabled: Macra launches with Cash on Delivery only.
- * (The previous version simulated a bank gateway on the client.) Any link here goes back
- * to the Cash on Delivery step. Restore a real gateway flow when ONLINE_PAYMENTS_ENABLED
- * is switched on in macra-server.
+ * Legacy route: online payment runs inside the Razorpay gateway opened from Review Order ("Proceed to Pay").
+ * Any link here goes back to Review Order.
  */
 import { Redirect } from 'expo-router';
 
-export default function DisabledOnlinePaymentScreen() {
-  return <Redirect href="/payment-select" />;
+export default function PaymentProcessingRedirect() {
+  return <Redirect href="/cart" />;
 }

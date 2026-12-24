@@ -2,7 +2,8 @@
  * Macra Food — Unified Basket & Order Review Screen (Step 1 of 2)
  * Combines delivery address confirmation/change, fulfilling kitchen info,
  * editable basket items & customizations, coupons, nutritional summary,
- * and billing estimate before routing straight to Payment Gateway (/payment-select).
+ * and billing estimate. "Proceed to Pay" opens the Razorpay gateway directly (useOnlineCheckout): the order
+ * is confirmed only after the server verifies the payment.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,6 +31,8 @@ import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
 import { isKitchenClosed, kitchenClosedMessage } from '../utils/kitchenStatus';
 import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
 import { fontMetrics } from '../theme/typography';
+import RazorpayCheckout from '../components/payment/RazorpayCheckout';
+import useOnlineCheckout from '../hooks/useOnlineCheckout';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -47,6 +50,7 @@ export default function CartReviewScreen() {
   const [applyingSuggested, setApplyingSuggested] = useState(false);
   const [couponInlineError, setCouponInlineError] = useState(null);
   const [hasAnyCoupons, setHasAnyCoupons] = useState(false);
+  const checkout = useOnlineCheckout();
 
   const {
     items,
@@ -231,6 +235,7 @@ export default function CartReviewScreen() {
     try {
       setRevalidating(true);
       setValidationError(null);
+      checkout.clearError();
 
       // A saved delivery address is required to place an order.
       if (!hasSavedAddress) {
@@ -266,8 +271,8 @@ export default function CartReviewScreen() {
         useCustomerStore.getState().setAssignedKitchen(serviceRes.kitchen);
       }
 
-      // Proceed directly to Payment Gateway (Step 2 of 2)
-      router.push('/payment-select');
+      // Straight to the Razorpay gateway (Step 2 of 2). The order is confirmed only after payment verification.
+      await checkout.start({ kitchenId: serviceRes.kitchen?.id || cartKitchenId, addressId });
     } catch (_) {
       setValidationError('Unable to revalidate kitchen dispatch. Please try again.');
     } finally {
@@ -361,11 +366,17 @@ export default function CartReviewScreen() {
           </View>
 
           <PrimaryButton
-            title={!isAuthenticated || customer?.isGuest ? 'Log In to Continue' : 'Continue to Payment'}
+            title={
+              !isAuthenticated || customer?.isGuest
+                ? 'Log In to Continue'
+                : checkout.verifying
+                ? 'Verifying payment...'
+                : 'Proceed to Pay'
+            }
             icon={<AppIcon name="arrow-right" size={16} color="#FFFFFF" />}
             onPress={handleProceedToPayment}
-            loading={revalidating}
-            disabled={kitchenClosed}
+            loading={revalidating || checkout.busy}
+            disabled={kitchenClosed || checkout.busy}
             style={styles.checkoutBtn}
           />
         </View>
@@ -397,15 +408,24 @@ export default function CartReviewScreen() {
         </View>
       )}
 
-      {/* Revalidation Error Banner */}
-      {validationError && (
+      {/* Revalidation / payment error banner */}
+      {(validationError || checkout.error) && (
         <View style={styles.errorBanner}>
           <AppIcon name="alert" size={14} color={colors.error} />
           <AppText variant="caption" weight="bold" color={colors.error} style={{ marginLeft: 6, flex: 1 }}>
-            {validationError}
+            {validationError || checkout.error}
           </AppText>
         </View>
       )}
+
+      <RazorpayCheckout
+        {...checkout.gatewayProps}
+        prefill={{
+          name: customer?.name || undefined,
+          email: customer?.email || undefined,
+          contact: customer?.phone || undefined,
+        }}
+      />
 
       {/* Guest Notice Banner */}
       {(!isAuthenticated || customer?.isGuest) && (
@@ -797,14 +817,17 @@ export default function CartReviewScreen() {
           </AppText>
         </View>
 
-        <View style={styles.billRow}>
-          <AppText variant="caption" color={colors.textPrimary}>
-            Estimated Taxes (GST {Math.round((useCartStore.getState().billing?.gstRate ?? 0) * 1000) / 10}%)
-          </AppText>
-          <AppText variant="caption" weight="semibold" color={colors.textPrimary}>
-            ₹{taxes}
-          </AppText>
-        </View>
+        {/* No GST row while the business charges no GST (server rate 0%). */}
+        {Number(taxes) > 0 && (
+          <View style={styles.billRow}>
+            <AppText variant="caption" color={colors.textPrimary}>
+              Estimated Taxes (GST {Math.round((useCartStore.getState().billing?.gstRate ?? 0) * 1000) / 10}%)
+            </AppText>
+            <AppText variant="caption" weight="semibold" color={colors.textPrimary}>
+              ₹{taxes}
+            </AppText>
+          </View>
+        )}
 
         <View style={styles.billDivider} />
 

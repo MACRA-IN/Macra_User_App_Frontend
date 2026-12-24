@@ -1,6 +1,6 @@
 /**
  * Macra Food — Payment Failed Screen
- * Offers safe Retry Payment (same order), Change Payment Method, or Back to Checkout.
+ * Offers safe Retry Payment (same order, reopens the gateway) or Back to Review Order.
  */
 
 import React, { useState } from 'react';
@@ -28,7 +28,7 @@ export default function PaymentFailedScreen() {
 
   const handleRetry = async () => {
     if (!orderId) {
-      router.replace('/payment-select');
+      router.replace('/cart');
       return;
     }
     setError('');
@@ -37,11 +37,11 @@ export default function PaymentFailedScreen() {
       const res = await paymentService.retryPayment(orderId);
       const payIntent = res?.data || res?.paymentIntent || res;
       if (!payIntent?.orderId || !payIntent?.keyId) {
-        throw new Error('Could not restart payment. Please try choosing another method.');
+        throw new Error('Could not restart payment. Please go back to Review Order and try again.');
       }
       setIntent(payIntent);
     } catch (err) {
-      setError(err?.message || 'Unable to retry payment right now. Please choose another payment method.');
+      setError(err?.message || 'Unable to retry payment right now. Please go back to Review Order and try again.');
       setRetrying(false);
     }
   };
@@ -108,17 +108,11 @@ export default function PaymentFailedScreen() {
           />
 
           <Pressable
-            onPress={() => router.replace('/payment-select')}
+            onPress={() => router.replace('/cart')}
             style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.85 }]}
           >
             <AppText variant="bodySmall" weight="bold" color={colors.primary}>
-              Change Payment Method
-            </AppText>
-          </Pressable>
-
-          <Pressable onPress={() => router.replace('/cart')} style={styles.linkBtn}>
-            <AppText variant="bodySmall" weight="semibold" color="#475569">
-              Back to Checkout
+              Back to Review Order
             </AppText>
           </Pressable>
         </View>
