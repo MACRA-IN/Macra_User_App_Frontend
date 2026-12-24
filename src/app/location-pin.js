@@ -8,7 +8,7 @@
  * - Tooltip over the pin: "Order will be delivered here. Place the pin at your exact location"
  * - Blue dot with GPS accuracy circle + floating re-center button
  * - Google Places autocomplete search bar (India only, 300ms debounce) that moves the map
- * - Reverse-geocoding only on map idle (500ms debounce) directly driving the address
+ * - Reverse-geocoding only on map idle (250ms debounce, cancelled when stale, cached by 5-decimal coordinates)
  * - Delivery zone point-in-polygon verification; disables Confirm button if outside coverage
  * - Standardized output: { latitude, longitude, formattedAddress, area, city, pincode, placeId, accuracyMeters }
  */
@@ -24,6 +24,7 @@ import {
   Keyboard,
   Animated,
   Platform,
+  Linking,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import ENV from '../config/env';
@@ -34,8 +35,8 @@ import {
   AppIcon,
   PrimaryButton,
   LoadingIndicator,
-  RealMapView,
 } from '../components';
+import LocationMapPicker from '../components/map/LocationMapPicker';
 import locationRepository from '../repositories/locationRepository';
 import kitchenRepository from '../repositories/kitchenRepository';
 import placesSearchService from '../services/location/placesSearchService';
@@ -43,6 +44,14 @@ import realTimeLocationService from '../services/location/realTimeLocationServic
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import { fontStyle } from '../theme/typography';
+import { LruCache, coordKey, distanceMeters, gpsNoticeFor } from '../utils/mapGeo';
+
+// Reverse-geocode and search results, shared across visits to this screen.
+// Keys: coordinates rounded to 5 decimals (about 1 m) / query + coarse position.
+const geocodeCache = new LruCache(100);
+const searchCache = new LruCache(40);
+const SETTLE_DEBOUNCE_MS = 250;
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function PinDeliverySpotScreen() {
   const router = useRouter();
@@ -88,24 +97,33 @@ export default function PinDeliverySpotScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
+  const [gpsNotice, setGpsNotice] = useState(null);
+
   const debounceTimerRef = useRef(null);
   const searchDebounceRef = useRef(null);
   const resolveSeqRef = useRef(0);
+  const geocodeAbortRef = useRef(null);
+  const searchAbortRef = useRef(null);
+  const searchSeqRef = useRef(0);
 
   // 1. Fetch initial device GPS coordinates for blue accuracy circle
+  //    Last known position first (instant), then one fresh fix. No permission prompt here:
+  //    the "my location" button asks when the user wants it.
   useEffect(() => {
+    let alive = true;
     (async () => {
       try {
-        const gpsRes = await realTimeLocationService.getCurrentPosition();
-        if (gpsRes.success && gpsRes.coords) {
-          setUserGps({
-            latitude: gpsRes.coords.latitude,
-            longitude: gpsRes.coords.longitude,
-            accuracyMeters: gpsRes.coords.accuracy || 20,
-          });
-        }
+        const perm = await realTimeLocationService.checkPermissions();
+        if (!perm.granted) return;
+        const last = await realTimeLocationService.getLastKnownCoords();
+        if (alive && last) setUserGps({ latitude: last.latitude, longitude: last.longitude, accuracyMeters: last.accuracy || 20 });
+        const fresh = await realTimeLocationService.getFreshCoords({ timeoutMs: 8000 });
+        if (alive && fresh) setUserGps({ latitude: fresh.latitude, longitude: fresh.longitude, accuracyMeters: fresh.accuracy || 20 });
       } catch (_) {}
     })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // 2. Initialize active zones empty until kitchen assignment resolves coverage
@@ -118,21 +136,34 @@ export default function PinDeliverySpotScreen() {
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      geocodeAbortRef.current?.abort();
+      searchAbortRef.current?.abort();
     };
   }, []);
 
   // 4. Reverse Geocode & Zone Validation on Idle
+  //    The previous address stays on screen while this runs (slim loading line only).
   const reverseGeocodeAndValidateZone = useCallback(async (lat, lng) => {
     const seq = ++resolveSeqRef.current;
+    geocodeAbortRef.current?.abort();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    geocodeAbortRef.current = controller;
+    const key = coordKey(lat, lng);
     try {
       setIsResolving(true);
 
+      const cached = key ? geocodeCache.get(key) : undefined;
       const [res, zoneCheck] = await Promise.all([
-        locationRepository.reverseGeocodePin(lat, lng).catch(() => ({ success: false })),
+        cached
+          ? Promise.resolve(cached)
+          : locationRepository
+              .reverseGeocodePin(lat, lng, { signal: controller?.signal })
+              .catch(() => ({ success: false })),
         kitchenRepository.assignKitchen({ latitude: lat, longitude: lng }).catch(() => null),
       ]);
 
-      if (seq !== resolveSeqRef.current) return;
+      if (seq !== resolveSeqRef.current || res?.aborted) return;
+      if (!cached && key && res?.success && res?.address) geocodeCache.set(key, res);
 
       if (res?.success && res?.address) {
         const addr = res.address;
@@ -173,18 +204,19 @@ export default function PinDeliverySpotScreen() {
     reverseGeocodeAndValidateZone(latitude, longitude);
   }, []);
 
-  // 5. Map Drag Handlers (Zepto style: 500ms debounce on drag end)
-  const handleLocationChange = (newLat, newLng) => {
-    setLatitude(newLat);
-    setLongitude(newLng);
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
+  // 5. Map settled (the map reports once, when the drag ends): resolve after 250 ms.
+  const scheduleResolve = useCallback((newLat, newLng) => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     debounceTimerRef.current = setTimeout(() => {
       reverseGeocodeAndValidateZone(newLat, newLng);
-    }, 500);
-  };
+    }, SETTLE_DEBOUNCE_MS);
+  }, [reverseGeocodeAndValidateZone]);
+
+  const handleLocationChange = useCallback((newLat, newLng) => {
+    setLatitude(newLat);
+    setLongitude(newLng);
+    scheduleResolve(newLat, newLng);
+  }, [scheduleResolve]);
 
   // 6. Google Places Search Query Handler (300ms debounce)
   const handleSearchChange = (text) => {
@@ -200,19 +232,39 @@ export default function PinDeliverySpotScreen() {
       return;
     }
 
+    const near = userGps || { latitude, longitude };
+    const cacheKey = `${text.trim().toLowerCase()}|${coordKey(near.latitude, near.longitude, 2)}`;
+    const cached = searchCache.get(cacheKey);
+    if (cached) {
+      searchAbortRef.current?.abort();
+      searchSeqRef.current += 1;
+      setSearchResults(cached);
+      setIsSearching(false);
+      return;
+    }
+
     setIsSearching(true);
     searchDebounceRef.current = setTimeout(async () => {
+      const seq = ++searchSeqRef.current;
+      searchAbortRef.current?.abort();
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      searchAbortRef.current = controller;
       try {
-        const res = await locationRepository.searchLocations(text);
+        const res = await locationRepository.searchLocations(text, {
+          coords: near,
+          signal: controller?.signal,
+        });
+        if (seq !== searchSeqRef.current) return;
         if (res.success && res.locations) {
+          searchCache.set(cacheKey, res.locations);
           setSearchResults(res.locations);
         }
       } catch (_) {
-        setSearchResults([]);
+        if (seq === searchSeqRef.current && !controller?.signal?.aborted) setSearchResults([]);
       } finally {
-        setIsSearching(false);
+        if (seq === searchSeqRef.current) setIsSearching(false);
       }
-    }, 300);
+    }, SEARCH_DEBOUNCE_MS);
   };
 
   const handleSelectSearchResult = async (loc) => {
@@ -239,25 +291,39 @@ export default function PinDeliverySpotScreen() {
     reverseGeocodeAndValidateZone(newLat, newLng);
   };
 
-  // 7. Re-center to fresh hardware GPS fix
+  // 7. "My location": last known position at once, then refine with one fresh fix.
+  //    Clear messages for permission denied / GPS off / no fix.
+  const moveToGps = useCallback((fix) => {
+    setLatitude(fix.latitude);
+    setLongitude(fix.longitude);
+    setUserGps({ latitude: fix.latitude, longitude: fix.longitude, accuracyMeters: fix.accuracy || 20 });
+    scheduleResolve(fix.latitude, fix.longitude);
+  }, [scheduleResolve]);
+
   const handleRecenterCurrentGps = async () => {
+    setGpsNotice(null);
     try {
-      setIsResolving(true);
-      const res = await locationRepository.detectCurrentLocation(true);
-      if (res.success && res.location) {
-        const newLat = res.location.latitude;
-        const newLng = res.location.longitude;
-        setLatitude(newLat);
-        setLongitude(newLng);
-        setUserGps({
-          latitude: newLat,
-          longitude: newLng,
-          accuracyMeters: 15,
-        });
-        reverseGeocodeAndValidateZone(newLat, newLng);
+      let perm = await realTimeLocationService.checkPermissions();
+      if (!perm.granted) perm = await realTimeLocationService.requestPermissions();
+      if (perm.servicesEnabled === false) {
+        setGpsNotice('gps-off');
+        return;
       }
-    } catch (_) {}
-    finally {
+      if (!perm.granted) {
+        setGpsNotice('permission');
+        return;
+      }
+      setIsResolving(true);
+      const last = await realTimeLocationService.getLastKnownCoords();
+      if (last) moveToGps(last);
+      const fresh = await realTimeLocationService.getFreshCoords({ timeoutMs: 8000 });
+      if (fresh && (!last || distanceMeters(last, fresh) > 15)) moveToGps(fresh);
+      if (!last && !fresh) {
+        setGpsNotice('timeout');
+        setIsResolving(false);
+      }
+    } catch (_) {
+      setGpsNotice('timeout');
       setIsResolving(false);
     }
   };
@@ -454,7 +520,7 @@ export default function PinDeliverySpotScreen() {
 
       {/* Real High-Precision Interactive Map */}
       <View style={styles.mapCanvas}>
-        <RealMapView
+        <LocationMapPicker
           latitude={latitude}
           longitude={longitude}
           zoom={18.5}
@@ -467,6 +533,28 @@ export default function PinDeliverySpotScreen() {
           tooltipTitle="Order will be delivered here"
           tooltipSubtitle="Place the pin at your exact location"
         />
+        {gpsNotice && gpsNoticeFor(gpsNotice) && (
+          <View style={styles.gpsNotice} accessibilityLiveRegion="polite">
+            <View style={{ flex: 1 }}>
+              <AppText variant="caption" weight="bold" color={colors.textPrimary}>
+                {gpsNoticeFor(gpsNotice).title}
+              </AppText>
+              <AppText variant="tiny" color={colors.textSecondary}>
+                {gpsNoticeFor(gpsNotice).body}
+              </AppText>
+            </View>
+            {gpsNoticeFor(gpsNotice).action === 'settings' && Platform.OS !== 'web' && (
+              <Pressable onPress={() => Linking.openSettings?.()} hitSlop={8} style={styles.gpsNoticeAction}>
+                <AppText variant="caption" weight="bold" color={colors.primary}>
+                  Settings
+                </AppText>
+              </Pressable>
+            )}
+            <Pressable onPress={() => setGpsNotice(null)} hitSlop={10} accessibilityLabel="Dismiss">
+              <AppIcon name="x" size={14} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+        )}
       </View>
 
       {/* Coverage Notice if Outside Radius */}
@@ -475,7 +563,7 @@ export default function PinDeliverySpotScreen() {
           <AppIcon name="map-pin" size={16} color={colors.primary} />
           <View style={{ flex: 1, marginLeft: 8 }}>
             <AppText variant="caption" weight="bold" color={colors.primary}>
-              Outside current Macra Pod radius
+              We don't deliver here yet
             </AppText>
             <AppText variant="tiny" color={colors.textSecondary}>
               {params.fromAddressEdit === 'true'
@@ -488,6 +576,7 @@ export default function PinDeliverySpotScreen() {
 
       {/* Pinned Location Bottom Card */}
       <View style={styles.bottomCard}>
+        {isResolving && <View style={styles.loadingLine} pointerEvents="none" />}
         <View style={styles.dragPill} />
 
         <View style={styles.addressInfoRow}>
@@ -553,6 +642,37 @@ export default function PinDeliverySpotScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingLine: {
+    position: 'absolute',
+    top: 0,
+    left: 24,
+    right: 24,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: colors.primary,
+    opacity: 0.55,
+  },
+  gpsNotice: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    zIndex: 20,
+    elevation: 6,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+  },
+  gpsNoticeAction: {
+    marginHorizontal: 10,
+  },
   container: {
     flex: 1,
   },

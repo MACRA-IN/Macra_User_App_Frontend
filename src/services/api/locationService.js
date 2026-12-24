@@ -10,17 +10,22 @@ export const locationService = {
     return apiClient.get('/users/me/addresses');
   },
 
-  searchAddressQuery: (query, coords = null) => {
+  // signal: AbortController signal; a cancellable request skips the GET de-duplication
+  // so aborting it can never cancel another caller's identical request.
+  searchAddressQuery: (query, coords = null, { signal } = {}) => {
     const params = { query };
     if (coords?.latitude != null && coords?.longitude != null) {
       params.lat = coords.latitude;
       params.lng = coords.longitude;
     }
-    return apiClient.get('/geo/search', { params });
+    return apiClient.get('/geo/search', { params, ...(signal ? { signal, skipDedupe: true } : {}) });
   },
 
-  reverseGeocode: (latitude, longitude) => {
-    return apiClient.get('/geo/reverse', { params: { lat: latitude, lng: longitude } });
+  reverseGeocode: (latitude, longitude, { signal } = {}) => {
+    return apiClient.get('/geo/reverse', {
+      params: { lat: latitude, lng: longitude },
+      ...(signal ? { signal, skipDedupe: true } : {}),
+    });
   },
 
   saveAddress: (addressPayload) => {

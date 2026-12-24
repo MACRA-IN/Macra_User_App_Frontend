@@ -229,6 +229,44 @@ export const realTimeLocationService = {
   },
 
   /**
+   * Last position the OS already has (no new GPS fix, no prompt). Returns
+   * { latitude, longitude, accuracy } or null. Used to move the map instantly.
+   */
+  getLastKnownCoords: async ({ maxAgeMs = 5 * 60 * 1000 } = {}) => {
+    try {
+      if (!Location.getLastKnownPositionAsync) return null;
+      const pos = await Location.getLastKnownPositionAsync({ maxAge: maxAgeMs });
+      if (!pos?.coords) return null;
+      const { latitude, longitude, accuracy } = pos.coords;
+      return { latitude, longitude, accuracy: accuracy ?? null };
+    } catch (_) {
+      return null;
+    }
+  },
+
+  /**
+   * One fresh fix with balanced accuracy, or null after timeoutMs. No reverse
+   * geocoding (the caller resolves the address when the map settles).
+   */
+  getFreshCoords: async ({ timeoutMs = 8000 } = {}) => {
+    try {
+      const fresh = Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy?.Balanced ?? 3,
+        mayShowUserSettingsDialog: true,
+      }).catch(() => null);
+      const pos = await Promise.race([
+        fresh,
+        new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+      ]);
+      if (!pos?.coords) return null;
+      const { latitude, longitude, accuracy } = pos.coords;
+      return { latitude, longitude, accuracy: accuracy ?? null };
+    } catch (_) {
+      return null;
+    }
+  },
+
+  /**
    * Check current device permission state without prompting the user.
    * Verifies both app-level permissions and hardware GPS toggle.
    */

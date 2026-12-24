@@ -26,6 +26,8 @@ const ENV = {
     longitude: Number(process.env.EXPO_PUBLIC_DEFAULT_MAP_LNG || 78.4867),
   },
   googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+  // Native Google map in the location picker (default on; 'false' keeps the Leaflet map).
+  nativeMapFlag: process.env.EXPO_PUBLIC_NATIVE_MAP,
   timeoutMs: 25000,
   firebase: {
     apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyAG3hxwVcOhF8PscVRzjBHCZ7Z_C9Y6bqk',

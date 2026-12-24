@@ -29,11 +29,11 @@ export const locationRepository = {
     }
   },
 
-  searchLocations: async (query) => {
+  searchLocations: async (query, { coords = null, signal } = {}) => {
     if (!query || query.trim() === '') {
       return { success: true, locations: [] };
     }
-    const res = await locationService.searchAddressQuery(query.trim());
+    const res = await locationService.searchAddressQuery(query.trim(), coords, { signal });
     const locations = Array.isArray(res?.locations)
       ? res.locations
       : Array.isArray(res?.results)
@@ -79,9 +79,11 @@ export const locationRepository = {
     };
   },
 
-  reverseGeocodePin: async (latitude, longitude) => {
+  // signal: AbortController signal. An aborted lookup returns { aborted: true } and
+  // never falls back to the device geocoder.
+  reverseGeocodePin: async (latitude, longitude, { signal } = {}) => {
     try {
-      const apiGeo = await locationService.reverseGeocode(latitude, longitude);
+      const apiGeo = await locationService.reverseGeocode(latitude, longitude, { signal });
       const a = apiGeo?.address || apiGeo;
       if (a && (a.area || a.formattedAddress || a.displayName)) {
         return {
@@ -100,8 +102,10 @@ export const locationRepository = {
     } catch {
       // Fall through to device reverse-geocode
     }
+    if (signal?.aborted) return { success: false, aborted: true };
 
     const realGeocode = await realTimeLocationService.reverseGeocode(latitude, longitude);
+    if (signal?.aborted) return { success: false, aborted: true };
     if (realGeocode?.success && realGeocode.address) {
       const a = realGeocode.address;
       return {
