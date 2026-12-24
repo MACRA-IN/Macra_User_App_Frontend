@@ -213,7 +213,15 @@
           "color": "#FF2B85"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF6FA",
+          "image": "./assets/macra-wordmark.png",
+          "imageWidth": 200
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
