@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import AppText from '../common/AppText';
+import { formatEtaRange, rangeFrom } from '../../utils/eta';
 
 const TOKENS = {
   ink: '#FFFFFF',
@@ -297,9 +298,8 @@ export default function FloatingTrackerPill({ order, onPress, style }) {
   }, [progressAnim, reduced, stage]);
 
   const copy = useMemo(() => {
-    const eta = order?.estimatedDeliveryMinutes;
     const riderName = order?.riderName || order?.deliveryTask?.riderName || '';
-    const etaText = eta != null ? `~${eta} min` : '';
+    const etaText = formatEtaRange(rangeFrom(order)) || '';
     switch (stage) {
       case 'preparing':
         return {

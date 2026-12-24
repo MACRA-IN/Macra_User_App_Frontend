@@ -6,7 +6,7 @@
 import kitchenService from '../services/api/kitchenService';
 
 export const kitchenRepository = {
-  evaluateKitchenServiceability: async (location) => {
+  evaluateKitchenServiceability: async (location, { cartProductIds } = {}) => {
     const lat = Number(location?.latitude ?? location?.lat);
     const lng = Number(location?.longitude ?? location?.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
@@ -20,7 +20,7 @@ export const kitchenRepository = {
       };
     }
 
-    const res = await kitchenService.assignKitchenByCoordinates(lat, lng);
+    const res = await kitchenService.assignKitchenByCoordinates(lat, lng, { cartProductIds });
     const status = res?.status || (res?.isServiceable ? 'ASSIGNED' : 'OUT_OF_COVERAGE');
     // Backend reasons: OUTSIDE_SERVICE_AREA (no zone covers the point),
     // KITCHEN_CLOSED / ORDERING_PAUSED (a zone covers it but cannot take orders now).
@@ -38,6 +38,9 @@ export const kitchenRepository = {
           distanceKm: res?.distanceKm ?? res?.kitchen?.distanceKm ?? null,
           liveQueueCount: res?.liveQueueCount ?? res?.kitchen?.liveQueueCount ?? 0,
           etaBreakdown: res?.etaBreakdown ?? null,
+          etaRange: res?.etaRange ?? res?.kitchen?.etaRange ?? null,
+          etaConfidence: res?.etaConfidence ?? res?.kitchen?.etaConfidence ?? null,
+          zoneEtaMinutes: res?.kitchen?.zoneEtaMinutes ?? null,
         }
       : null;
 

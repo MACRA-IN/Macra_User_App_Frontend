@@ -27,6 +27,7 @@ import couponRepository from '../repositories/couponRepository';
 import networkService from '../services/network/networkService';
 import useKitchenOpenStatus from '../hooks/useKitchenOpenStatus';
 import { isKitchenClosed, kitchenClosedMessage } from '../utils/kitchenStatus';
+import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
 
 const isBackendAddressId = (id) => id != null && /^[1-9]\d*$/.test(String(id));
 
@@ -67,6 +68,39 @@ export default function CartReviewScreen() {
   const kitchenStatus = useKitchenOpenStatus(cartKitchenId || assignedKitchen?.id || null);
   const kitchenClosed = isKitchenClosed(kitchenStatus);
   const kitchenClosedText = kitchenClosed ? kitchenClosedMessage(kitchenStatus?.opensAt) : null;
+
+  // Estimate for the ACTUAL basket (server uses the items' prep times), refreshed when the basket changes.
+  const cartProductKey = useMemo(
+    () => [...new Set(items.map((i) => String(i.product?.id || i.id)))].sort().join(','),
+    [items]
+  );
+  const [cartEtaRange, setCartEtaRange] = useState(null);
+  const shownCartEtaRef = useRef(null);
+  useEffect(() => {
+    const lat = selectedAddress?.latitude ?? deliveryLocation?.latitude;
+    const lng = selectedAddress?.longitude ?? deliveryLocation?.longitude;
+    if (!cartProductKey || lat == null || lng == null) return undefined;
+    let alive = true;
+    const timer = setTimeout(() => {
+      kitchenRepository
+        .evaluateKitchenServiceability({ latitude: lat, longitude: lng }, { cartProductIds: cartProductKey.split(',') })
+        .then((res) => {
+          if (!alive || !res?.isServiceable) return;
+          const next = rangeFrom(res.kitchen || res);
+          if (next) {
+            const smoothed = smoothRange(shownCartEtaRef.current, next);
+            shownCartEtaRef.current = smoothed;
+            setCartEtaRange(smoothed);
+          }
+        })
+        .catch(() => {});
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [cartProductKey, selectedAddress?.latitude, selectedAddress?.longitude, deliveryLocation?.latitude, deliveryLocation?.longitude]);
+  const cartEtaText = formatEtaRange(cartEtaRange || rangeFrom(assignedKitchen));
 
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
@@ -208,7 +242,7 @@ export default function CartReviewScreen() {
         latitude: selectedAddress?.latitude ?? deliveryLocation?.latitude,
         longitude: selectedAddress?.longitude ?? deliveryLocation?.longitude,
         area: selectedAddress?.area ?? deliveryLocation?.area,
-      });
+      }, { cartProductIds: cartProductKey ? cartProductKey.split(',') : [] });
 
       if (!serviceRes.isServiceable) {
         setValidationError(
@@ -303,9 +337,7 @@ export default function CartReviewScreen() {
             </AppText>
             <AppText variant="caption" color={colors.textSecondary}>
               Step 1 of 2 • {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
-              {assignedKitchen?.estimatedDeliveryMinutes != null
-                ? ` • ~${assignedKitchen.estimatedDeliveryMinutes} mins`
-                : ''}
+              {cartEtaText ? ` • ${cartEtaText}` : ''}
             </AppText>
           </View>
           <Pressable onPress={clearCart} hitSlop={8}>

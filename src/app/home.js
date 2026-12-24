@@ -29,6 +29,7 @@ import {
   EmptyState,
   StaggerItem,
   LottieBannerCarousel,
+  SkeletonLoader,
 } from '../components';
 import { BANNER_CAMPAIGNS } from '../components/common/LottieBannerCarousel';
 import CampaignPopup from '../components/common/CampaignPopup';
@@ -41,6 +42,7 @@ import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import useCartStore from '../store/useCartStore';
 import useResponsive from '../hooks/useResponsive';
+import { formatEtaRange, homeEtaDisplay, smoothRange } from '../utils/eta';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -80,6 +82,8 @@ export default function HomeScreen() {
 
   const [isServiceable, setIsServiceable] = useState(true);
   const [coverageStatus, setCoverageStatus] = useState(null);
+  // Address-level estimate: 'loading' until the first answer, 'failed' when it could not be calculated.
+  const [etaStatus, setEtaStatus] = useState('loading');
 
   const lastKitchenAssignRef = useRef({ key: null, at: 0 });
   // Keep serviceability & kitchen assignment in sync with deliveryLocation
@@ -106,10 +110,12 @@ export default function HomeScreen() {
           if (kRes?.assignedKitchen) {
             useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
           }
+          setEtaStatus('ready');
         })
         .catch(() => {
           setIsServiceable(true);
           setCoverageStatus(null);
+          setEtaStatus('failed');
         });
     }
   }, [deliveryLocation?.latitude, deliveryLocation?.longitude]);
@@ -125,6 +131,13 @@ export default function HomeScreen() {
   const [error, setError] = useState(null);
   const [showMenuPopup, setShowMenuPopup] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
+
+  // Header ETA: active order's live range, else the address estimate; smoothed so it does not flicker.
+  const etaDisplay = homeEtaDisplay({ activeOrder, kitchen: assignedKitchen, status: etaStatus });
+  const shownEtaRef = useRef(null);
+  const shownEtaRange = etaDisplay.skeleton ? null : smoothRange(shownEtaRef.current, etaDisplay.range);
+  shownEtaRef.current = shownEtaRange || shownEtaRef.current;
+  const etaHeaderText = shownEtaRange ? formatEtaRange(shownEtaRange) : null;
 
   const totalCartCount = getItemCount();
   const cartSubtotal = getSubtotal();
@@ -243,8 +256,9 @@ export default function HomeScreen() {
               if (kRes?.assignedKitchen) {
                 useCustomerStore.getState().setAssignedKitchen(kRes.assignedKitchen);
               }
+              setEtaStatus('ready');
             })
-            .catch(() => {});
+            .catch(() => setEtaStatus((prev) => (prev === 'loading' ? 'failed' : prev)));
         }
       }
     }, [refreshActiveOrder, deliveryLocation?.latitude, deliveryLocation?.longitude])
@@ -462,16 +476,19 @@ export default function HomeScreen() {
               accessibilityLabel="Delivery location and ETA"
             >
               <View style={styles.etaRow}>
-                <AppText
-                  variant="title1"
-                  weight="heavy"
-                  color={isDarkSlide ? '#FFFFFF' : '#000000'}
-                  style={styles.etaMinutes}
-                >
-                  {assignedKitchen?.estimatedDeliveryMinutes != null
-                    ? `${assignedKitchen.estimatedDeliveryMinutes} Mins`
-                    : 'Live ETA'}
-                </AppText>
+                {etaHeaderText ? (
+                  <AppText
+                    variant="title1"
+                    weight="heavy"
+                    color={isDarkSlide ? '#FFFFFF' : '#000000'}
+                    style={styles.etaMinutes}
+                    accessibilityLabel={`Delivery in ${etaHeaderText}`}
+                  >
+                    {etaHeaderText}
+                  </AppText>
+                ) : (
+                  <SkeletonLoader width={96} height={24} borderRadius={8} />
+                )}
               </View>
 
               <View style={styles.locationSelectorRow}>

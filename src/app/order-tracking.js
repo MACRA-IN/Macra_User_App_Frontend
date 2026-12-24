@@ -48,6 +48,7 @@ import orderRepository from '../repositories/orderRepository';
 import orderService from '../services/api/orderService';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
+import { formatEtaRange, rangeFrom, smoothRange } from '../utils/eta';
 
 const TERMINAL_STATUSES = [
   'DELIVERED',
@@ -280,6 +281,14 @@ export default function OrderTrackingScreen() {
       ? 0
       : tracking?.estimatedDeliveryMinutes ?? order?.estimatedDeliveryMinutes ?? null;
   const etaDetails = tracking?.etaDetails || order?.etaDetails || null;
+  // Range for the active order ("30-35 min"), smoothed: changes under 2 min are not shown, never below 1 min.
+  const shownEtaRef = useRef(null);
+  const liveEtaRange = isDelivered || isCancelled || isDeliveryFailed
+    ? null
+    : rangeFrom(tracking?.etaRange ? tracking : order?.etaRange ? order : { minutes: etaMinutes });
+  const shownEtaRange = liveEtaRange ? smoothRange(shownEtaRef.current, liveEtaRange) : null;
+  shownEtaRef.current = shownEtaRange;
+  const etaText = shownEtaRange ? formatEtaRange(shownEtaRange) : null;
   const routePayload = tracking?.route || null;
   const secondaryRoutePayload = tracking?.secondaryRoute || null;
 
@@ -433,7 +442,7 @@ export default function OrderTrackingScreen() {
       : routePayload?.status === 'UNAVAILABLE'
       ? 'Route unavailable'
       : roadDistanceKm != null
-      ? `${roadDistanceKm} km road · ${etaMinutes != null ? `~${etaMinutes} min` : 'Live ETA'}`
+      ? `${roadDistanceKm} km road${etaText ? ` · ${etaText}` : ''}`
       : 'Calculating road route…';
 
   if (loading) {
@@ -626,7 +635,7 @@ export default function OrderTrackingScreen() {
                   <View style={styles.etaPill}>
                     <AppIcon name="clock" size={12} color="#FFFFFF" />
                     <AppText variant="tiny" weight="heavy" color="#FFFFFF" style={{ marginLeft: 4 }}>
-                      {etaMinutes != null ? `ETA ~${etaMinutes} min` : 'Live ETA'}
+                      {etaText ? `ETA ${etaText}` : 'Calculating ETA…'}
                     </AppText>
                   </View>
                 </View>
