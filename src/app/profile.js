@@ -539,32 +539,6 @@ export default function ProfileScreen() {
             <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
           </Pressable>
 
-          {isLoggedIn && (
-            <>
-              <View style={styles.divider} />
-              <Pressable
-                onPress={() => router.push('/delete-account')}
-                style={styles.menuRow}
-                accessibilityRole="button"
-                accessibilityLabel="Delete Account"
-              >
-                <View style={styles.rowLeft}>
-                  <View style={[styles.menuIconBox, { backgroundColor: '#FEF2F2' }]}>
-                    <AppIcon name="trash-2" size={18} color="#DC2626" />
-                  </View>
-                  <View style={styles.menuTextContainer}>
-                    <AppText variant="body" weight="semibold" color="#DC2626">
-                      Delete Account
-                    </AppText>
-                    <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
-                      Deactivate your account permanently
-                    </AppText>
-                  </View>
-                </View>
-                <AppIcon name="chevron-right" size={16} color="#DC2626" />
-              </Pressable>
-            </>
-          )}
         </View>
       </View>
 

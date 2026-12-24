@@ -35,7 +35,8 @@ test('B3-8: Account Settings hosts Delete Account near bottom; Profile links to 
   assert.match(settings, /router\.push\('\/delete-account'\)/);
   assert.match(settings, /safeArea/);
   assert.match(profile, /router\.push\('\/settings'\)/);
-  assert.match(profile, /router\.push\('\/delete-account'\)/);
+  // Delete Account lives only in Account Settings (removed from Profile to avoid a duplicate).
+  assert.doesNotMatch(profile, /router\.push\('\/delete-account'\)/);
   assert.match(del, /apiClient\.post\('\/users\/me\/account\/deletion-request'/);
   assert.match(del, /clearCart\(\)/);
   assert.match(del, /await logout\(\)/);
