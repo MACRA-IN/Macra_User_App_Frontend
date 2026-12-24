@@ -18,7 +18,7 @@ const FIRST_RUN_MARKER_KEY = 'macra.install.initialized.v1';
 
 let memorySession = null;
 let legacyPurged = false;
-let installChecked = false;
+let installGuardPromise = null;
 
 let SecureStore = null;
 let AsyncStorage = null;
@@ -113,9 +113,11 @@ export async function ensureInstallMarkerOrClearSession(deps = null) {
 export async function loadSession() {
   await purgeLegacyKeyOnce();
 
-  if (Platform.OS !== 'web' && !installChecked) {
-    installChecked = true;
-    const guard = await ensureInstallMarkerOrClearSession();
+  if (Platform.OS !== 'web') {
+    if (!installGuardPromise) {
+      installGuardPromise = ensureInstallMarkerOrClearSession();
+    }
+    const guard = await installGuardPromise;
     if (guard.cleared || guard.error) {
       return null;
     }
@@ -218,6 +220,6 @@ export const _internal = {
   resetForTests() {
     memorySession = null;
     legacyPurged = false;
-    installChecked = false;
+    installGuardPromise = null;
   },
 };
