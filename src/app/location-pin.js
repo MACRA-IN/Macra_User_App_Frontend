@@ -152,8 +152,15 @@ export default function PinDeliverySpotScreen() {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     geocodeAbortRef.current = controller;
     const key = coordKey(lat, lng);
+    let safetyTimer = null;
     try {
       setIsResolving(true);
+      // Safety cap so slow reverse-geocoding can never leave "Locating Doorstep..." stuck forever.
+      safetyTimer = setTimeout(() => {
+        if (seq === resolveSeqRef.current && mountedRef.current) {
+          setIsResolving(false);
+        }
+      }, 6000);
 
       const cached = key ? geocodeCache.get(key) : undefined;
       // Address and delivery-area check run in parallel, and each shows as soon as it arrives: the
@@ -202,6 +209,7 @@ export default function PinDeliverySpotScreen() {
       await Promise.all([addressStep, zoneStep]);
     } catch (_) {
     } finally {
+      if (safetyTimer) clearTimeout(safetyTimer);
       if (seq === resolveSeqRef.current) {
         setIsResolving(false);
       }

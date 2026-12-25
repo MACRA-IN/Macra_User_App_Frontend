@@ -266,8 +266,39 @@ export default function CartReviewScreen() {
 
       // A saved delivery address is required to place an order.
       if (!isBackendAddressId(addressId)) {
-        setValidationError('Please choose or add a saved delivery address to continue.');
-        router.push('/checkout-address');
+        const spot = deliveryLocation || latest;
+        const hasCoords = spot?.latitude != null && spot?.longitude != null;
+        const openAddAddress = () =>
+          router.push({
+            pathname: '/address-edit',
+            params: {
+              lat: String(spot.latitude),
+              lng: String(spot.longitude),
+              ...(spot.area ? { area: String(spot.area) } : {}),
+              ...(spot.pincode ? { pincode: String(spot.pincode) } : {}),
+              ...(spot.city ? { city: String(spot.city) } : {}),
+              returnTo: '/cart',
+            },
+          });
+
+        if (hasCoords) {
+          setValidationError('This location is not in your saved addresses. Please save it before paying.');
+          if (Platform.OS === 'web') {
+            openAddAddress();
+          } else {
+            Alert.alert(
+              'Save New Address',
+              'You selected a location that is not in your saved addresses. Add flat/building details to continue to payment.',
+              [
+                { text: 'Choose Saved', style: 'cancel', onPress: () => router.push('/checkout-address') },
+                { text: 'Add New Address', onPress: openAddAddress },
+              ]
+            );
+          }
+        } else {
+          setValidationError('Please choose or add a saved delivery address to continue.');
+          router.push('/checkout-address');
+        }
         return;
       }
 
