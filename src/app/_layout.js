@@ -423,13 +423,15 @@ export default function RootLayout() {
     };
 
     const STATUS_LABELS = {
-      CONFIRMED: ['Order confirmed', 'Kitchen has received your order'],
+      CONFIRMED: ['Order confirmed — payment received', 'Kitchen has received your order'],
       ACCEPTED: ['Order accepted', 'Kitchen accepted your order'],
       PREPARING: ['Preparing your order', 'Chef is cooking your meal fresh'],
       READY_FOR_PICKUP: ['Order ready for pickup', 'Your meal is packed and waiting for rider'],
+      RIDER_ASSIGNED: ['Rider assigned', 'A delivery partner is heading to the kitchen'],
       OUT_FOR_DELIVERY: ['Out for delivery', 'Your rider is on the way with your meal'],
       DELIVERED: ['Delivered Fresh', 'Your order has been delivered'],
       CANCELLED: ['Order cancelled', 'Your order was cancelled'],
+      DELIVERY_FAILED: ['Delivery attempt failed', 'Please contact support for assistance'],
     };
 
     const syncUnreadPopup = async () => {
@@ -468,19 +470,22 @@ export default function RootLayout() {
         if (newest.campaignId) {
           promotionsService.recordCampaignEvent(newest.campaignId, 'OPENED').catch(() => {});
         }
-        notificationService
-          .sendAlert({
-            title: newest.title,
-            body: newest.message,
-            channelId: newest.type === 'PROMO' ? 'promotions' : 'order-updates',
-            data: {
-              ...(newest.data || {}),
-              notificationId: newest.id,
-              orderId: newest.orderId,
-              route: newest.deepLink || '/notifications',
-            },
-          })
-          .catch(() => {});
+        // On native, remote push (FCM/Expo) is the sole OS tray notification; scheduling a local alert here caused duplicates.
+        if (Platform.OS === 'web') {
+          notificationService
+            .sendAlert({
+              title: newest.title,
+              body: newest.message,
+              channelId: newest.type === 'PROMO' ? 'promotions' : 'order-updates',
+              data: {
+                ...(newest.data || {}),
+                notificationId: newest.id,
+                orderId: newest.orderId,
+                route: newest.deepLink || '/notifications',
+              },
+            })
+            .catch(() => {});
+        }
       } catch {}
     };
 
@@ -499,8 +504,13 @@ export default function RootLayout() {
     const handleOrderEvt = (payload, fallbackEvent) => {
       const code = payload?.orderCode || payload?.orderId;
       const st = String(payload?.status || (fallbackEvent === 'order:ready' ? 'READY_FOR_PICKUP' : '')).toUpperCase();
-      const [title, desc] = STATUS_LABELS[st] || ['Order update', 'Your order status updated'];
+      // Never emit generic "Order update" banners for PENDING_PAYMENT or unmapped statuses.
+      if (!st || st === 'PENDING_PAYMENT' || !STATUS_LABELS[st]) return;
+      const [title, desc] = STATUS_LABELS[st];
       const body = code ? `#${code} · ${desc}` : desc;
+      const dedupeKey = `${payload?.orderId || code || 'ord'}:${st}`;
+      if (alertedMilestonesRef.current.has(dedupeKey)) return;
+      alertedMilestonesRef.current.add(dedupeKey);
       showPopupBanner({
         eyebrow: 'LIVE ORDER UPDATE',
         icon: st === 'OUT_FOR_DELIVERY' ? 'truck' : 'package',
@@ -509,9 +519,8 @@ export default function RootLayout() {
         orderId: payload?.orderId || payload?.orderCode,
       });
 
-      const dedupeKey = `${payload?.orderId || code || 'ord'}:${st || fallbackEvent}`;
-      if (!alertedMilestonesRef.current.has(dedupeKey)) {
-        alertedMilestonesRef.current.add(dedupeKey);
+      // On native, remote push (FCM/Expo) handles the OS tray notification.
+      if (Platform.OS === 'web') {
         notificationService
           .sendAlert({
             title,
@@ -542,13 +551,15 @@ export default function RootLayout() {
       const dedupeKey = `chat:${msg.id || msg.clientMessageId || `${payload?.orderId || 'ord'}:${body}`}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
         alertedMilestonesRef.current.add(dedupeKey);
-        notificationService
-          .sendAlert({
-            title,
-            body,
-            data: { type: 'RIDER_MESSAGE', orderId: payload?.orderId },
-          })
-          .catch(() => {});
+        if (Platform.OS === 'web') {
+          notificationService
+            .sendAlert({
+              title,
+              body,
+              data: { type: 'RIDER_MESSAGE', orderId: payload?.orderId },
+            })
+            .catch(() => {});
+        }
       }
       useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
     };
@@ -571,18 +582,20 @@ export default function RootLayout() {
       const dedupeKey = `campaign:${payload?.pushId || payload?.createdAt || payload?.campaignId || title}`;
       if (!alertedMilestonesRef.current.has(dedupeKey)) {
         alertedMilestonesRef.current.add(dedupeKey);
-        notificationService
-          .sendAlert({
-            title,
-            body,
-            channelId: 'promotions',
-            data: {
-              type: 'CAMPAIGN',
-              campaignId: payload?.campaignId,
-              route: payload?.deepLink || '/notifications',
-            },
-          })
-          .catch(() => {});
+        if (Platform.OS === 'web') {
+          notificationService
+            .sendAlert({
+              title,
+              body,
+              channelId: 'promotions',
+              data: {
+                type: 'CAMPAIGN',
+                campaignId: payload?.campaignId,
+                route: payload?.deepLink || '/notifications',
+              },
+            })
+            .catch(() => {});
+        }
       }
       useNotificationStore.getState().fetchNotifications('ALL').catch(() => {});
     };
@@ -618,6 +631,7 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
           animation: 'slide_from_right',
+          freezeOnBlur: true,
         }}
       >
         <Stack.Screen name="index" />

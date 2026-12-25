@@ -22,4 +22,14 @@ config.resolver.blockList = [
   rootBlocked('.expo-shared'),
 ];
 
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => ({
+    transform: {
+      experimentalImportSupport: false,
+      inlineRequires: true,
+    },
+  }),
+};
+
 module.exports = config;

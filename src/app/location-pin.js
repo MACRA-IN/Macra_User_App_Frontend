@@ -371,6 +371,9 @@ export default function PinDeliverySpotScreen() {
     };
 
     setSelectedLocation(confirmedLocation);
+    if (params.fromAddressEdit !== 'true') {
+      useCustomerStore.getState().setSelectedAddress(null);
+    }
 
     useLocationStore.getState().setDeliveryLocation({
       id: params.id || `pin_${Date.now()}`,

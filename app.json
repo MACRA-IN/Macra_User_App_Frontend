@@ -209,7 +209,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/notification-wordmark.png",
+          "icon": "./assets/android-icon-monochrome.png",
           "color": "#FF2D8D"
         }
       ],

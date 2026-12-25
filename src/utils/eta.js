@@ -26,12 +26,13 @@ export function rangeFrom(source, { band = DEFAULT_BAND_MINUTES } = {}) {
 }
 
 /**
- * One delivery time, e.g. "18 min" (owner decision 2026-12-24: no "18-23 min" ranges). The server's estimate
- * is the range's lower bound, so that is the number shown.
+ * Delivery-time range, e.g. "18–23 min" (or "18 min" when lo === hi).
  */
 export function formatEtaRange(range) {
   if (!range) return null;
-  return `${range.lo} min`;
+  const lo = Math.max(1, Math.round(Number(range.lo)));
+  const hi = Math.max(lo, Math.round(Number(range.hi ?? lo)));
+  return hi > lo ? `${lo}–${hi} min` : `${lo} min`;
 }
 
 /**
