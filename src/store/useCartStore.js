@@ -210,6 +210,7 @@ export const useCartStore = create((set, get) => ({
    * a duplicate. Any change to items, coupon, kitchen or address produces a new key.
    */
   checkoutAttempt: null, // { fingerprint, key }
+  resetCheckoutAttempt: () => set({ checkoutAttempt: null }),
   getCheckoutKey: (addressId) => {
     const { items, appliedCoupon, cartKitchenId, checkoutAttempt } = get();
     const fingerprint = JSON.stringify([

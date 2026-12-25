@@ -14,17 +14,20 @@ function injectModalFixStyle() {
   style.id = STYLE_ID;
   style.textContent = `
     .razorpay-container {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
       z-index: 2147483647 !important;
     }
     @media (max-width: 768px) {
       .razorpay-container > iframe.razorpay-checkout-frame {
         position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        max-width: 100% !important;
-        max-height: 100% !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: 100vw !important;
+        max-height: 100vh !important;
         border: 0 !important;
         margin: 0 !important;
         transform: none !important;

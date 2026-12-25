@@ -188,6 +188,11 @@ export default function useOnlineCheckout() {
   const onFailure = useCallback((message) => {
     setIntent(null);
     setStarting(false);
+    // If Razorpay reports the cached order is already paid or expired, clear the checkout attempt key
+    // so the next tap on Proceed to Pay creates a fresh order instead of looping on the same order_id.
+    if (/already paid|new order/i.test(String(message || ''))) {
+      useCartStore.getState().resetCheckoutAttempt?.();
+    }
     setError(message || 'Payment failed. Your order was not placed. Tap Proceed to Pay to try again.');
   }, []);
 
