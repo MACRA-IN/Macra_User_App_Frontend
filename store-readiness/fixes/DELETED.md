@@ -1,21 +1,12 @@
-# DELETED — files and dependencies removed in the Dec-24 run
+# DELETED — removals in the Dec-24 run
 
-Policy: tracked, zero references repo-wide, exports + tests pass after deletion, not protected. One commit per removal.
-
-| Path / package | Repo | Commit | Proof |
+| What | Repo | Commit | Notes |
 |---|---|---|---|
-| `src/services/firebase/firebaseClient.js` | Macra_User_App | ebe6043 | `git grep -n -E "services/firebase\|firebase/app\|from 'firebase'\|getFirestore\|initializeApp" -- . ':!package-lock.json'` → hits only inside the file itself; `git grep -l -F firebaseClient` → 0 files |
-| `firebase` (npm dependency, 339 packages incl. transitive) | Macra_User_App | ebe6043 | same search; `npm uninstall firebase`; after: `npm test` 78/78, `expo export` android + ios OK, `expo-doctor` 20/20 |
-| `ENV.firebase` block in `src/config/env.js` (held a hardcoded Firebase web key fallback) | Macra_User_App | ebe6043 | `git grep -n "ENV.firebase"` → only `firebaseClient.js` |
+| `firebase` dependency, `src/services/firebase/firebaseClient.js`, `ENV.firebase` | Macra_User_App | ebe6043 | **Restored** in 0e36984 at the owner's request (needed for push notifications) |
+| All `.md` files under any `docs/` folder (owner request, 25 Dec 2026) | Macra_Backend (26) | 3617d18 | Kept: README.md, CHANGELOG.md, DEPLOY.md, deploy/README.md, service READMEs |
+| same | Macra_User_App (85) | 3f786fc | Kept: README.md, AGENTS.md, CHANGELOG.md, DEVICE-TEST.md, BACKEND_CONTRACT.md, PHASES-SUMMARY.md, store-readiness/** |
+| same | Macra_Admin_Frontend (19) | 49768a6 | Kept: README.md, AGENTS.md, CHANGELOG.md |
+| same | Macra_Kitchen_Module (18) | 5c8e2ef (new branch `feat/macra-dec24-fixes` from `main-test`) | Kept: README.md, AGENTS.md |
 
-## Candidates kept (a reference exists, so not deleted)
-
-| Candidate | Reference found |
-|---|---|
-| `assets/Macra Food — Eat better, feel better.json` | `README.md` (and `assets/macra-eatbetter-lottie.json` name) |
-| `generate-verified-screenshots.js` | `README.md`, `docs/REDESIGN-IMPLEMENTATION-REPORT.md`, `docs/testing/BUILD-AND-EXPORT-VERIFICATION.md` |
-| `screenshots/*.png` | `README.md` screenshot table |
-| `scripts/tools/check-screenshots.js` | `store-readiness/ios/fix-report.md`, `store-readiness/ios/screenshots/README.md` |
-| `docs/baseline-screenshots/**` | protected (`docs/**`) |
-
-`npx depcheck` / `knip` were not run (would need a network install); only the Firebase dependency was verified by hand.
+Proof for the docs removal: no test, script or app code reads them (`git grep -lE "docs/[A-Za-z0-9_./-]+\.md" -- '*.test.*' 'tests/*' 'test/*' 'scripts/*'` → no hits in any repo).
+Any file can be brought back with `git checkout <commit>^ -- <path>`.
