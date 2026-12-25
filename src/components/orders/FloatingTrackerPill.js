@@ -279,7 +279,7 @@ function StageIcon({ stage, reduced }) {
   }
 }
 
-export default function FloatingTrackerPill({ order, etaText: etaTextProp = null, onPress, style }) {
+export default function FloatingTrackerPill({ order, onPress, style }) {
   const reduced = useReducedMotion();
   const stage = orderStageFromStatus(order?.status);
   const progressAnim = useRef(new Animated.Value(stage ? STAGE_PROGRESS[stage] : 0.2)).current;
@@ -300,7 +300,7 @@ export default function FloatingTrackerPill({ order, etaText: etaTextProp = null
 
   const copy = useMemo(() => {
     const riderName = order?.riderName || order?.deliveryTask?.riderName || '';
-    const etaText = etaTextProp || formatEtaRange(rangeFrom(order)) || '';
+    const etaText = formatEtaRange(rangeFrom(order)) || '';
     switch (stage) {
       case 'preparing':
         return {
@@ -339,7 +339,7 @@ export default function FloatingTrackerPill({ order, etaText: etaTextProp = null
           isDelivered: false,
         };
     }
-  }, [order, stage, etaTextProp]);
+  }, [order, stage]);
 
   if (!order || !stage) return null;
 

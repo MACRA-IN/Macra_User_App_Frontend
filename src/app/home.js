@@ -13,7 +13,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Image, Modal, Platform, StatusBar, AppState, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView, RefreshControl, Image, Modal, Platform, StatusBar } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -135,15 +135,8 @@ export default function HomeScreen() {
   const [activeOrder, setActiveOrder] = useState(null);
 
   // Header ETA: active order's live range, else the address estimate; smoothed so it does not flicker.
-  // Reset smoothing when switching between active orders or between ESTIMATE <-> ACTIVE_ORDER.
   const etaDisplay = homeEtaDisplay({ activeOrder, kitchen: assignedKitchen, status: etaStatus });
-  const etaKey = `${etaDisplay.source}:${activeOrder?.id || assignedKitchen?.id || ''}`;
   const shownEtaRef = useRef(null);
-  const shownEtaKeyRef = useRef(etaKey);
-  if (shownEtaKeyRef.current !== etaKey) {
-    shownEtaKeyRef.current = etaKey;
-    shownEtaRef.current = null;
-  }
   const shownEtaRange = etaDisplay.skeleton ? null : smoothRange(shownEtaRef.current, etaDisplay.range);
   shownEtaRef.current = shownEtaRange || shownEtaRef.current;
   const etaHeaderText = shownEtaRange ? formatEtaRange(shownEtaRange) : null;
@@ -269,14 +262,10 @@ export default function HomeScreen() {
     }, [refreshActiveOrder, deliveryLocation?.latitude, deliveryLocation?.longitude])
   );
 
-  // Keep Home's floating order pill ETA live while an active order is in progress (only when foregrounded)
+  // Keep Home's floating order pill ETA live while an active order is in progress
   useEffect(() => {
     if (!activeOrder?.id) return undefined;
-    const timer = setInterval(() => {
-      if (Platform.OS === 'web' || AppState.currentState === 'active') {
-        refreshActiveOrder();
-      }
-    }, 10000);
+    const timer = setInterval(refreshActiveOrder, 10000);
     return () => clearInterval(timer);
   }, [activeOrder?.id, refreshActiveOrder]);
 
@@ -293,17 +282,6 @@ export default function HomeScreen() {
   };
 
   const handleAddToCart = (product) => {
-    if (!isServiceable) {
-      if (Platform.OS === 'web') {
-        window.alert?.("We don't deliver to this location yet. Please choose a deliverable address.");
-      } else {
-        Alert.alert(
-          'Location unavailable',
-          "We don't deliver to this location yet. Change your delivery location to add items to your cart."
-        );
-      }
-      return;
-    }
     if (product.isCustomizable) {
       router.push({
         pathname: '/product-customization',
@@ -392,7 +370,6 @@ export default function HomeScreen() {
           {activeOrder && orderStageFromStatus(activeOrder.status) && (
             <FloatingTrackerPill
               order={activeOrder}
-              etaText={etaHeaderText}
               onPress={() =>
                 router.push({
                   pathname: '/order-tracking',

@@ -32,7 +32,7 @@ export function resolveTextStyle({ variant = 'body', weight, color, align, style
   return { color: finalColor, textAlign: align || 'left', ...resolved };
 }
 
-function AppText({
+export default function AppText({
   children,
   variant = 'body',
   weight,
@@ -56,8 +56,6 @@ function AppText({
     </Text>
   );
 }
-
-export default React.memo(AppText);
 
 const styles = StyleSheet.create({
   base: {

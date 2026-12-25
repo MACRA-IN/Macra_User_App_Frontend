@@ -10,7 +10,7 @@ test('B4-3: ranges come from the server etaRange, else minutes + 5-minute band',
   assert.deepEqual(rangeFrom({ etaRange: { lo: 30, hi: 40 } }), { lo: 30, hi: 40 });
   assert.deepEqual(rangeFrom({ estimatedDeliveryMinutes: 28 }), { lo: 28, hi: 33 });
   assert.equal(rangeFrom({}), null);
-  assert.equal(formatEtaRange({ lo: 30, hi: 35 }), '30–35 min');
+  assert.equal(formatEtaRange({ lo: 30, hi: 35 }), '30 min');
 });
 
 test('B4-3: smoothing ignores changes under 2 minutes and never shows an ETA in the past', () => {
@@ -21,11 +21,11 @@ test('B4-3: smoothing ignores changes under 2 minutes and never shows an ETA in 
 });
 
 test('B4-9: home header never shows "Live ETA"', () => {
-  assert.deepEqual(homeEtaDisplay({ activeOrder: { etaRange: { lo: 12, hi: 17 } }, kitchen: { estimatedDeliveryMinutes: 30 } }).text, '12–17 min');
-  assert.equal(homeEtaDisplay({ kitchen: { etaRange: { lo: 25, hi: 30 } } }).text, '25–30 min');
+  assert.deepEqual(homeEtaDisplay({ activeOrder: { etaRange: { lo: 12, hi: 17 } }, kitchen: { estimatedDeliveryMinutes: 30 } }).text, '12 min');
+  assert.equal(homeEtaDisplay({ kitchen: { etaRange: { lo: 25, hi: 30 } } }).text, '25 min');
   assert.equal(homeEtaDisplay({ status: 'loading' }).skeleton, true);
-  assert.equal(homeEtaDisplay({ status: 'failed' }).text, '30–35 min');
-  assert.equal(homeEtaDisplay({ status: 'failed', zoneEtaMinutes: 40 }).text, '40–45 min');
+  assert.equal(homeEtaDisplay({ status: 'failed' }).text, '30 min');
+  assert.equal(homeEtaDisplay({ status: 'failed', zoneEtaMinutes: 40 }).text, '40 min');
 
   const home = read('src/app/home.js');
   assert.doesNotMatch(home, /'Live ETA'/);

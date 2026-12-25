@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Image, Alert, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -188,26 +188,26 @@ export default function CartReviewScreen() {
     }
   };
 
-  const hasSavedAddress = isBackendAddressId(selectedAddress?.addressId || selectedAddress?.id);
-  const formattedAddress = hasSavedAddress
-    ? selectedAddress?.formattedAddress ||
-      selectedAddress?.addressLine ||
-      deliveryLocation?.formattedAddress ||
-      deliveryLocation?.addressLine ||
-      selectedLocation?.addressLine ||
-      ''
-    : '';
+  const formattedAddress =
+    deliveryLocation?.formattedAddress ||
+    deliveryLocation?.addressLine ||
+    selectedAddress?.formattedAddress ||
+    selectedAddress?.addressLine ||
+    selectedLocation?.addressLine ||
+    '';
 
   const realName = (n) => {
     const v = String(n || '').trim();
     return ['member', 'customer', 'macra customer'].includes(v.toLowerCase()) ? '' : v;
   };
-  const receiverName = hasSavedAddress
-    ? realName(selectedAddress?.receiverName) || realName(customer?.name) || ''
-    : realName(deliveryLocation?.receiverName) || realName(customer?.name) || '';
+  const receiverName =
+    realName(deliveryLocation?.receiverName) ||
+    realName(selectedAddress?.receiverName) ||
+    realName(customer?.name) ||
+    '';
 
   const receiverPhone = String(
-    (hasSavedAddress ? selectedAddress?.receiverPhone : deliveryLocation?.receiverPhone) || customer?.phone || ''
+    deliveryLocation?.receiverPhone || selectedAddress?.receiverPhone || customer?.phone || ''
   )
     .replace(/\D/g, '')
     .slice(-10);
@@ -505,8 +505,10 @@ export default function CartReviewScreen() {
         {formattedAddress ? (
           <>
             <AppText variant="body" weight="bold" color={colors.textPrimary}>
-              {selectedAddress?.label || 'Saved Address'}
-              {selectedAddress?.area ? ` • ${selectedAddress.area}` : ''}
+              {deliveryLocation?.label || selectedAddress?.label || 'Home'}
+              {deliveryLocation?.area || selectedAddress?.area
+                ? ` • ${deliveryLocation?.area || selectedAddress?.area}`
+                : ''}
             </AppText>
             <AppText variant="caption" color={colors.textSecondary} style={styles.addressLine}>
               {formattedAddress}

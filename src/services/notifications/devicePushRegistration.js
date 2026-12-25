@@ -62,16 +62,9 @@ export async function registerDeviceForPush() {
 
 /** Call before signing out, while the access token is still valid. */
 export async function unregisterDeviceForPush() {
-  let deviceId = registeredDeviceId;
+  if (!registeredDeviceId) return;
+  const deviceId = registeredDeviceId;
   registeredDeviceId = null;
-  if (!deviceId && SecureStore) {
-    try {
-      deviceId = await SecureStore.getItemAsync(DEVICE_ID_KEY);
-    } catch {
-      deviceId = null;
-    }
-  }
-  if (!deviceId) return;
   try {
     await apiClient.delete(`/users/devices/${encodeURIComponent(deviceId)}`);
   } catch {
