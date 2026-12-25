@@ -19,10 +19,13 @@ test('Issue 2: foreground push suppressed (in-app banner only); checkout never c
   assert.match(layout, /if \(Platform\.OS === 'web'\) \{\s*notificationService\s*\.sendAlert/);
 });
 
-test('Issue 2: monochrome Android notification icon and SecureStore logout cleanup', () => {
+test('Issue 2: macra-wordmark notification branding and SecureStore logout cleanup', () => {
   const appJson = read('app.json');
-  assert.match(appJson, /"icon": "\.\/assets\/android-icon-monochrome\.png"/);
+  assert.match(appJson, /"icon": "\.\/assets\/notification-wordmark\.png"/);
   assert.match(appJson, /"color": "#FF2D8D"/);
+
+  const layout = read('src/app/_layout.js');
+  assert.match(layout, /require\('\.\.\/\.\.\/assets\/macra-wordmark\.png'\)/);
 
   const pushReg = read('src/services/notifications/devicePushRegistration.js');
   assert.match(pushReg, /SecureStore\.getItemAsync\(DEVICE_ID_KEY\)/);

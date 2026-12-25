@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Platform, Pressable, Animated, AppState } from 'react-native';
+import { View, StyleSheet, Platform, Pressable, Animated, AppState, Image } from 'react-native';
 import AppText from '../components/common/AppText';
 import { Stack, useRouter, usePathname } from 'expo-router';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -267,8 +267,13 @@ export default function RootLayout() {
             onPress={handleOpen}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
           >
-            <View style={layoutStyles.liveBannerBadge}>
-              <AppIcon name={liveBanner.icon || 'bell'} size={18} color="#FF2B85" />
+            <View style={[layoutStyles.liveBannerBadge, { paddingHorizontal: 4 }]}>
+              <Image
+                source={require('../../assets/macra-wordmark.png')}
+                style={{ width: 32, height: 14 }}
+                resizeMode="contain"
+                accessibilityLabel="MACRA"
+              />
             </View>
             <View style={layoutStyles.liveBannerContent}>
               <AppText style={layoutStyles.liveBannerEyebrow} numberOfLines={1}>
