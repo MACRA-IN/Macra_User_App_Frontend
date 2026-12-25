@@ -351,7 +351,7 @@ export default function HomeScreen() {
     <ScreenContainer
       scrollable
       safeArea
-      edges={['top', 'bottom', 'left', 'right']}
+      edges={['bottom', 'left', 'right']}
       showDesktopHeader={true}
       showDesktopFooter={false}
       showBottomNav={false}
@@ -440,8 +440,8 @@ export default function HomeScreen() {
     >
       <CampaignPopup />
 
-      {/* Opaque high-contrast status bar to prevent scrolled content overlapping system icons */}
-      <ExpoStatusBar style="dark" translucent={false} backgroundColor={colors.background} />
+      {/* Full-bleed edge-to-edge status bar over the dark hero canopy */}
+      <ExpoStatusBar style="light" translucent backgroundColor="transparent" />
 
       {/* Top Canopy (Seamlessly synchronized with active Lottie campaign banner) */}
       <View
