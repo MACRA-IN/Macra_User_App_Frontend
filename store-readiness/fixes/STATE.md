@@ -9,12 +9,16 @@ Read this file and DECISIONS.md first after a context reset. The raw Phase A1 gi
 - [x] A3 branches normalised (DECISIONS 3–6)
 - [x] A4 independent reviews of B2/B3/B5/B6 done and real findings fixed (open ones in DECISIONS 11–16)
 - [x] A5 shadow logging wired, plus the summarizer
+- [x] B0-1 address mismatch fixed (688af29) — Cart shows selectedAddress; stale selectedAddress cleared on GPS/pin pick; Home blocks add-to-cart when non-serviceable
+- [x] B0-2 duplicate/generic notifications & tray icon fixed (8cf0376, 688af29) — single native push channel, notifyCustomer double-send fixed, PENDING_PAYMENT ignored, confirmed copy merged, monochrome tray icon, logout deviceId cleanup
+- [x] B0-3 ETA mismatch & range fixed (8cf0376, 688af29) — listOrders/getOrderById use cached route API, formatEtaRange returns "lo–hi min", Home passes etaText to FloatingTrackerPill
+- [x] B0-4 perf quick wins done (688af29, a0b0a3b); WebView/Zustand/FlatList follow-ups + adb status in perf.md
 - [x] B1 ETA settings (already done) / B2 invoice config (already done)
 - [x] B3 asset script (masters are OWNER-INPUT)
 - [x] B4 store gates, listings, legal pages, review sign-in, /account-deletion
 - [x] B5 quality pass
-- [x] C deletions (DELETED.md)
-- [x] D1 verification (FINAL-REVIEW.md)
+- [x] C deletions (DELETED.md — incl. 2 dead Lottie JSONs, 6.2 MB)
+- [x] D1 verification (FINAL-REVIEW.md; Dec 25 tests: User App 82/82, macra-server 371/371, macra-userserver 87/87)
 - [x] D2 FINAL-REVIEW.md
 - [x] D3 pushed feat/macra-dec24-fixes in all 3 repos. App main-test fast-forwarded f9328cd..54f7d48 (D1 green, no auto-deploy). Backend not merged: 2 rider test files failed before this run, so D1 is not all green. Admin not merged: Vercel auto-deploys main-test. Tag macra-dec24-ready: B 28801fc, A 54f7d48, AD 7cb8822.
 - [x] D4 DEPLOY.md (Macra_Backend root)
