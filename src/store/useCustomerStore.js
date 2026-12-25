@@ -9,7 +9,47 @@
  */
 
 import { create } from 'zustand';
+import { Platform } from 'react-native';
 import { clearSession, loadSession, saveSession } from '../services/session/sessionStore';
+
+const SELECTED_ADDRESS_KEY = 'macra.selectedAddress.v1';
+
+let AsyncStorage = null;
+if (Platform.OS !== 'web') {
+  try {
+    // eslint-disable-next-line global-require
+    const mod = require('@react-native-async-storage/async-storage');
+    AsyncStorage = mod?.default || mod;
+  } catch {
+    AsyncStorage = null;
+  }
+}
+
+function persistSelectedAddress(address) {
+  try {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      if (address) window.localStorage.setItem(SELECTED_ADDRESS_KEY, JSON.stringify(address));
+      else window.localStorage.removeItem(SELECTED_ADDRESS_KEY);
+    } else if (AsyncStorage) {
+      if (address) AsyncStorage.setItem(SELECTED_ADDRESS_KEY, JSON.stringify(address)).catch(() => {});
+      else AsyncStorage.removeItem(SELECTED_ADDRESS_KEY).catch(() => {});
+    }
+  } catch {}
+}
+
+async function loadPersistedSelectedAddress() {
+  try {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem(SELECTED_ADDRESS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+    if (AsyncStorage?.getItem) {
+      const raw = await AsyncStorage.getItem(SELECTED_ADDRESS_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+  } catch {}
+  return null;
+}
 
 export const useCustomerStore = create((set, get) => ({
   customer: null,
@@ -67,14 +107,17 @@ export const useCustomerStore = create((set, get) => ({
    */
   restoreSession: async () => {
     if (get().sessionRestored) return get().isAuthenticated;
-    const stored = await loadSession();
+    const [stored, savedAddr] = await Promise.all([loadSession(), loadPersistedSelectedAddress()]);
     if (stored && !get().isAuthenticated) {
       set({
         customer: { ...stored.customer, isGuest: false },
         isAuthenticated: true,
         authToken: stored.accessToken || null,
         refreshToken: stored.refreshToken,
+        ...(savedAddr && !get().selectedAddress ? { selectedAddress: savedAddr } : {}),
       });
+    } else if (savedAddr && !get().selectedAddress) {
+      set({ selectedAddress: savedAddr });
     }
     set({ sessionRestored: true });
     return get().isAuthenticated;
@@ -114,6 +157,7 @@ export const useCustomerStore = create((set, get) => ({
   // Clears every piece of account data held on the device; the account itself stays on the server.
   logout: () => {
     clearSession();
+    persistSelectedAddress(null);
     try {
       const socketMod = require('../services/socket/orderSocketService');
       if (typeof socketMod?.disconnectOrderSocket === 'function') socketMod.disconnectOrderSocket();
@@ -134,8 +178,13 @@ export const useCustomerStore = create((set, get) => ({
       selectedLocation: location,
     }),
 
-  setSelectedAddress: (address) =>
-    set((state) => ({
+  setSelectedAddress: (address) => {
+    persistSelectedAddress(address || null);
+    if (!address) {
+      set({ selectedAddress: null });
+      return;
+    }
+    set({
       selectedAddress: address,
       selectedLocation: {
         id: address.id || 'loc_' + Date.now(),
@@ -148,7 +197,8 @@ export const useCustomerStore = create((set, get) => ({
         latitude: address.latitude ?? null,
         longitude: address.longitude ?? null,
       },
-    })),
+    });
+  },
 
   // Automatic kitchen assignment action (called after location update)
   setAssignedKitchen: (kitchen) =>

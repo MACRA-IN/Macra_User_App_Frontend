@@ -125,6 +125,7 @@ export default function SelectLocationScreen() {
         const area = addr?.area || 'Current Location';
         const formattedAddress = addr?.formattedAddress || area;
 
+        useCustomerStore.getState().setSelectedAddress(null);
         useLocationStore.getState().setDeliveryLocation({
           id: 'loc_device_' + Date.now(),
           source: 'device',

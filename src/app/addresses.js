@@ -108,6 +108,9 @@ export default function AddressesScreen() {
   const applyAddressSelection = (addr, kitchen) => {
     setSelectedAddress({ ...addr, isDefault: true });
     setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === addr.id })));
+    if (addr.latitude != null && addr.longitude != null) {
+      useLocationStore.getState().setDeliveryFromSaved(addr);
+    }
     if (kitchen) {
       setAssignedKitchen(kitchen);
     }

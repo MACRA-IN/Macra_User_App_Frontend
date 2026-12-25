@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Image, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, Image, Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, shadows } from '../theme';
 import {
@@ -34,7 +34,8 @@ import { fontMetrics } from '../theme/typography';
 import RazorpayCheckout from '../components/payment/RazorpayCheckout';
 import useOnlineCheckout from '../hooks/useOnlineCheckout';
 import { syncAccountData } from '../services/session/accountSync';
-import { isSavedAddressId, savedAddressNear } from '../utils/addressMatch';
+import { isSavedAddressId } from '../utils/addressMatch';
+import SelectAddressSheet from '../components/address/SelectAddressSheet';
 
 const isBackendAddressId = isSavedAddressId;
 
@@ -188,29 +189,27 @@ export default function CartReviewScreen() {
     }
   };
 
-  const formattedAddress =
-    deliveryLocation?.formattedAddress ||
-    deliveryLocation?.addressLine ||
-    selectedAddress?.formattedAddress ||
-    selectedAddress?.addressLine ||
-    selectedLocation?.addressLine ||
-    '';
+  const [showAddressSheet, setShowAddressSheet] = useState(false);
+  const hasSavedAddress = isBackendAddressId(selectedAddress?.addressId || selectedAddress?.id);
+  const formattedAddress = hasSavedAddress
+    ? selectedAddress?.formattedAddress ||
+      selectedAddress?.addressLine ||
+      ''
+    : '';
 
   const realName = (n) => {
     const v = String(n || '').trim();
     return ['member', 'customer', 'macra customer'].includes(v.toLowerCase()) ? '' : v;
   };
-  const receiverName =
-    realName(deliveryLocation?.receiverName) ||
-    realName(selectedAddress?.receiverName) ||
-    realName(customer?.name) ||
-    '';
+  const receiverName = hasSavedAddress
+    ? realName(selectedAddress?.receiverName) || realName(customer?.name) || ''
+    : '';
 
-  const receiverPhone = String(
-    deliveryLocation?.receiverPhone || selectedAddress?.receiverPhone || customer?.phone || ''
-  )
-    .replace(/\D/g, '')
-    .slice(-10);
+  const receiverPhone = hasSavedAddress
+    ? String(selectedAddress?.receiverPhone || customer?.phone || '')
+        .replace(/\D/g, '')
+        .slice(-10)
+    : '';
 
   const distanceDiffKm = useMemo(() => {
     if (deliveryLocation?.latitude && deviceLocation?.latitude) {
@@ -231,27 +230,41 @@ export default function CartReviewScreen() {
 
   const isFarAway = distanceDiffKm != null && distanceDiffKm > 5;
 
-  // Signed in from this screen: load the account's saved addresses, and if one is at the spot the
-  // guest chose, deliver there. Otherwise the Delivery Address screen lists them to pick or save.
+  // Signed in from this screen: load the account's saved addresses without auto-selecting default or nearby.
   const handleSignedInFromCart = async () => {
     try {
       setRevalidating(true);
-      const { addresses } = await syncAccountData({ applyDefaultAddress: false });
-      const current = useCustomerStore.getState().selectedAddress;
-      if (!isSavedAddressId(current?.addressId || current?.id)) {
-        const spot = current?.latitude != null ? current : useLocationStore.getState().deliveryLocation;
-        const match = savedAddressNear(addresses, spot);
-        if (match) {
-          useCustomerStore.getState().setSelectedAddress(match);
-          useLocationStore.getState().setDeliveryFromSaved(match);
-        }
-      }
+      await syncAccountData({ applyDefaultAddress: false });
     } catch (_) {
-      // The Delivery Address screen reloads the list itself.
+      // The address sheet reloads the list itself.
     } finally {
       setRevalidating(false);
     }
+    const latest = useCustomerStore.getState().selectedAddress;
+    if (!isBackendAddressId(latest?.addressId || latest?.id)) {
+      setShowAddressSheet(true);
+      return;
+    }
     await executePaymentRevalidation();
+  };
+
+  const openAddAddressForSpot = () => {
+    const spot = deliveryLocation || selectedAddress;
+    if (spot?.latitude != null && spot?.longitude != null) {
+      router.push({
+        pathname: '/address-edit',
+        params: {
+          lat: String(spot.latitude),
+          lng: String(spot.longitude),
+          ...(spot.area ? { area: String(spot.area) } : {}),
+          ...(spot.pincode ? { pincode: String(spot.pincode) } : {}),
+          ...(spot.city ? { city: String(spot.city) } : {}),
+          returnTo: '/cart',
+        },
+      });
+    } else {
+      router.push({ pathname: '/address-edit', params: { returnTo: '/cart' } });
+    }
   };
 
   const executePaymentRevalidation = async () => {
@@ -266,39 +279,7 @@ export default function CartReviewScreen() {
 
       // A saved delivery address is required to place an order.
       if (!isBackendAddressId(addressId)) {
-        const spot = deliveryLocation || latest;
-        const hasCoords = spot?.latitude != null && spot?.longitude != null;
-        const openAddAddress = () =>
-          router.push({
-            pathname: '/address-edit',
-            params: {
-              lat: String(spot.latitude),
-              lng: String(spot.longitude),
-              ...(spot.area ? { area: String(spot.area) } : {}),
-              ...(spot.pincode ? { pincode: String(spot.pincode) } : {}),
-              ...(spot.city ? { city: String(spot.city) } : {}),
-              returnTo: '/cart',
-            },
-          });
-
-        if (hasCoords) {
-          setValidationError('This location is not in your saved addresses. Please save it before paying.');
-          if (Platform.OS === 'web') {
-            openAddAddress();
-          } else {
-            Alert.alert(
-              'Save New Address',
-              'You selected a location that is not in your saved addresses. Add flat/building details to continue to payment.',
-              [
-                { text: 'Choose Saved', style: 'cancel', onPress: () => router.push('/checkout-address') },
-                { text: 'Add New Address', onPress: openAddAddress },
-              ]
-            );
-          }
-        } else {
-          setValidationError('Please choose or add a saved delivery address to continue.');
-          router.push('/checkout-address');
-        }
+        setShowAddressSheet(true);
         return;
       }
 
@@ -402,12 +383,20 @@ export default function CartReviewScreen() {
             title={
               !isAuthenticated || customer?.isGuest
                 ? 'Log In to Continue'
+                : !hasSavedAddress
+                ? 'Select Address'
                 : checkout.verifying
                 ? 'Verifying payment...'
                 : 'Proceed to Pay'
             }
-            icon={<AppIcon name="arrow-right" size={16} color="#FFFFFF" />}
-            onPress={handleProceedToPayment}
+            icon={<AppIcon name={!hasSavedAddress && isAuthenticated && !customer?.isGuest ? 'map-pin' : 'arrow-right'} size={16} color="#FFFFFF" />}
+            onPress={() => {
+              if (isAuthenticated && !customer?.isGuest && !hasSavedAddress) {
+                setShowAddressSheet(true);
+                return;
+              }
+              handleProceedToPayment();
+            }}
             loading={revalidating || checkout.busy}
             disabled={kitchenClosed || checkout.busy}
             style={styles.checkoutBtn}
@@ -415,6 +404,14 @@ export default function CartReviewScreen() {
         </View>
       }
     >
+      <SelectAddressSheet
+        visible={showAddressSheet}
+        onClose={() => setShowAddressSheet(false)}
+        onAddNew={openAddAddressForSpot}
+        referenceLocation={deliveryLocation}
+        onSelected={() => setValidationError(null)}
+      />
+
       <AuthSheet
         visible={showAuthSheet}
         onClose={() => setShowAuthSheet(false)}
@@ -495,7 +492,7 @@ export default function CartReviewScreen() {
               DELIVERING TO
             </AppText>
           </View>
-          <Pressable onPress={handleChangeAddress} hitSlop={8}>
+          <Pressable onPress={() => setShowAddressSheet(true)} hitSlop={8}>
             <AppText variant="caption" weight="bold" color={colors.accent}>
               {formattedAddress ? 'Change' : 'Select'}
             </AppText>
@@ -505,10 +502,8 @@ export default function CartReviewScreen() {
         {formattedAddress ? (
           <>
             <AppText variant="body" weight="bold" color={colors.textPrimary}>
-              {deliveryLocation?.label || selectedAddress?.label || 'Home'}
-              {deliveryLocation?.area || selectedAddress?.area
-                ? ` • ${deliveryLocation?.area || selectedAddress?.area}`
-                : ''}
+              {selectedAddress?.label || 'Saved Address'}
+              {selectedAddress?.area ? ` • ${selectedAddress.area}` : ''}
             </AppText>
             <AppText variant="caption" color={colors.textSecondary} style={styles.addressLine}>
               {formattedAddress}
