@@ -12,15 +12,16 @@ import { Platform } from 'react-native';
 // listener as soon as it loads, which does nothing there and logs a warning, so it is not loaded on web.
 const Notifications = Platform.OS === 'web' ? null : require('expo-notifications');
 
-// Configure foreground notification behavior: alert, sound, and badge on native platforms
+// App open: suppress OS tray popups so only the in-app banner is shown.
+// Background / closed: the OS displays the remote push notification normally.
 if (Platform.OS !== 'web') {
   try {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldShowAlert: true,
-        shouldPlaySound: true,
+        shouldShowBanner: false,
+        shouldShowList: false,
+        shouldShowAlert: false,
+        shouldPlaySound: false,
         shouldSetBadge: true,
       }),
     });
