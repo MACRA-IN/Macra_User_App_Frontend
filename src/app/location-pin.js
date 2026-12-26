@@ -25,6 +25,7 @@ import {
   Animated,
   Platform,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import ENV from '../config/env';
@@ -623,7 +624,7 @@ export default function PinDeliverySpotScreen() {
               <AppText variant="body" weight="heavy" color={colors.forestGreen}>
                 {resolvedAddress.area || 'Selected location'}
               </AppText>
-              {isResolving && <LoadingIndicator size="small" color={colors.primary} />}
+              {isResolving && <ActivityIndicator size="small" color={colors.primary} />}
             </View>
             <AppText variant="caption" color={colors.textPrimary} numberOfLines={2}>
               {resolvedAddress.street}
@@ -724,11 +725,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   searchBarWrapper: {
-    position: 'absolute',
-    top: 60,
-    left: 16,
-    right: 16,
+    paddingHorizontal: 16,
+    paddingTop: 2,
+    paddingBottom: 10,
+    backgroundColor: colors.background,
     zIndex: 25,
+    position: 'relative',
   },
   searchBarPill: {
     flexDirection: 'row',
@@ -752,9 +754,13 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   searchResultsDropdown: {
+    position: 'absolute',
+    top: '100%',
+    left: 16,
+    right: 16,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
-    marginTop: 6,
+    marginTop: 4,
     borderWidth: 1,
     borderColor: '#E8ECEF',
     shadowColor: '#000000',
@@ -763,6 +769,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 8,
     overflow: 'hidden',
+    zIndex: 40,
   },
   searchResultRow: {
     flexDirection: 'row',
