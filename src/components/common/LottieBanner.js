@@ -182,9 +182,9 @@ export default function LottieBanner({
   }, [resolvedData, loop, autoPlay, reducedMotion]);
 
   const mobileHtml = useMemo(() => {
-    // Skip heavy WKWebView Lottie payloads on native (causes iOS Expo Go OOM blank/reload loops & Android lag).
-    return null;
-  }, []);
+    if (Platform.OS !== 'android' || !hasError || !resolvedData) return null;
+    return buildMobileLottieHtml(resolvedData, { loop, autoPlay });
+  }, [hasError, resolvedData, loop, autoPlay]);
 
   return (
     <View
@@ -218,9 +218,33 @@ export default function LottieBanner({
           autoPlay={!reducedMotion && autoPlay}
           loop={loop}
           resizeMode={resizeMode}
+          renderMode="AUTOMATIC"
+          cacheComposition
           style={[styles.full, contentStyle]}
-          onAnimationFailure={() => setHasError(true)}
+          onAnimationFailure={(err) => {
+            if (typeof __DEV__ !== 'undefined' && __DEV__) {
+              console.warn('[LottieBanner] NativeLottieView failed:', err);
+            }
+            setHasError(true);
+          }}
           accessibilityLabel={accessibilityLabel}
+        />
+      ) : Platform.OS === 'android' && NativeWebView && mobileHtml && !webFailed ? (
+        <NativeWebView
+          source={{ html: mobileHtml }}
+          style={[styles.nativeWebView, contentStyle]}
+          originWhitelist={['*']}
+          scrollEnabled={false}
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          androidLayerType="hardware"
+          javaScriptEnabled
+          onMessage={(e) => {
+            if (e?.nativeEvent?.data === 'ERR') setWebFailed(true);
+          }}
+          onError={() => setWebFailed(true)}
+          pointerEvents="none"
         />
       ) : (
         <Image
