@@ -123,12 +123,17 @@ export default function SplashScreen() {
       }
       const { isAuthenticated: signedIn, customer } = useCustomerStore.getState();
       const isGuestNow = Boolean(customer?.isGuest);
+      const rawName = String(customer?.name || customer?.displayName || '').trim().toLowerCase();
+      const needsProfile = signedIn && !isGuestNow && (!rawName || ['macra customer', 'member', 'customer', 'guest diner'].includes(rawName));
       try {
         const locationState = useLocationStore.getState();
         const isPermissionGranted =
           locationState.permissionStatus === 'granted' || locationState.hasCompletedGate;
 
-        if (isPermissionGranted) {
+        if (needsProfile) {
+          // Incomplete sign-up (skipped Create Account): never treat as a registered customer.
+          router.replace({ pathname: '/register', params: { verified: '1', fromSignIn: '1' } });
+        } else if (isPermissionGranted) {
           if (signedIn || isGuestNow) {
             router.replace('/home');
           } else {

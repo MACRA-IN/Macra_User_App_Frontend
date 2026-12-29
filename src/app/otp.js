@@ -221,7 +221,9 @@ export default function OtpScreen() {
           }
         }
 
-        if (res.isNewUser && !params.name) {
+        const profileName = String(res.user?.name || res.user?.displayName || params.name || '').trim().toLowerCase();
+        const profileIncomplete = !profileName || ['macra customer', 'member', 'customer', 'guest diner'].includes(profileName);
+        if ((res.isNewUser && !params.name) || profileIncomplete) {
           router.replace({
             pathname: '/register',
             params: { verified: '1', fromSignIn: '1', redirect: params.redirect || '' },

@@ -8,7 +8,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Platform, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Platform, ActivityIndicator, Image } from 'react-native';
 import { isReducedMotion } from '../../theme/motion';
 import { LOTTIE_SOURCES, useLottieSource } from './lottieSources';
 import { LOTTIE_SVG_PLAYER_SCRIPT } from './lottieSvgScript';
@@ -182,12 +182,9 @@ export default function LottieBanner({
   }, [resolvedData, loop, autoPlay, reducedMotion]);
 
   const mobileHtml = useMemo(() => {
-    if (Platform.OS === 'web' || !resolvedData || !NativeWebView || webFailed) return null;
-    return buildMobileLottieHtml(resolvedData, {
-      loop: !reducedMotion && loop,
-      autoPlay: !reducedMotion && autoPlay,
-    });
-  }, [resolvedData, reducedMotion, loop, autoPlay, webFailed]);
+    // Skip heavy WKWebView Lottie payloads on native (causes iOS Expo Go OOM blank/reload loops & Android lag).
+    return null;
+  }, []);
 
   return (
     <View
@@ -215,46 +212,13 @@ export default function LottieBanner({
           />
           {(!isReady || hasError) && <View style={styles.loadingSurface} />}
         </>
-      ) : mobileHtml && NativeWebView ? (
-        <View style={[styles.full, contentStyle]} pointerEvents="none">
-          <NativeWebView
-            originWhitelist={['*']}
-            source={{ html: mobileHtml }}
-            style={styles.nativeWebView}
-            scrollEnabled={false}
-            bounces={false}
-            showsHorizontalScrollIndicator={false}
-            showsVerticalScrollIndicator={false}
-            javaScriptEnabled
-            domStorageEnabled
-            allowsInlineMediaPlayback
-            onLoadEnd={() => setIsReady(true)}
-            onMessage={(e) => {
-              const msg = e?.nativeEvent?.data;
-              if (msg === 'READY') setIsReady(true);
-              else if (msg === 'ERR') setWebFailed(true);
-            }}
-            onError={() => setWebFailed(true)}
-          />
-          {!isReady && (
-            <View style={styles.loadingOverlay} pointerEvents="none">
-              <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
-            </View>
-          )}
-        </View>
-      ) : NativeLottieView && resolvedData ? (
-        <NativeLottieView
-          source={resolvedData}
-          autoPlay={!reducedMotion && autoPlay}
-          loop={!reducedMotion && loop}
-          style={[styles.full, contentStyle]}
-          resizeMode={resizeMode}
-          onAnimationFailure={() => setHasError(true)}
-        />
       ) : (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="small" color="rgba(255,255,255,0.75)" />
-        </View>
+        <Image
+          source={require('../../../assets/food-hero.jpg')}
+          style={[styles.full, contentStyle]}
+          resizeMode="cover"
+          accessibilityLabel={accessibilityLabel}
+        />
       )}
     </View>
   );
