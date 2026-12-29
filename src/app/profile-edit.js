@@ -144,12 +144,13 @@ export default function ProfileEditScreen() {
 
   const handleCancel = () => {
     if (!hasUnsavedChanges) {
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/profile');
       return;
     }
     Alert.alert('Discard changes?', 'You have unsaved changes to your profile.', [
       { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+      { text: 'Discard', style: 'destructive', onPress: () => (router.canGoBack() ? router.back() : router.replace('/profile')) },
     ]);
   };
 
@@ -223,7 +224,7 @@ export default function ProfileEditScreen() {
       });
 
       Alert.alert('Success', 'Profile updated successfully', [
-        { text: 'OK', onPress: () => router.back() },
+        { text: 'OK', onPress: () => (router.canGoBack() ? router.back() : router.replace('/profile')) },
       ]);
     } catch (err) {
       setErrorMsg(err?.message || 'Failed to update profile.');

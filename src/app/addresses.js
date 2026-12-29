@@ -168,7 +168,7 @@ export default function AddressesScreen() {
     <ScreenContainer scrollable safeArea contentContainerStyle={styles.container}>
       {/* Balanced 3-slot centered header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12} accessibilityLabel="Go back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} style={styles.backBtn} hitSlop={12} accessibilityLabel="Go back">
           <AppIcon name="arrow-left" size={18} color={colors.primary} />
         </Pressable>
         <AppText variant="h3" weight="bold" color={colors.textPrimary} align="center" style={styles.headerTitle}>

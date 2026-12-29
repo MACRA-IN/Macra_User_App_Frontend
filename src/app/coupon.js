@@ -152,7 +152,7 @@ export default function CouponScreen() {
       contentContainerStyle={styles.container}
       header={
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/cart'))} style={styles.backBtn} hitSlop={8}>
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
           <View style={styles.headerTitles}>

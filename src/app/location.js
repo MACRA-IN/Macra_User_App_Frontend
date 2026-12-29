@@ -218,7 +218,7 @@ export default function SelectLocationScreen() {
     <ScreenContainer scrollable={false} safeArea contentContainerStyle={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={12}>
           <AppIcon name="arrow-left" size={20} color={colors.textPrimary} />
         </Pressable>
         <AppText variant="h3" weight="bold" color={colors.textPrimary}>

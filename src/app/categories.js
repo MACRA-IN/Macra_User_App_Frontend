@@ -60,7 +60,7 @@ export default function CategoriesScreen() {
       header={
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
             style={styles.backBtn}
             hitSlop={8}
           >

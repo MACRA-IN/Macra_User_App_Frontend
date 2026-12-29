@@ -56,7 +56,7 @@ export default function EditCartItemScreen() {
           title="Item Not Found"
           description="This meal was not found in your active basket."
           actionLabel="Back to Basket"
-          onAction={() => router.back()}
+          onAction={() => (router.canGoBack() ? router.back() : router.replace('/cart'))}
         />
       </ScreenContainer>
     );
@@ -140,7 +140,8 @@ export default function EditCartItemScreen() {
     });
 
     updateItemCustomizations(cartItemId, flatCustomizations, newUnitPrice);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/cart');
   };
 
   return (
@@ -150,7 +151,7 @@ export default function EditCartItemScreen() {
       contentContainerStyle={styles.scrollContent}
       header={
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/cart'))} style={styles.backBtn} hitSlop={8}>
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
           <View style={styles.headerTitles}>

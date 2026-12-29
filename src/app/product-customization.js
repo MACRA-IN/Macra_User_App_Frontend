@@ -172,7 +172,7 @@ export default function ProductCustomizationScreen() {
           title="Dish Not Found"
           description="Could not load customization options for this meal."
           actionLabel="Back to Menu"
-          onAction={() => router.back()}
+          onAction={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
         />
       </ScreenContainer>
     );
@@ -186,7 +186,7 @@ export default function ProductCustomizationScreen() {
       header={
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
             style={styles.backBtn}
             hitSlop={8}
           >

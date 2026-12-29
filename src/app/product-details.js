@@ -107,7 +107,7 @@ export default function ProductDetailsScreen() {
       header={
         <View style={styles.header}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
             style={styles.headerBtn}
             hitSlop={8}
             accessibilityLabel="Go back"

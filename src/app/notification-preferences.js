@@ -49,7 +49,8 @@ export default function NotificationPreferencesScreen() {
       setSavedSuccess(true);
       setTimeout(() => {
         setSavedSuccess(false);
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace('/profile');
       }, 700);
     }
   };
@@ -59,7 +60,7 @@ export default function NotificationPreferencesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
           style={styles.backBtn}
           hitSlop={12}
           accessibilityRole="button"

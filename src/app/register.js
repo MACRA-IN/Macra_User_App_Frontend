@@ -190,7 +190,7 @@ export default function RegisterScreen() {
       <View style={styles.topNavRow}>
         <View style={styles.topNavSide}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))}
             style={styles.backButton}
             hitSlop={12}
             accessibilityLabel="Go back"

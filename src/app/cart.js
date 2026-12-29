@@ -323,7 +323,7 @@ export default function CartReviewScreen() {
     return (
       <ScreenContainer safeArea contentContainerStyle={styles.emptyContainer}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
           <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
@@ -349,7 +349,7 @@ export default function CartReviewScreen() {
       contentContainerStyle={styles.scrollContent}
       header={
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={styles.backBtn} hitSlop={8}>
             <AppIcon name="arrow-left" size={18} color={colors.primary} />
           </Pressable>
           <View style={styles.headerTitles}>

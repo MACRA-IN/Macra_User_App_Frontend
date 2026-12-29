@@ -45,7 +45,7 @@ export default function MobileHeader({
         {/* Left Side: Back Button or Logo */}
         {showBack ? (
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
             style={styles.iconButton}
             hitSlop={8}
             accessibilityLabel="Go back"
