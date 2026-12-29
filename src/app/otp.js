@@ -44,6 +44,11 @@ import useLocationStore from '../store/useLocationStore';
 import realTimeLocationService from '../services/location/realTimeLocationService';
 import networkService from '../services/network/networkService';
 import { syncAccountData } from '../services/session/accountSync';
+import {
+  getPendingAuth,
+  clearPendingAuth,
+  sanitizeInternalRedirect,
+} from '../services/session/pendingAuthStore';
 import { fontMetrics, fontStyle } from '../theme/typography';
 
 // The user service issues 4-digit codes (macra-userserver/src/modules/auth/otp.js).
@@ -54,7 +59,23 @@ const OTP_ACCESSORY_ID = 'macra-otp-accessory';
 export default function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const phone = typeof params.phone === 'string' ? params.phone : '';
+  const pending = getPendingAuth();
+  const phone = pending?.phone || '';
+  const pendingName = pending?.name || '';
+  const pendingFirstName = pending?.firstName || '';
+  const pendingLastName = pending?.lastName || '';
+  const pendingEmail = pending?.email || '';
+  const pendingGender = pending?.gender || '';
+  const pendingRedirect = pending?.redirect || (typeof params.redirect === 'string' ? params.redirect : '');
+
+  // Scrub any query parameters that may have been passed via a stale link on web.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.search) {
+      try {
+        window.history.replaceState(null, '', window.location.pathname || '/otp');
+      } catch {}
+    }
+  }, []);
 
   // Opened without a phone number (deep link, web refresh): start sign-in again.
   useEffect(() => {
@@ -183,11 +204,11 @@ export default function OtpScreen() {
       if (res.success && res.customer) {
         const enrichedCustomer = {
           ...res.customer,
-          name: params.name || res.customer.name || '',
-          firstName: params.firstName || (params.name ? params.name.split(' ')[0] : res.customer.firstName || ''),
-          lastName: params.lastName || res.customer.lastName || '',
-          email: params.email || res.customer.email || '',
-          gender: params.gender || null,
+          name: pendingName || res.customer.name || '',
+          firstName: pendingFirstName || (pendingName ? pendingName.split(' ')[0] : res.customer.firstName || ''),
+          lastName: pendingLastName || res.customer.lastName || '',
+          email: pendingEmail || res.customer.email || '',
+          gender: pendingGender || null,
         };
         setCustomer(enrichedCustomer, res.token, res.refreshToken || null);
 
@@ -206,14 +227,14 @@ export default function OtpScreen() {
         ]).catch(() => {});
 
         // Only save sign-up details when creating a brand-new account; never overwrite an existing user's profile.
-        if (res.isNewUser && (params.name || params.email || params.gender)) {
+        if (res.isNewUser && (pendingName || pendingEmail || pendingGender)) {
           try {
-            const normalizedGender = params.gender
-              ? String(params.gender).trim().toUpperCase().replace(/\s+/g, '_')
+            const normalizedGender = pendingGender
+              ? String(pendingGender).trim().toUpperCase().replace(/\s+/g, '_')
               : undefined;
             await authRepository.register({
-              name: params.name,
-              email: params.email,
+              name: pendingName,
+              email: pendingEmail,
               ...(normalizedGender ? { gender: normalizedGender } : {}),
             });
           } catch (saveError) {
@@ -221,26 +242,21 @@ export default function OtpScreen() {
           }
         }
 
-        const profileName = String(res.customer?.name || params.name || '').trim().toLowerCase();
+        const profileName = String(res.customer?.name || pendingName || '').trim().toLowerCase();
         const profileIncomplete = !profileName || ['macra customer', 'member', 'customer', 'guest diner'].includes(profileName);
-        if ((res.isNewUser && !params.name) || profileIncomplete) {
+        clearPendingAuth();
+        if ((res.isNewUser && !pendingName) || profileIncomplete) {
           router.replace({
             pathname: '/register',
-            params: { verified: '1', fromSignIn: '1', redirect: params.redirect || '' },
+            params: { verified: '1', fromSignIn: '1' },
           });
           return;
         }
 
         const { defaultAddress: defaultAddr } = await syncAccountData({ applyDefaultAddress: false });
 
-        if (params.redirect) {
-          const safeRedirect =
-            typeof params.redirect === 'string' &&
-            params.redirect.startsWith('/') &&
-            !params.redirect.startsWith('//')
-              ? params.redirect
-              : '/home';
-          router.replace(safeRedirect);
+        if (pendingRedirect) {
+          router.replace(sanitizeInternalRedirect(pendingRedirect));
           return;
         }
 
@@ -326,6 +342,7 @@ export default function OtpScreen() {
   };
 
   const handleBack = () => {
+    clearPendingAuth();
     try {
       if (router.canGoBack()) {
         router.back();

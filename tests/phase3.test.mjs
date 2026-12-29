@@ -169,7 +169,7 @@ test('Regression: cold-start notification tap, smart identity flow, gender norma
   assert.match(notifSrc, /lastHandledResponseId/);
 
   // Smart identity flow: never overwrite existing account on sign-up, guide unknown sign-in users
-  assert.match(otpSrc, /res\.isNewUser\s*&&\s*\(params\.name \|\| params\.email \|\| params\.gender\)/);
+  assert.match(otpSrc, /res\.isNewUser\s*&&\s*\(pendingName \|\| pendingEmail \|\| pendingGender\)/);
   assert.match(otpSrc, /fromSignIn:\s*'1'/);
   assert.match(regSrc, /No account found for this number/);
   assert.match(regSrc, /replace\(\/\\s\+\/g,\s*'_'\)/);
@@ -179,7 +179,7 @@ test('Regression: cold-start notification tap, smart identity flow, gender norma
   assert.match(socketSrc, /export function disconnectOrderSocket/);
   assert.match(layoutSrc, /export function ErrorBoundary/);
   assert.match(layoutSrc, /!target\.startsWith\('\/\/'\)/);
-  assert.match(otpSrc, /!params\.redirect\.startsWith\('\/\/'\)/);
+  assert.match(otpSrc, /sanitizeInternalRedirect\(pendingRedirect\)/);
   assert.match(mapSrc, /function escapeHtml/);
 });
 

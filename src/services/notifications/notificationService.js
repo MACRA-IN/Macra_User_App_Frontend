@@ -48,7 +48,9 @@ class NotificationService {
 
     // Push notifications require a physical device or supported simulator
     if (!Device.isDevice) {
-      console.log('[NotificationService] Running in simulator/emulator; push token simulation enabled.');
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.log('[NotificationService] Running in simulator/emulator; push token simulation enabled.');
+      }
     }
 
     try {
@@ -84,7 +86,9 @@ class NotificationService {
       // iOS push notification registration (BLOCKED until Apple Developer account is active)
       if (Platform.OS === 'ios') {
         // BLOCKED until Apple Developer account: APNs requires valid Team ID, provisioning profile, and APNs key
-        console.log('[NotificationService] iOS push notifications registered (BLOCKED until Apple Developer account is active)');
+        if (typeof __DEV__ !== 'undefined' && __DEV__) {
+          console.log('[NotificationService] iOS push notifications registered (BLOCKED until Apple Developer account is active)');
+        }
       }
 
       // Check current permissions

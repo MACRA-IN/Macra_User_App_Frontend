@@ -35,6 +35,7 @@ import {
   AlertIcon,
 } from '../components/auth/AuthPrimitives';
 import authRepository from '../repositories/authRepository';
+import { setPendingAuth } from '../services/session/pendingAuthStore';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
 import { fontMetrics, fontStyle } from '../theme/typography';
@@ -89,10 +90,8 @@ export default function LoginScreen() {
       setLoading(true);
       const res = await authRepository.requestOtp(cleanedPhone);
       if (res.success) {
-        router.push({
-          pathname: '/otp',
-          params: { phone: cleanedPhone, isNewUser: 'false' },
-        });
+        setPendingAuth({ phone: cleanedPhone, isNewUser: false });
+        router.push('/otp');
       }
     } catch (err) {
       setError(err.message || 'Failed to send verification code. Please check your connection.');

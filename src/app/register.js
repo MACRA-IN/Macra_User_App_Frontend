@@ -20,6 +20,7 @@ import shadows from '../theme/shadows';
 import typography from '../theme/typography';
 import { ScreenContainer, AppText, AppInput, AppLogo, AppIcon, PrimaryButton } from '../components';
 import authRepository from '../repositories/authRepository';
+import { setPendingAuth } from '../services/session/pendingAuthStore';
 import useCustomerStore from '../store/useCustomerStore';
 import { fontMetrics } from '../theme/typography';
 
@@ -115,18 +116,16 @@ export default function RegisterScreen() {
       const res = await authRepository.requestOtp(cleanedPhone);
 
       if (res.success) {
-        router.push({
-          pathname: '/otp',
-          params: {
-            phone: cleanedPhone,
-            name: fullName,
-            firstName: cleanFirst,
-            lastName: cleanLast,
-            gender: gender || '',
-            email: email.trim(),
-            isNewUser: 'true',
-          },
+        setPendingAuth({
+          phone: cleanedPhone,
+          name: fullName,
+          firstName: cleanFirst,
+          lastName: cleanLast,
+          gender: gender || '',
+          email: email.trim(),
+          isNewUser: true,
         });
+        router.push('/otp');
       }
     } catch (err) {
       setError(err.message || 'Registration failed. Please check your details.');

@@ -23,7 +23,9 @@ try {
   firestoreDb = getFirestore(firebaseApp);
   firebaseAuth = getAuth(firebaseApp);
 } catch (error) {
-  console.log('[FirebaseClient] Initialized in mock/offline mode:', error?.message);
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.log('[FirebaseClient] Initialized in mock/offline mode:', error?.message);
+  }
 }
 
 export { firebaseApp, firestoreDb, firebaseAuth };
