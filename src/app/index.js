@@ -131,8 +131,13 @@ export default function SplashScreen() {
           locationState.permissionStatus === 'granted' || locationState.hasCompletedGate;
 
         if (needsProfile) {
-          // Incomplete sign-up (skipped Create Account): never treat as a registered customer.
-          router.replace({ pathname: '/register', params: { verified: '1', fromSignIn: '1' } });
+          // User closed the app before finishing Create Account: clear the incomplete session and start from /login.
+          try {
+            await customerStore.logout();
+          } catch (_) {
+            customerStore.setCustomer(null);
+          }
+          router.replace('/login');
         } else if (isPermissionGranted) {
           if (signedIn || isGuestNow) {
             router.replace('/home');

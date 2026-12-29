@@ -77,9 +77,12 @@ export default function OtpScreen() {
     }
   }, []);
 
+  const verifiedRef = useRef(false);
+
   // Opened without a phone number (deep link, web refresh): start sign-in again.
+  // Skip once OTP verification has succeeded so clearing pendingAuthStore never bounces back to /login.
   useEffect(() => {
-    if (!phone) router.replace('/login');
+    if (!phone && !verifiedRef.current) router.replace('/login');
   }, [phone, router]);
 
   const insets = useSafeAreaInsets();
@@ -244,8 +247,9 @@ export default function OtpScreen() {
 
         const profileName = String(res.customer?.name || pendingName || '').trim().toLowerCase();
         const profileIncomplete = !profileName || ['macra customer', 'member', 'customer', 'guest diner'].includes(profileName);
-        clearPendingAuth();
+        verifiedRef.current = true;
         if ((res.isNewUser && !pendingName) || profileIncomplete) {
+          clearPendingAuth();
           router.replace({
             pathname: '/register',
             params: { verified: '1', fromSignIn: '1' },
@@ -256,6 +260,7 @@ export default function OtpScreen() {
         const { defaultAddress: defaultAddr } = await syncAccountData({ applyDefaultAddress: false });
 
         if (pendingRedirect) {
+          clearPendingAuth();
           router.replace(sanitizeInternalRedirect(pendingRedirect));
           return;
         }
@@ -263,6 +268,7 @@ export default function OtpScreen() {
         if (defaultAddr && defaultAddr.latitude != null) {
           useLocationStore.getState().setDeliveryFromSaved(defaultAddr);
           useCustomerStore.getState().setSelectedAddress(defaultAddr);
+          clearPendingAuth();
           router.replace('/home');
           return;
         }
@@ -311,6 +317,7 @@ export default function OtpScreen() {
           useLocationStore.getState().resetConfirmCard();
         }
 
+        clearPendingAuth();
         router.replace('/home');
       } else {
         setError(res.error || "That code doesn't look right. Try again.");
