@@ -134,24 +134,8 @@ export default function LottieBannerCarousel({
   const autoPlayTimerRef = useRef(null);
   const reducedMotion = isReducedMotion();
 
-  useEffect(() => {
-    setMountedIndices((prev) => {
-      if (prev.has(activeIndex)) return prev;
-      const next = new Set(prev);
-      next.add(activeIndex);
-      return next;
-    });
-    const timer = setTimeout(() => {
-      setMountedIndices((prev) => {
-        const nextIdx = (activeIndex + 1) % Math.max(1, campaigns.length);
-        if (prev.has(nextIdx)) return prev;
-        const next = new Set(prev);
-        next.add(nextIdx);
-        return next;
-      });
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [activeIndex, campaigns.length]);
+  // Mount only the active slide to avoid multiple concurrent WebViews crashing iOS Expo Go / lagging Android.
+  const isSlideMounted = (index) => index === activeIndex;
 
   // Slide width matches container (or full window on mobile, max 960 on desktop)
   const effectiveWidth = containerWidth || (isDesktop ? Math.min(windowWidth, 960) : windowWidth);
@@ -266,7 +250,7 @@ export default function LottieBannerCarousel({
             accessibilityLabel={item.accessibilityLabel}
           >
             <View style={styles.bannerImage}>
-              {mountedIndices.has(index) ? (
+              {isSlideMounted(index) ? (
                 <LottieBanner
                   animationData={item.animationData}
                   style={styles.bannerImage}
