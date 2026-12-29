@@ -91,7 +91,7 @@ export default function useOnlineCheckout() {
   const start = useCallback(async ({ kitchenId, addressId }) => {
     if (starting || verifying) return;
     setError(null);
-    const { items, appliedCoupon, getCheckoutKey } = useCartStore.getState();
+    const { items, appliedCoupon, getCheckoutKey, resetCheckoutAttempt } = useCartStore.getState();
     if (!items.length) {
       setError('Your basket is empty.');
       return;
@@ -104,23 +104,39 @@ export default function useOnlineCheckout() {
     try {
       // One request: the server checks the address, kitchen hours and online-payment availability itself,
       // and returns the Razorpay order in the same response.
-      const payload = buildOnlineOrderPayload({
-        items,
-        appliedCoupon,
-        kitchenId,
-        addressId,
-        idempotencyKey: `${getCheckoutKey(addressId)}-online`,
-      });
-      // One retry on a dropped connection; the idempotency key makes it safe.
-      const res = await orderRepository.createOrder(payload).catch((firstErr) => {
-        if (!firstErr?.isNetworkError) throw firstErr;
-        return orderRepository.createOrder(payload);
-      });
-      const order = res?.order;
+      const attemptOrder = async () => {
+        const payload = buildOnlineOrderPayload({
+          items,
+          appliedCoupon,
+          kitchenId,
+          addressId,
+          idempotencyKey: `${getCheckoutKey(addressId)}-online`,
+        });
+        // One retry on a dropped connection; the idempotency key makes it safe.
+        return orderRepository.createOrder(payload).catch((firstErr) => {
+          if (!firstErr?.isNetworkError) throw firstErr;
+          return orderRepository.createOrder(payload);
+        });
+      };
+
+      let res = await attemptOrder();
+      let order = res?.order;
       if (!order?.id) throw { message: 'The server did not return your order. Please try again.' };
       if (order.paymentStatus === 'CAPTURED') {
         goToSuccess(order);
         return;
+      }
+      // If the cached idempotency key points to a dead attempt (e.g. PAYMENT_FAILED after a
+      // transient Razorpay 502 or an expired/cancelled attempt), mint a fresh key and retry once.
+      if (order.status !== 'PENDING_PAYMENT') {
+        resetCheckoutAttempt?.();
+        res = await attemptOrder();
+        order = res?.order;
+        if (!order?.id) throw { message: 'The server did not return your order. Please try again.' };
+        if (order.paymentStatus === 'CAPTURED') {
+          goToSuccess(order);
+          return;
+        }
       }
       let payIntent = res?.paymentIntent;
       if (!payIntent) {
@@ -133,6 +149,13 @@ export default function useOnlineCheckout() {
       pendingOrder.current = order;
       setIntent(payIntent);
     } catch (err) {
+      if (
+        err?.code === 'ORDER_NOT_PAYABLE' ||
+        err?.code === 'RESERVATION_EXPIRED' ||
+        err?.code === 'PAYMENT_PROVIDER_ERROR'
+      ) {
+        useCartStore.getState().resetCheckoutAttempt?.();
+      }
       setError(checkoutErrorMessage(err));
       setStarting(false);
     }
