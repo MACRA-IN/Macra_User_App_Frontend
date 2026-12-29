@@ -221,7 +221,7 @@ export default function OtpScreen() {
           }
         }
 
-        const profileName = String(res.user?.name || res.user?.displayName || params.name || '').trim().toLowerCase();
+        const profileName = String(res.customer?.name || params.name || '').trim().toLowerCase();
         const profileIncomplete = !profileName || ['macra customer', 'member', 'customer', 'guest diner'].includes(profileName);
         if ((res.isNewUser && !params.name) || profileIncomplete) {
           router.replace({
