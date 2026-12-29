@@ -12,6 +12,7 @@ import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton } fro
 import { ListScreenSkeleton } from '../components/common/Skeletons';
 import useCustomerStore from '../store/useCustomerStore';
 import useCartStore from '../store/useCartStore';
+import useLocationStore from '../store/useLocationStore';
 import addressRepository from '../repositories/addressRepository';
 import kitchenRepository from '../repositories/kitchenRepository';
 
