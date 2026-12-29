@@ -145,11 +145,22 @@ export default function useOnlineCheckout() {
     setVerifying(true);
     const currentOrder = pendingOrder.current;
     try {
-      const verifyRes = await paymentService.verifyPayment({
+      const payload = {
         razorpay_order_id: response.razorpay_order_id,
         razorpay_payment_id: response.razorpay_payment_id,
         razorpay_signature: response.razorpay_signature,
-      });
+      };
+      let verifyRes;
+      try {
+        verifyRes = await paymentService.verifyPayment(payload);
+      } catch (firstErr) {
+        const status = firstErr?.response?.status ?? firstErr?.status;
+        const isTransient = !status || status === 502 || status === 503 || status === 504;
+        if (!isTransient) throw firstErr;
+        // Brief retry so a momentary server blip/deploy restart never leaves a paid order stuck on pending.
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        verifyRes = await paymentService.verifyPayment(payload);
+      }
       if (verifyRes?.pending || verifyRes?.paymentStatus === 'AUTHORIZED') {
         // Money is with the bank; the server confirms capture (webhook) in a moment.
         router.replace({ pathname: '/payment-pending', params: { orderId: currentOrder?.id || '', fromCheckout: '1' } });

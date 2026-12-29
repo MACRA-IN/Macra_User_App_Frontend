@@ -212,6 +212,16 @@ export default function LottieBanner({
           />
           {(!isReady || hasError) && <View style={styles.loadingSurface} />}
         </>
+      ) : NativeLottieView && resolvedData && !hasError ? (
+        <NativeLottieView
+          source={resolvedData}
+          autoPlay={!reducedMotion && autoPlay}
+          loop={loop}
+          resizeMode={resizeMode}
+          style={[styles.full, contentStyle]}
+          onAnimationFailure={() => setHasError(true)}
+          accessibilityLabel={accessibilityLabel}
+        />
       ) : (
         <Image
           source={require('../../../assets/food-hero.jpg')}
