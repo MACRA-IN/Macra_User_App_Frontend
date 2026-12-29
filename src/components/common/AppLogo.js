@@ -87,34 +87,6 @@ export default function AppLogo({
         >
           MACRA
         </AppText>
-
-        {/* Brand Accent Dot */}
-        <View
-          style={[
-            styles.brandDot,
-            {
-              width: scale.dotSize,
-              height: scale.dotSize,
-              borderRadius: scale.dotSize / 2,
-              backgroundColor: accentColor,
-              marginBottom: scale.dotSize * 0.4,
-              marginHorizontal: scale.gap,
-            },
-          ]}
-        />
-
-        <AppText
-          style={[
-            styles.foodLabel,
-            {
-              fontSize: scale.titleSize * 0.72, // typography-allow
-              color: accentColor,
-              letterSpacing: 3, // typography-allow
-            },
-          ]}
-        >
-          FOOD
-        </AppText>
       </View>
 
       {/* Optional Tagline */}
