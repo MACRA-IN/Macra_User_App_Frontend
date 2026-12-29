@@ -94,10 +94,7 @@ export default function LottieBanner({
   contentStyle,
   accessibilityLabel = 'Macra promotional animation',
 }) {
-  // On iOS Expo Go, the 1.4 MB Figma Lottie JSONs crash lottie-ios / cause OOM reload loops.
-  // Skip loading them entirely on iOS and render the crisp food-hero.jpg poster instead.
-  const isIos = Platform.OS === 'ios';
-  const resolvedData = useLottieSource(isIos ? null : (animationData || DEFAULT_LOTTIE_DATA));
+  const resolvedData = useLottieSource(animationData || DEFAULT_LOTTIE_DATA);
   const containerRef = useRef(null);
   const [isReady, setIsReady] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -185,7 +182,7 @@ export default function LottieBanner({
   }, [resolvedData, loop, autoPlay, reducedMotion]);
 
   const mobileHtml = useMemo(() => {
-    if (Platform.OS !== 'android' || !hasError || !resolvedData) return null;
+    if (Platform.OS === 'web' || !hasError || !resolvedData) return null;
     return buildMobileLottieHtml(resolvedData, { loop, autoPlay });
   }, [hasError, resolvedData, loop, autoPlay]);
 
@@ -215,7 +212,7 @@ export default function LottieBanner({
           />
           {(!isReady || hasError) && <View style={styles.loadingSurface} />}
         </>
-      ) : !isIos && NativeLottieView && resolvedData && !hasError ? (
+      ) : NativeLottieView && resolvedData && !hasError ? (
         <NativeLottieView
           source={resolvedData}
           autoPlay={!reducedMotion && autoPlay}
@@ -232,7 +229,7 @@ export default function LottieBanner({
           }}
           accessibilityLabel={accessibilityLabel}
         />
-      ) : Platform.OS === 'android' && NativeWebView && mobileHtml && !webFailed ? (
+      ) : NativeWebView && mobileHtml && !webFailed ? (
         <NativeWebView
           source={{ html: mobileHtml }}
           style={[styles.nativeWebView, contentStyle]}
