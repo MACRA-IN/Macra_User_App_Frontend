@@ -18,9 +18,9 @@ import {
   PrimaryButton,
   LoadingIndicator,
   EmptyState,
+  AuthSheet,
   CouponCelebration,
 } from '../components';
-import { setPendingAuth } from '../services/session/pendingAuthStore';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
@@ -46,6 +46,7 @@ export default function CartReviewScreen() {
   const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
   const deviceLocation = useLocationStore((state) => state.deviceLocation);
 
+  const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [revalidating, setRevalidating] = useState(false);
   const [validationError, setValidationError] = useState(null);
   const [couponCelebration, setCouponCelebration] = useState(null);
@@ -304,8 +305,7 @@ export default function CartReviewScreen() {
       return;
     }
     if (!isAuthenticated || customer?.isGuest) {
-      setPendingAuth({ redirect: '/cart' });
-      router.push('/login');
+      setShowAuthSheet(true);
       return;
     }
     await executePaymentRevalidation();
@@ -424,6 +424,15 @@ export default function CartReviewScreen() {
         onSelected={() => setValidationError(null)}
       />
 
+      <AuthSheet
+        visible={showAuthSheet}
+        onClose={() => setShowAuthSheet(false)}
+        onSuccess={() => {
+          setShowAuthSheet(false);
+          handleSignedInFromCart();
+        }}
+      />
+
       <CouponCelebration
         visible={Boolean(couponCelebration)}
         code={couponCelebration?.code}
@@ -463,10 +472,7 @@ export default function CartReviewScreen() {
       {/* Guest Notice Banner */}
       {(!isAuthenticated || customer?.isGuest) && (
         <Pressable
-          onPress={() => {
-            setPendingAuth({ redirect: '/cart' });
-            router.push('/login');
-          }}
+          onPress={() => setShowAuthSheet(true)}
           style={styles.guestNoticeCard}
           accessibilityLabel="Log in or create account to complete order"
         >

@@ -180,7 +180,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent={false}
       statusBarTranslucent
       animationType="slide"
       onRequestClose={handleClose}
@@ -190,10 +190,7 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
         collapsable={false}
         style={[styles.sheetOverlay, { paddingBottom: keyboardOverlap }]}
       >
-        <Pressable style={styles.sheetBackdrop} onPress={handleClose} />
-
-        <View style={[styles.sheetContainer, { maxHeight: sheetMaxHeight }]}>
-          <View style={styles.sheetHandle} />
+        <View style={styles.sheetContainer}>
 
           {/* Modal Header */}
           <View style={styles.sheetHeader}>
@@ -553,20 +550,23 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
 const styles = StyleSheet.create({
   sheetOverlay: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(8, 13, 26, 0.6)',
+    justifyContent: 'flex-start',
+    backgroundColor: colors.surface,
   },
   sheetBackdrop: {
-    flex: 1,
+    display: 'none',
   },
   sheetContainer: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: Platform.OS === 'ios' ? 54 : 32,
     paddingBottom: Platform.OS === 'ios' ? spacing.xl : spacing.lg,
-    ...shadows.elevated,
   },
   sheetHandle: {
     width: 44,
@@ -672,11 +672,11 @@ const styles = StyleSheet.create({
   },
   otpDigitBox: {
     flex: 1,
-    height: 56,
+    height: 58,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: colors.borderLight,
-    backgroundColor: '#FFF6FA',
+    borderColor: '#E5B8CC',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
