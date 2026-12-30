@@ -361,7 +361,7 @@ export default function OtpScreen() {
     }
   };
 
-  const hideLowerDecor = keyboardVisible && isCompactPhone && height < 760;
+  const hideLowerDecor = keyboardVisible && isCompactPhone;
 
   return (
     <View style={styles.root}>
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
   },
   heroTextBlock: {
     paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingTop: 4,
     zIndex: 5,
   },
   heroTextBlockSmall: {
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   },
   formCard: {
     marginHorizontal: 16,
-    marginTop: 16,
+    marginTop: 10,
     backgroundColor: AUTH_COLORS.cardBg,
     borderRadius: 26,
     borderWidth: 1,

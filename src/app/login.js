@@ -117,7 +117,7 @@ export default function LoginScreen() {
     }
   };
 
-  const hideLowerDecor = keyboardVisible && isCompactPhone && height < 760;
+  const hideLowerDecor = keyboardVisible && isCompactPhone;
 
   return (
     <KeyboardAvoidingView
@@ -147,24 +147,26 @@ export default function LoginScreen() {
           />
 
           {/* Top-Anchored Headline & Subtext */}
-          <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall]}>
-            <AppText weight="bold" style={[styles.headline, isSmallPhone && styles.headlineSmall]}>
+          <View style={[styles.heroTextBlock, isSmallPhone && styles.heroTextBlockSmall, hideLowerDecor && styles.heroTextBlockCompact]}>
+            <AppText weight="bold" style={[styles.headline, isSmallPhone && styles.headlineSmall, hideLowerDecor && styles.headlineCompact]}>
               Log in with your{'\n'}
               <AppText
                 weight="bold"
-                style={[styles.headline, isSmallPhone && styles.headlineSmall, styles.headlineAccent]}
+                style={[styles.headline, isSmallPhone && styles.headlineSmall, hideLowerDecor && styles.headlineCompact, styles.headlineAccent]}
               >
                 mobile number
               </AppText>
             </AppText>
 
-            <AppText style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
-              We'll send a quick 4-digit code by SMS to get you started.
-            </AppText>
+            {!hideLowerDecor && (
+              <AppText style={[styles.subtext, isSmallPhone && styles.subtextSmall]}>
+                We'll send a quick 4-digit code by SMS to get you started.
+              </AppText>
+            )}
           </View>
 
           {/* Form Card */}
-          <View style={[styles.formCard, isSmallPhone && styles.formCardSmall]}>
+          <View style={[styles.formCard, isSmallPhone && styles.formCardSmall, hideLowerDecor && styles.formCardCompact]}>
             <AppText style={styles.fieldLabel}>Mobile number</AppText>
 
             <Pressable
@@ -191,6 +193,8 @@ export default function LoginScreen() {
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 keyboardType="phone-pad"
+                placeholder="98765 43210"
+                placeholderTextColor="rgba(140, 130, 134, 0.55)"
                 textContentType="telephoneNumber"
                 autoComplete="tel"
                 returnKeyType="done"
@@ -359,6 +363,19 @@ const styles = StyleSheet.create({
   heroTextBlockSmall: {
     paddingHorizontal: 16,
     paddingTop: 4,
+  },
+  heroTextBlockCompact: {
+    paddingTop: 2,
+    paddingBottom: 0,
+  },
+  headlineCompact: {
+    fontSize: 22,
+    lineHeight: 28,
+    marginBottom: 4,
+  },
+  formCardCompact: {
+    marginTop: 8,
+    padding: 14,
   },
   headline: {
     ...fontStyle('display', 700),

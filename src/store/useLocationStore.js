@@ -33,7 +33,15 @@ function loadPersistedDeliveryLocation() {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY_DELIVERY);
-      if (saved) return JSON.parse(saved);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      // Never silently show a stale auto-detected/device location across reloads.
+      // Only restore an explicit user-chosen saved or searched delivery location.
+      if (!parsed || (parsed.source !== 'saved' && parsed.source !== 'searched')) {
+        window.localStorage.removeItem(STORAGE_KEY_DELIVERY);
+        return null;
+      }
+      return parsed;
     } catch (_) {}
   }
   return null;
@@ -42,7 +50,7 @@ function loadPersistedDeliveryLocation() {
 function persistDeliveryLocation(loc) {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
     try {
-      if (loc) {
+      if (loc && (loc.source === 'saved' || loc.source === 'searched')) {
         window.localStorage.setItem(STORAGE_KEY_DELIVERY, JSON.stringify(loc));
       } else {
         window.localStorage.removeItem(STORAGE_KEY_DELIVERY);
