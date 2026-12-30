@@ -9,7 +9,8 @@ import { View, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Pl
 import { useRouter, useFocusEffect } from 'expo-router';
 import Svg, { Polygon } from 'react-native-svg';
 import { colors, spacing, radius, shadows } from '../theme';
-import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton, AuthSheet } from '../components';
+import { ScreenContainer, AppText, AppIcon, PrimaryButton, SecondaryButton } from '../components';
+import { setPendingAuth } from '../services/session/pendingAuthStore';
 import authRepository from '../repositories/authRepository';
 import useCustomerStore from '../store/useCustomerStore';
 import useNotificationStore from '../store/useNotificationStore';
@@ -27,7 +28,6 @@ export default function ProfileScreen() {
   const { unreadCount, fetchNotifications } = useNotificationStore();
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [activeOrder, setActiveOrder] = useState(null);
 
   const isLoggedIn = isAuthenticated && !!authToken && !!customer && !customer.isGuest;
@@ -210,7 +210,10 @@ export default function ProfileScreen() {
           </View>
 
           <Pressable
-            onPress={() => setShowAuthSheet(true)}
+            onPress={() => {
+              setPendingAuth({ redirect: '/profile' });
+              router.push('/login');
+            }}
             style={({ pressed }) => [
               styles.guestLoginCtaBtn,
               pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
@@ -593,12 +596,6 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
-      {/* Unified In-Context Swiggy/Zomato Style Login Modal / Bottom Sheet */}
-      <AuthSheet
-        visible={showAuthSheet}
-        onClose={() => setShowAuthSheet(false)}
-        onSuccess={() => setShowAuthSheet(false)}
-      />
     </ScreenContainer>
   );
 }

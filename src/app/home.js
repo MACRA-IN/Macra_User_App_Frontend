@@ -88,8 +88,12 @@ export default function HomeScreen() {
   const [etaStatus, setEtaStatus] = useState('loading');
 
   const lastKitchenAssignRef = useRef({ key: null, at: 0 });
-  // Keep serviceability & kitchen assignment in sync with deliveryLocation
+  // Keep serviceability & kitchen assignment in sync with deliveryLocation; if missing (e.g. guest skip), fetch live GPS.
   useEffect(() => {
+    if (!deliveryLocation?.latitude || !deliveryLocation?.longitude) {
+      useLocationStore.getState().startBackgroundAcquisition?.();
+      return;
+    }
     if (deliveryLocation?.latitude && deliveryLocation?.longitude) {
       const locKey = `${deliveryLocation.latitude}:${deliveryLocation.longitude}`;
       lastKitchenAssignRef.current = { key: locKey, at: Date.now() };

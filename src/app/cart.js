@@ -16,10 +16,11 @@ import {
   PriceText,
   AppIcon,
   PrimaryButton,
+  LoadingIndicator,
   EmptyState,
-  AuthSheet,
   CouponCelebration,
 } from '../components';
+import { setPendingAuth } from '../services/session/pendingAuthStore';
 import useCartStore from '../store/useCartStore';
 import useCustomerStore from '../store/useCustomerStore';
 import useLocationStore from '../store/useLocationStore';
@@ -45,7 +46,6 @@ export default function CartReviewScreen() {
   const deliveryLocation = useLocationStore((state) => state.deliveryLocation);
   const deviceLocation = useLocationStore((state) => state.deviceLocation);
 
-  const [showAuthSheet, setShowAuthSheet] = useState(false);
   const [revalidating, setRevalidating] = useState(false);
   const [validationError, setValidationError] = useState(null);
   const [couponCelebration, setCouponCelebration] = useState(null);
@@ -304,7 +304,8 @@ export default function CartReviewScreen() {
       return;
     }
     if (!isAuthenticated || customer?.isGuest) {
-      setShowAuthSheet(true);
+      setPendingAuth({ redirect: '/cart' });
+      router.push('/login');
       return;
     }
     await executePaymentRevalidation();
@@ -318,6 +319,17 @@ export default function CartReviewScreen() {
     }
     router.push('/checkout-address');
   };
+
+  if (checkout.verifying) {
+    return (
+      <ScreenContainer safeArea contentContainerStyle={styles.emptyContainer}>
+        <LoadingIndicator message="Confirming your payment..." />
+        <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 8, paddingHorizontal: 24 }}>
+          Please do not close the app or press back. Redirecting to your order confirmation...
+        </AppText>
+      </ScreenContainer>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -412,15 +424,6 @@ export default function CartReviewScreen() {
         onSelected={() => setValidationError(null)}
       />
 
-      <AuthSheet
-        visible={showAuthSheet}
-        onClose={() => setShowAuthSheet(false)}
-        onSuccess={() => {
-          setShowAuthSheet(false);
-          handleSignedInFromCart();
-        }}
-      />
-
       <CouponCelebration
         visible={Boolean(couponCelebration)}
         code={couponCelebration?.code}
@@ -460,7 +463,10 @@ export default function CartReviewScreen() {
       {/* Guest Notice Banner */}
       {(!isAuthenticated || customer?.isGuest) && (
         <Pressable
-          onPress={() => setShowAuthSheet(true)}
+          onPress={() => {
+            setPendingAuth({ redirect: '/cart' });
+            router.push('/login');
+          }}
           style={styles.guestNoticeCard}
           accessibilityLabel="Log in or create account to complete order"
         >
