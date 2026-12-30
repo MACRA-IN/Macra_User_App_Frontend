@@ -533,11 +533,12 @@ export default function AuthSheet({ visible, onClose, onSuccess, initialPhone = 
                 onPress={handleSaveProfile}
                 style={({ pressed }) => [
                   styles.primaryCtaBtn,
+                  { minHeight: 50, paddingVertical: 12, paddingHorizontal: 18 },
                   pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
                 ]}
               >
-                <AppText variant="button" weight="bold" color="#FFFFFF">
-                  Complete Registration & Continue
+                <AppText variant="button" weight="bold" color="#FFFFFF" numberOfLines={1}>
+                  Save & Continue
                 </AppText>
                 <AppIcon name="check" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
               </Pressable>

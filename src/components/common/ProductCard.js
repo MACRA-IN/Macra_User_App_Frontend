@@ -92,7 +92,7 @@ export default function ProductCard({
               styles.dishImage,
               Platform.OS === 'web' && isHovered && styles.dishImageHover,
             ]}
-            fadeDuration={120}
+            fadeDuration={80}
             resizeMode="cover"
           />
           <View style={styles.imageBadgesOverlay}>
@@ -277,7 +277,7 @@ export default function ProductCard({
           <AppText variant="tiny" color={colors.textMuted} style={styles.priceLabel}>
             Price
           </AppText>
-          <PriceText amount={price} weight="heavy" color={colors.textPrimary} style={styles.priceText} />
+          <PriceText amount={price} weight="heavy" color={colors.textPrimary} numberOfLines={1} adjustsFontSizeToFit style={styles.priceText} />
         </View>
 
         <View style={styles.actionCol}>
@@ -335,7 +335,7 @@ export default function ProductCard({
                 ]}
                 accessibilityLabel="Add to cart"
               >
-                <AppText variant="caption" weight="heavy" color="#FFFFFF" style={styles.addBtnText}>
+                <AppText fixedScale variant="caption" weight="heavy" color="#FFFFFF" numberOfLines={1} style={styles.addBtnText}>
                   Add +
                 </AppText>
               </Pressable>
@@ -513,6 +513,7 @@ const styles = StyleSheet.create({
   },
   actionCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   unavailableBtn: {
     backgroundColor: '#E5E7EB',
@@ -559,10 +560,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 6,
+    gap: 6,
   },
   priceCol: {
     justifyContent: 'center',
+    flex: 1,
+    minWidth: 0,
   },
   priceLabel: {
     ...fontMetrics('micro'),
@@ -573,7 +577,8 @@ const styles = StyleSheet.create({
   addButton: {
     backgroundColor: colors.forest,
     borderRadius: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
+    minWidth: 56,
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',

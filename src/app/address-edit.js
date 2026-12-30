@@ -520,20 +520,21 @@ export default function AddressEditScreen() {
             </View>
           )}
 
-          {/* "Use current location" Floating Pill */}
-          <Pressable onPress={handleRecenterGps} style={styles.useGpsPill} hitSlop={6}>
-            <AppIcon name="navigation" size={12} color={colors.primary} />
-            <AppText variant="tiny" weight="bold" color={colors.primary} style={{ marginLeft: 4 }}>
-              Use Current Location
-            </AppText>
-          </Pressable>
+          {/* Bottom map action pills in a non-overlapping row */}
+          <View style={styles.mapBottomPillsRow} pointerEvents="box-none">
+            <Pressable onPress={handleRecenterGps} style={styles.useGpsPill} hitSlop={6}>
+              <AppIcon name="navigation" size={12} color={colors.primary} />
+              <AppText fixedScale variant="tiny" weight="bold" color={colors.primary} numberOfLines={1} style={{ marginLeft: 4 }}>
+                Use Current Location
+              </AppText>
+            </Pressable>
 
-          {/* Tap-to-expand hint button */}
-          <Pressable onPress={openPinMapScreen} style={styles.expandMapHint}>
-            <AppText variant="tiny" weight="bold" color="#FFFFFF">
-              Tap map to adjust pin
-            </AppText>
-          </Pressable>
+            <Pressable onPress={openPinMapScreen} style={styles.expandMapHint}>
+              <AppText fixedScale variant="tiny" weight="bold" color="#FFFFFF" numberOfLines={1}>
+                Tap to adjust
+              </AppText>
+            </Pressable>
+          </View>
         </View>
 
         {/* Unserviceable Warning if Outside Zone */}
@@ -811,10 +812,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
-  useGpsPill: {
+  mapBottomPillsRow: {
     position: 'absolute',
-    bottom: 12,
+    bottom: 10,
     left: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  useGpsPill: {
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -823,16 +831,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.primary,
+    flexShrink: 1,
     ...shadows.sm,
   },
   expandMapHint: {
-    position: 'absolute',
-    bottom: 12,
-    right: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.pill,
+    flexShrink: 0,
   },
   uncoveredBadge: {
     flexDirection: 'row',

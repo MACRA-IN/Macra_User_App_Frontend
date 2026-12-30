@@ -217,9 +217,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFF6FA",
-          "image": "./assets/macra-wordmark.png",
-          "imageWidth": 200
+          "backgroundColor": "#FFF6FA"
         }
       ]
     ],

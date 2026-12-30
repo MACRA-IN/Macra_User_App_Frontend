@@ -270,7 +270,7 @@ export function AuthHeader({ onBack, onSkip, topPadding = 16 }) {
             accessibilityRole="button"
             accessibilityLabel="Skip sign in"
           >
-            <AppText style={styles.skipText}>Skip</AppText>
+            <AppText fixedScale numberOfLines={1} style={styles.skipText}>Skip</AppText>
           </Pressable>
         ) : (
           <View style={styles.headerSpacer} />
@@ -385,11 +385,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   headerSideLeft: {
-    width: 66,
+    minWidth: 54,
+    flexShrink: 0,
     alignItems: 'flex-start',
   },
   headerSideRight: {
-    width: 66,
+    minWidth: 74,
+    flexShrink: 0,
     alignItems: 'flex-end',
   },
   logoCenterWrap: {
@@ -421,15 +423,16 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   skipPillBtn: {
-    minWidth: 60,
+    minWidth: 68,
     height: 44,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderRadius: 22,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: AUTH_COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
     shadowColor: '#780A3C',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,

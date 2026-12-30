@@ -382,11 +382,11 @@ export default function CartReviewScreen() {
           <PrimaryButton
             title={
               !isAuthenticated || customer?.isGuest
-                ? 'Log In to Continue'
+                ? 'Log In'
                 : !hasSavedAddress
                 ? 'Select Address'
                 : checkout.verifying
-                ? 'Verifying payment...'
+                ? 'Verifying...'
                 : 'Proceed to Pay'
             }
             icon={<AppIcon name={!hasSavedAddress && isAuthenticated && !customer?.isGuest ? 'map-pin' : 'arrow-right'} size={16} color="#FFFFFF" />}
@@ -466,12 +466,12 @@ export default function CartReviewScreen() {
         >
           <View style={styles.guestNoticeRow}>
             <AppIcon name="user" size={16} color={colors.accent} />
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <AppText variant="caption" weight="bold" color={colors.primary}>
+            <View style={{ flex: 1, marginLeft: 8, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 2 }}>
+                <AppText variant="caption" weight="bold" color={colors.primary} style={{ flexShrink: 1 }}>
                   Log In to Complete Order
                 </AppText>
-                <AppText variant="tiny" weight="bold" color={colors.accent}>
+                <AppText variant="tiny" weight="bold" color={colors.accent} numberOfLines={1} style={{ flexShrink: 0 }}>
                   Log In / Sign Up →
                 </AppText>
               </View>
