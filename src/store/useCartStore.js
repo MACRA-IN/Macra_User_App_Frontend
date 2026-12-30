@@ -309,17 +309,24 @@ export const useCartStore = create((set, get) => ({
         const p = item.product;
         if (p.calories != null || p.protein != null) {
           hasData = true;
-          acc.calories += (p.calories || 0) * qty;
-          acc.protein += (p.protein || 0) * qty;
-          acc.carbs += (p.carbs || 0) * qty;
-          acc.fats += (p.fats || 0) * qty;
+          acc.calories += (Number(p.calories) || 0) * qty;
+          acc.protein += (Number(p.protein) || 0) * qty;
+          acc.carbs += (Number(p.carbs) || 0) * qty;
+          acc.fats += (Number(p.fats ?? p.fat) || 0) * qty;
         }
         return acc;
       },
       { calories: 0, protein: 0, carbs: 0, fats: 0 }
     );
 
-    return { ...totals, hasData };
+    const round1 = (v) => Math.round(v * 10) / 10;
+    return {
+      calories: Math.round(totals.calories),
+      protein: round1(totals.protein),
+      carbs: round1(totals.carbs),
+      fats: round1(totals.fats),
+      hasData,
+    };
   },
 }));
 

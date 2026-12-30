@@ -286,7 +286,7 @@ export default function ProductDetailsScreen() {
       {showNutritionalInfo && (
         <View style={styles.nutritionCard}>
           <AppText variant="caption" weight="heavy" color={colors.forestGreen} style={styles.nutritionHeader}>
-            LAB-VERIFIED NUTRITION BREAKDOWN
+            NUTRITION BREAKDOWN
           </AppText>
 
           <View style={styles.macroGrid}>
@@ -331,7 +331,7 @@ export default function ProductDetailsScreen() {
                 FATS
               </AppText>
               <AppText variant="title2" weight="heavy" color={colors.forestGreen}>
-                {product.fats}g
+                {product.fats ?? product.fat ?? 0}g
               </AppText>
               <AppText variant="tiny" color={colors.textMuted}>
                 Healthy fats

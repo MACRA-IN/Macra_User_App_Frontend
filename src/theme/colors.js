@@ -105,7 +105,7 @@ export const colors = {
   textSecondary: '#5A5558',   // Secondary text
   textMuted: '#6E686B',
   textInverse: '#FFFFFF',     // White text on buttons and dark surfaces
-  textPlaceholder: '#8C8286',
+  textPlaceholder: 'rgba(140, 130, 134, 0.55)',
 
   buttonBackground: '#FF2D8D',// Primary Button background
   buttonText: '#FFFFFF',      // Button text strictly white
