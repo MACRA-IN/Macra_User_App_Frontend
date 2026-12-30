@@ -26,14 +26,14 @@ export default function ProductDetailsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { customer, isAuthenticated, assignedKitchen, favouriteIds, toggleFavourite } = useCustomerStore();
-  const { addItem, getItemQuantity } = useCartStore();
+  const { addItem, getItemQuantity, cartKitchenId } = useCartStore();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState(false);
 
-  const activeKitchenId = assignedKitchen?.id || null;
+  const activeKitchenId = params.kitchenId || assignedKitchen?.id || cartKitchenId || null;
 
   useEffect(() => {
     if (params.id) {
@@ -47,9 +47,11 @@ export default function ProductDetailsScreen() {
     try {
       setLoading(true);
       const res = await catalogueRepository.getProductById(id, activeKitchenId);
-      if (res.success) {
+      if (res?.success && res?.product) {
         setProduct(res.product);
       }
+    } catch (_) {
+      setProduct(null);
     } finally {
       setLoading(false);
     }
