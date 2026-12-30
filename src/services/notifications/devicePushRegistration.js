@@ -45,7 +45,12 @@ export async function registerDeviceForPush() {
   if (inFlight) return inFlight;
   inFlight = (async () => {
     const res = await notificationService.registerForPushNotificationsAsync();
-    const token = res?.fcmToken || res?.pushToken;
+    // Android: native FCM token when configured (google-services.json), else Expo Push Token.
+    // iOS: Expo Push Token only (getDevicePushTokenAsync returns a raw APNs hex token that FCM rejects).
+    const token =
+      Platform.OS === 'ios'
+        ? (res?.pushToken || null)
+        : (res?.fcmToken || res?.pushToken || null);
     if (!res?.success || !token) return { success: false, error: res?.error || 'NO_PUSH_TOKEN' };
     const deviceId = await getDeviceId();
     const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
