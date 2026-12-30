@@ -102,7 +102,10 @@ export default function LoginScreen() {
 
   const handleSkip = () => {
     useCustomerStore.getState().setGuestSession();
-    useLocationStore.getState().startBackgroundAcquisition?.();
+    useCustomerStore.getState().setSelectedAddress?.(null);
+    const locStore = useLocationStore.getState();
+    locStore.setDeliveryLocation?.(null);
+    locStore.startBackgroundAcquisition?.();
     router.replace('/home');
   };
 

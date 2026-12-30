@@ -159,6 +159,13 @@ export const useCustomerStore = create((set, get) => ({
     clearSession();
     persistSelectedAddress(null);
     try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem('macra_delivery_location_v2');
+      }
+      const locMod = require('./useLocationStore');
+      locMod?.useLocationStore?.getState?.()?.setDeliveryLocation?.(null);
+    } catch {}
+    try {
       const socketMod = require('../services/socket/orderSocketService');
       if (typeof socketMod?.disconnectOrderSocket === 'function') socketMod.disconnectOrderSocket();
     } catch {}
